@@ -1,0 +1,586 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Capacidad de canal · Teoría de la información · Teoría de la información</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="La medida de Shannon y lo que permite: entropía, información mutua, compresión con Huffman, codificación aritmética y LZ, compresión con pérdida, capacidad de canal y códigos correctores de Hamming a LDPC, con un compresor que se construye en el curso.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous" referrerpolicy="no-referrer">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="capacidad-de-canal">
+<header class="topbar"><a class="brand" href="index.html">Teoría de la <b>información</b></a><span class="eyebrow">Curso visual e interactivo · Computación</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 10 DE 12</span><h1>Capacidad de canal y el teorema de Shannon</h1><p class="lede">El compresor de los capítulos 1 a 9 ya entrega un archivo que se acerca a la entropía: ni un bit de sobra. Ahora ese archivo tiene que cruzar un canal que se equivoca, y la compresión lo vuelve frágil, porque cada bit cuenta. Este capítulo mide cuánto se puede enviar por un canal con ruido y demuestra el segundo límite de Shannon: hay un número, la capacidad, por debajo del cual se puede comunicar con un error tan pequeño como se quiera, y por encima del cual es imposible. Sale de la misma información mutua del capítulo 3.</p></header>
+<p class="aviso-curado" role="note">El material de Computación está en proceso de curado: puede tener errores.</p>
+<section><h2>El canal como probabilidad condicional: el binario simétrico y el de borrado</h2><div class="prose"><p>En el <a href="01-que-es-la-informacion.html">capítulo 1</a> dibujamos el esquema de Shannon: fuente, codificador, canal, decodificador, destino. Hasta el capítulo 9 nos ocupamos del lado izquierdo, el que quita redundancia. Alicia comprime su texto hasta casi <span class="math">H</span> bits por símbolo y se lo manda a Beto. Falta el medio: el cable, la fibra, el aire, el disco. Todo medio real se equivoca, y Shannon lo modeló sin mirar la física, con lo único que importa para la información: dado lo que entra, ¿qué probabilidad hay de cada salida?</p></div><div class="analogia"><b>Imagínalo así</b><p>Piensa en una llamada con mala señal. Alicia dice una palabra, y lo que Beto entiende depende de la palabra, pero también del azar del ruido: a veces oye bien, a veces confunde «seis» con «tres», a veces no oye nada y sabe que no oyó. Un canal es exactamente eso: una tabla de probabilidades de «qué oye Beto, dado qué dijo Alicia». No hace falta saber por qué falla, solo con qué frecuencia y de qué manera.</p></div><div class="enunciado enunciado-definicion" id="c10-canal"><p class="enunciado-t"><b>Definición 10.1</b> <span class="nombre">(canal discreto sin memoria)</span></p><p>Un <b>canal discreto sin memoria</b> (<i>discrete memoryless channel</i>, DMC) son dos alfabetos finitos <span class="math">\mathcal{X}</span> (entradas) y <span class="math">\mathcal{Y}</span> (salidas) y una probabilidad condicional <span class="math">p(y\mid x)</span>. «Sin memoria» quiere decir que cada uso del canal es independiente de los demás: al usarlo <span class="math">n</span> veces,</p><div class="math-display">p(y^n \mid x^n) = \prod_{i=1}^{n} p(y_i \mid x_i).</div></div><div class="prose"><p>Dos canales binarios bastan para todo el capítulo.</p><ul><li><b>Canal binario simétrico</b> (<i>binary symmetric channel</i>, BSC): entra un bit y sale el mismo con probabilidad <span class="math">1-p</span> o volteado con probabilidad <span class="math">p</span>. El ruido es un bit <span class="math">Z \sim \text{Bernoulli}(p)</span> independiente de la entrada, y <span class="math">Y = X \oplus Z</span>. Es el canal más sencillo que se equivoca, y el que usaremos en las prácticas.</li><li><b>Canal de borrado binario</b> (<i>binary erasure channel</i>, BEC): el bit llega intacto con probabilidad <span class="math">1-\varepsilon</span> o se pierde con probabilidad <span class="math">\varepsilon</span>, y el receptor <b>sabe</b> que se perdió (la salida es un tercer símbolo, «?»). Es el modelo de un paquete de red que no llegó o de un sector ilegible de un disco.</li></ul></div><figure class="fig fig-esquema" id="10-diagrama-1"><div class="lienzo"><svg viewBox="0 0 900 360" style="min-width:720px" role="img" aria-label="Dos canales con un bit de entrada. A la izquierda el canal binario simétrico: el 0 llega como 0 con probabilidad 1 menos p y como 1 con probabilidad p; el 1 llega como 1 con probabilidad 1 menos p y como 0 con probabilidad p. A la derecha el canal de borrado: cada bit llega intacto con probabilidad 1 menos épsilon o se convierte en una interrogación, un borrado que el receptor reconoce, con probabilidad épsilon." xmlns="http://www.w3.org/2000/svg"><defs><marker id="f101-n" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="f101-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="f101-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker><marker id="f101-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">CANAL BINARIO SIMÉTRICO (BSC)</text>
+<text x="480" y="22" class="t t-xs t-b t-m" text-anchor="start">CANAL DE BORRADO BINARIO (BEC)</text>
+<circle cx="90" cy="110" r="24" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5"/>
+<text x="90" y="114" class="t t-s t-b" text-anchor="middle">0</text>
+<circle cx="350" cy="110" r="24" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+<text x="350" y="114" class="t t-s t-b" text-anchor="middle">0</text>
+<circle cx="90" cy="250" r="24" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5"/>
+<text x="90" y="254" class="t t-s t-b" text-anchor="middle">1</text>
+<circle cx="350" cy="250" r="24" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+<text x="350" y="254" class="t t-s t-b" text-anchor="middle">1</text>
+<text x="90" y="70" class="t t-s t-m" text-anchor="middle">entrada X</text>
+<text x="350" y="70" class="t t-s t-m" text-anchor="middle">salida Y</text>
+<line x1="114" y1="110" x2="326" y2="110" style="stroke:var(--accent);stroke-width:1.8" marker-end="url(#f101-a)"/>
+<line x1="114" y1="250" x2="326" y2="250" style="stroke:var(--accent);stroke-width:1.8" marker-end="url(#f101-a)"/>
+<line x1="110" y1="128" x2="330" y2="232" style="stroke:var(--warm);stroke-width:1.8" stroke-dasharray="5 4" marker-end="url(#f101-w)"/>
+<line x1="110" y1="232" x2="330" y2="128" style="stroke:var(--warm);stroke-width:1.8" stroke-dasharray="5 4" marker-end="url(#f101-w)"/>
+<text x="220" y="102" class="t t-s t-b" text-anchor="middle">1 − p</text>
+<text x="220" y="242" class="t t-s t-b" text-anchor="middle">1 − p</text>
+<text x="262" y="160" class="t t-s t-b" text-anchor="middle" style="fill:var(--warm)">p</text>
+<text x="262" y="205" class="t t-s t-b" text-anchor="middle" style="fill:var(--warm)">p</text>
+<text x="220" y="310" class="t t-s" text-anchor="middle">Cada bit se voltea con probabilidad p.</text>
+<text x="220" y="328" class="t t-s" text-anchor="middle">Y = X ⊕ Z, con Z ~ Bernoulli(p). C = 1 − h(p).</text>
+<circle cx="540" cy="110" r="24" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5"/>
+<text x="540" y="114" class="t t-s t-b" text-anchor="middle">0</text>
+<circle cx="540" cy="250" r="24" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5"/>
+<text x="540" y="254" class="t t-s t-b" text-anchor="middle">1</text>
+<circle cx="800" cy="110" r="24" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+<text x="800" y="114" class="t t-s t-b" text-anchor="middle">0</text>
+<circle cx="800" cy="180" r="24" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1.5"/>
+<text x="800" y="184" class="t t-s t-b" text-anchor="middle">?</text>
+<circle cx="800" cy="250" r="24" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+<text x="800" y="254" class="t t-s t-b" text-anchor="middle">1</text>
+<text x="540" y="70" class="t t-s t-m" text-anchor="middle">entrada X</text>
+<text x="800" y="70" class="t t-s t-m" text-anchor="middle">salida Y</text>
+<line x1="564" y1="110" x2="776" y2="110" style="stroke:var(--accent);stroke-width:1.8" marker-end="url(#f101-a)"/>
+<line x1="564" y1="250" x2="776" y2="250" style="stroke:var(--accent);stroke-width:1.8" marker-end="url(#f101-a)"/>
+<line x1="562" y1="122" x2="780" y2="172" style="stroke:var(--warm);stroke-width:1.8" stroke-dasharray="5 4" marker-end="url(#f101-w)"/>
+<line x1="562" y1="238" x2="780" y2="188" style="stroke:var(--warm);stroke-width:1.8" stroke-dasharray="5 4" marker-end="url(#f101-w)"/>
+<text x="670" y="102" class="t t-s t-b" text-anchor="middle">1 − ε</text>
+<text x="670" y="242" class="t t-s t-b" text-anchor="middle">1 − ε</text>
+<text x="655" y="150" class="t t-s t-b" text-anchor="middle" style="fill:var(--warm)">ε</text>
+<text x="655" y="212" class="t t-s t-b" text-anchor="middle" style="fill:var(--warm)">ε</text>
+<text x="670" y="310" class="t t-s" text-anchor="middle">Cada bit se pierde con probabilidad ε y el receptor lo sabe.</text>
+<text x="670" y="328" class="t t-s" text-anchor="middle">C = 1 − ε.</text>
+</svg></div><figcaption><b>Dos canales con un bit de entrada.</b> A la izquierda el BSC: cada bit cruza con probabilidad <span class="math">1-p</span> o se voltea con probabilidad <span class="math">p</span>; el receptor no sabe cuáles se voltearon. A la derecha el BEC: cada bit cruza con probabilidad <span class="math">1-\varepsilon</span> o se convierte en «?» con probabilidad <span class="math">\varepsilon</span>; el receptor sabe cuáles se perdieron. Las flechas llevan su probabilidad.</figcaption></figure><div class="prose"><p>La diferencia entre los dos es una diferencia de información. Con un borrado sabes <b>dónde</b> falló; con un volteo, ni eso. Se verá en el número: para la misma probabilidad de fallo, el BEC siempre es mejor.</p></div></section>
+<section><h2>La capacidad: el máximo de I(X;Y) sobre las entradas</h2><div class="prose"><p>El <a href="03-informacion-mutua-y-divergencia.html">capítulo 3</a> definió la información mutua <span class="math">I(X;Y) = H(Y) - H(Y\mid X)</span>: cuántos bits de la entrada se pueden leer en la salida. Depende de dos cosas, el canal <span class="math">p(y\mid x)</span> (que no controlamos) y la distribución de entrada <span class="math">p(x)</span> (que sí: es cómo Alicia usa el canal). Shannon definió la capacidad como lo mejor que Alicia puede lograr.</p></div><div class="enunciado enunciado-definicion" id="c10-capacidad"><p class="enunciado-t"><b>Definición 10.2</b> <span class="nombre">(capacidad de un canal)</span></p><div class="math-display">C = \max_{p(x)} I(X;Y) \quad \text{bits por uso del canal.}</div></div><div class="prose"><p>Dos hechos aseguran que la definición es razonable: <span class="math">I(X;Y)</span> es una función <b>cóncava</b> de <span class="math">p(x)</span> para un canal fijo, así que el máximo existe y no hay máximos locales engañosos; y <span class="math">C \ge 0</span>, con <span class="math">C = 0</span> cuando la salida es independiente de la entrada. Veamos los dos canales.</p></div><div class="enunciado enunciado-teorema" id="c10-bsc"><p class="enunciado-t"><b>Teorema 10.3</b> <span class="nombre">(capacidad del canal binario simétrico)</span></p><div class="math-display">C_{\text{BSC}}(p) = 1 - h(p), \qquad h(p) = -p\log_2 p - (1-p)\log_2(1-p).</div><p>Se alcanza con la entrada uniforme.</p></div><details class="demostracion" open><summary>Demostración · <a class="ref" href="#c10-bsc">Teorema 10.3</a></summary><p>Como <span class="math">Y = X \oplus Z</span> con <span class="math">Z</span> independiente de <span class="math">X</span>, dado <span class="math">X = x</span> la salida es <span class="math">x\oplus Z</span>, y su entropía es la de <span class="math">Z</span> sin importar <span class="math">x</span>: <span class="math">H(Y\mid X = x) = h(p)</span>. Entonces <span class="math">H(Y\mid X) = h(p)</span> y</p><div class="math-display">I(X;Y) = H(Y) - h(p) \le 1 - h(p),</div><p>porque <span class="math">Y</span> es un bit y <span class="math">H(Y) \le 1</span> (<a href="02-entropia.html">capítulo 2</a>: la entropía máxima es la de la uniforme). La igualdad exige que <span class="math">Y</span> sea uniforme. Con <span class="math">X</span> uniforme, <span class="math">P(Y=1) = \tfrac12(1-p) + \tfrac12 p = \tfrac12</span>: sí lo es. Así que el máximo es <span class="math">1 - h(p)</span>.</p><p class="qed" aria-hidden="true">∎</p></details><div class="prose"><p>Con <span class="math">p = 0{,}1</span>, <span class="math">h(0{,}1) = 0{,}469</span> y <span class="math">C = 0{,}531</span> bits por uso: de cada bit que entra, el canal deja pasar poco más de medio bit de información. Con <span class="math">p = 0{,}11</span> la capacidad es 0,500, la mitad exacta. Con <span class="math">p = 0{,}5</span> es cero: la salida es una moneda y no queda nada. Y con <span class="math">p = 1</span> <b>también</b> es 1: un canal que siempre voltea es perfecto, basta invertir lo que se recibe. Lo que destruye la información no es el error, es la incertidumbre sobre el error.</p></div><div class="enunciado enunciado-teorema" id="c10-bec"><p class="enunciado-t"><b>Teorema 10.4</b> <span class="nombre">(capacidad del canal de borrado)</span></p><div class="math-display">C_{\text{BEC}}(\varepsilon) = 1 - \varepsilon.</div></div><details class="demostracion" open><summary>Demostración · <a class="ref" href="#c10-bec">Teorema 10.4</a></summary><p>Esta vez conviene escribir <span class="math">I(X;Y) = H(X) - H(X\mid Y)</span>. Sea <span class="math">E</span> el evento «se borró». Si no se borró (<span class="math">Y \in \{0,1\}</span>), <span class="math">X</span> queda determinado por <span class="math">Y</span> y <span class="math">H(X\mid Y) = 0</span>. Si se borró (<span class="math">Y = {?}</span>), el receptor no aprendió nada y <span class="math">H(X \mid Y = {?}) = H(X)</span>, y eso ocurre con probabilidad <span class="math">\varepsilon</span>, independiente de <span class="math">X</span>. Entonces</p><div class="math-display">H(X\mid Y) = (1-\varepsilon)\cdot 0 + \varepsilon\, H(X) \quad\Rightarrow\quad I(X;Y) = (1-\varepsilon)\,H(X) \le 1-\varepsilon,</div><p>con igualdad cuando <span class="math">H(X) = 1</span>, es decir, con la entrada uniforme.</p><p class="qed" aria-hidden="true">∎</p></details><div class="prose"><p>Es la capacidad más intuitiva de la teoría: si se pierde la fracción <span class="math">\varepsilon</span> de los bits, la fracción <span class="math">1-\varepsilon</span> que llega sin daño es todo lo que se puede esperar. Con <span class="math">\varepsilon = 0{,}25</span>, <span class="math">C = 0{,}75</span>. Y compara: con <span class="math">p = \varepsilon = 0{,}1</span> el BEC deja pasar 0,9 bits y el BSC solo 0,531. Saber <b>dónde</b> falló vale más de un tercio de bit por uso.</p></div><figure class="fig fig-comparacion" id="10-diagrama-2"><div class="lienzo"><svg viewBox="0 0 720 420" style="min-width:720px" role="img" aria-label="Gráfica de la capacidad contra la probabilidad de fallo. La curva del canal de borrado es la recta 1 menos épsilon. La del canal binario simétrico es 1 menos h de p: vale 1 en p igual a 0, cae a 0 en p igual a un medio y vuelve a 1 en p igual a 1. Puntos marcados: p igual a 0,1 da capacidad 0,531 y épsilon igual a 0,25 da 0,75." xmlns="http://www.w3.org/2000/svg"><defs><marker id="f102-n" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="f102-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="f102-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker><marker id="f102-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker></defs>
+<line x1="80" y1="40" x2="80" y2="350" style="stroke:var(--line);stroke-width:0.8"/>
+<text x="80" y="365" class="t t-xs t-m" text-anchor="middle">0</text>
+<line x1="225" y1="40" x2="225" y2="350" style="stroke:var(--line);stroke-width:0.8"/>
+<text x="225" y="365" class="t t-xs t-m" text-anchor="middle">0,25</text>
+<line x1="370" y1="40" x2="370" y2="350" style="stroke:var(--line);stroke-width:0.8"/>
+<text x="370" y="365" class="t t-xs t-m" text-anchor="middle">0,5</text>
+<line x1="515" y1="40" x2="515" y2="350" style="stroke:var(--line);stroke-width:0.8"/>
+<text x="515" y="365" class="t t-xs t-m" text-anchor="middle">0,75</text>
+<line x1="660" y1="40" x2="660" y2="350" style="stroke:var(--line);stroke-width:0.8"/>
+<text x="660" y="365" class="t t-xs t-m" text-anchor="middle">1</text>
+<line x1="80" y1="350" x2="660" y2="350" style="stroke:var(--line);stroke-width:0.8"/>
+<text x="74" y="354" class="t t-xs t-m" text-anchor="end">0</text>
+<line x1="80" y1="272.5" x2="660" y2="272.5" style="stroke:var(--line);stroke-width:0.8"/>
+<text x="74" y="276.5" class="t t-xs t-m" text-anchor="end">0,25</text>
+<line x1="80" y1="195" x2="660" y2="195" style="stroke:var(--line);stroke-width:0.8"/>
+<text x="74" y="199" class="t t-xs t-m" text-anchor="end">0,5</text>
+<line x1="80" y1="117.5" x2="660" y2="117.5" style="stroke:var(--line);stroke-width:0.8"/>
+<text x="74" y="121.5" class="t t-xs t-m" text-anchor="end">0,75</text>
+<line x1="80" y1="40" x2="660" y2="40" style="stroke:var(--line);stroke-width:0.8"/>
+<text x="74" y="44" class="t t-xs t-m" text-anchor="end">1</text>
+<line x1="80" y1="350" x2="660" y2="350" style="stroke:var(--ink);stroke-width:1.4"/>
+<line x1="80" y1="40" x2="80" y2="350" style="stroke:var(--ink);stroke-width:1.4"/>
+<text x="370" y="384" class="t t-s" text-anchor="middle">probabilidad de fallo (p o ε)</text>
+<text x="36" y="195" class="t t-s" text-anchor="middle" transform="rotate(-90 36 195.0)">capacidad C (bits por uso)</text>
+<path d="M80.0,40.0 L370.0,195.0 L660.0,350.0" style="fill:none;stroke:var(--good);stroke-width:2.4"/>
+<path d="M80.0,40.0 L82.9,54.1 L85.8,65.0 L88.7,74.8 L91.6,83.8 L94.5,92.3 L97.4,100.3 L100.3,107.9 L103.2,115.1 L106.1,122.1 L109.0,128.8 L111.9,135.3 L114.8,141.5 L117.7,147.6 L120.6,153.4 L123.5,159.1 L126.4,164.7 L129.3,170.1 L132.2,175.3 L135.1,180.4 L138.0,185.4 L140.9,190.2 L143.8,195.0 L146.7,199.6 L149.6,204.1 L152.5,208.5 L155.4,212.8 L158.3,217.0 L161.2,221.1 L164.1,225.1 L167.0,229.1 L169.9,232.9 L172.8,236.6 L175.7,240.3 L178.6,243.9 L181.5,247.4 L184.4,250.8 L187.3,254.2 L190.2,257.5 L193.1,260.7 L196.0,263.8 L198.9,266.9 L201.8,269.9 L204.7,272.8 L207.6,275.7 L210.5,278.4 L213.4,281.2 L216.3,283.9 L219.2,286.5 L222.1,289.0 L225.0,291.5 L227.9,293.9 L230.8,296.3 L233.7,298.6 L236.6,300.9 L239.5,303.0 L242.4,305.2 L245.3,307.3 L248.2,309.3 L251.1,311.3 L254.0,313.2 L256.9,315.1 L259.8,316.9 L262.7,318.6 L265.6,320.4 L268.5,322.0 L271.4,323.6 L274.3,325.2 L277.2,326.7 L280.1,328.2 L283.0,329.6 L285.9,330.9 L288.8,332.2 L291.7,333.5 L294.6,334.7 L297.5,335.9 L300.4,337.0 L303.3,338.1 L306.2,339.1 L309.1,340.1 L312.0,341.0 L314.9,341.9 L317.8,342.7 L320.7,343.5 L323.6,344.3 L326.5,344.9 L329.4,345.6 L332.3,346.2 L335.2,346.8 L338.1,347.3 L341.0,347.8 L343.9,348.2 L346.8,348.6 L349.7,348.9 L352.6,349.2 L355.5,349.4 L358.4,349.6 L361.3,349.8 L364.2,349.9 L367.1,350.0 L370.0,350.0 L372.9,350.0 L375.8,349.9 L378.7,349.8 L381.6,349.6 L384.5,349.4 L387.4,349.2 L390.3,348.9 L393.2,348.6 L396.1,348.2 L399.0,347.8 L401.9,347.3 L404.8,346.8 L407.7,346.2 L410.6,345.6 L413.5,344.9 L416.4,344.3 L419.3,343.5 L422.2,342.7 L425.1,341.9 L428.0,341.0 L430.9,340.1 L433.8,339.1 L436.7,338.1 L439.6,337.0 L442.5,335.9 L445.4,334.7 L448.3,333.5 L451.2,332.2 L454.1,330.9 L457.0,329.6 L459.9,328.2 L462.8,326.7 L465.7,325.2 L468.6,323.6 L471.5,322.0 L474.4,320.4 L477.3,318.6 L480.2,316.9 L483.1,315.1 L486.0,313.2 L488.9,311.3 L491.8,309.3 L494.7,307.3 L497.6,305.2 L500.5,303.0 L503.4,300.9 L506.3,298.6 L509.2,296.3 L512.1,293.9 L515.0,291.5 L517.9,289.0 L520.8,286.5 L523.7,283.9 L526.6,281.2 L529.5,278.4 L532.4,275.7 L535.3,272.8 L538.2,269.9 L541.1,266.9 L544.0,263.8 L546.9,260.7 L549.8,257.5 L552.7,254.2 L555.6,250.8 L558.5,247.4 L561.4,243.9 L564.3,240.3 L567.2,236.6 L570.1,232.9 L573.0,229.1 L575.9,225.1 L578.8,221.1 L581.7,217.0 L584.6,212.8 L587.5,208.5 L590.4,204.1 L593.3,199.6 L596.2,195.0 L599.1,190.2 L602.0,185.4 L604.9,180.4 L607.8,175.3 L610.7,170.1 L613.6,164.7 L616.5,159.1 L619.4,153.4 L622.3,147.6 L625.2,141.5 L628.1,135.3 L631.0,128.8 L633.9,122.1 L636.8,115.1 L639.7,107.9 L642.6,100.3 L645.5,92.3 L648.4,83.8 L651.3,74.8 L654.2,65.0 L657.1,54.1 L660.0,40.0" style="fill:none;stroke:var(--accent);stroke-width:2.4"/>
+<circle cx="138" cy="185.389" r="5" style="fill:var(--accent)"/>
+<text x="148" y="177.389" class="t t-s t-b" text-anchor="start">BSC p = 0,1: C = 0,531</text>
+<circle cx="225" cy="117.5" r="5" style="fill:var(--good)"/>
+<text x="235" y="107.5" class="t t-s t-b" text-anchor="start">BEC ε = 0,25: C = 0,75</text>
+<text x="323.6" y="157.8" class="t t-s t-b" text-anchor="start" style="fill:var(--good)">BEC: 1 − ε</text>
+<text x="462.8" y="219.8" class="t t-s t-b" text-anchor="start" style="fill:var(--accent)">BSC: 1 − h(p)</text>
+<text x="370" y="340" class="t t-xs t-m" text-anchor="middle">p = 1/2: sin información</text>
+</svg></div><figcaption><b>La capacidad contra la probabilidad de fallo.</b> La curva del BEC es la recta <span class="math">1-\varepsilon</span>; la del BSC es <span class="math">1 - h(p)</span>, que cae mucho más rápido y llega a 0 en <span class="math">p = 1/2</span> (y vuelve a subir hasta 1 en <span class="math">p=1</span>, porque un canal que siempre voltea es perfecto). Los puntos marcados son los del texto: <span class="math">p = 0{,}1</span> da 0,531 y <span class="math">\varepsilon = 0{,}25</span> da 0,75.</figcaption></figure><div class="lab" id="10-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Un canal binario simétrico: mueve la probabilidad de error y compara la capacidad con la tasa de un código de repetición</h3></div><p class="hint">Mueve <span class="math">p</span> y mira dos cosas. A la izquierda, la capacidad del BSC, <span class="math">1 - h(p)</span>, junto a la del canal de borrado con <span class="math">\varepsilon = p</span>. A la derecha, el plano que de verdad importa: en el eje horizontal la tasa <span class="math">R</span> (bits de mensaje por bit enviado) y en el vertical el error. Cada punto es un código de repetición (<span class="math">n</span> = 1, 3, 5, …, 15, con tasa <span class="math">1/n</span>) y la línea vertical es la capacidad: Shannon dice que existen códigos a la derecha de los puntos de repetición, tan cerca de la línea como se quiera y con error tan chico como se quiera. Con <span class="math">p = 0{,}1</span> la repetición ×3 da 0,028, la ×5 da 0,0086 y la ×7 da 0,0027, pero a tasas de 0,33, 0,20 y 0,14; el Hamming (7,4) da 0,1497 de bloque mal decodificado a tasa 0,571. Pulsa «Enviar el extracto» para ver un trozo del texto del curso cruzar el canal con el código elegido.</p><style>
+[id="10-lab-1"] .t10l1-caja{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px;min-width:0;margin-top:12px}
+[id="10-lab-1"] .t10l1-rot{font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:block;margin:0 0 6px}
+[id="10-lab-1"] .t10l1-pan{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;align-items:start}
+[id="10-lab-1"] canvas{width:100%;height:auto;display:block;max-width:640px}
+[id="10-lab-1"] .t10l1-txt{font:500 .8rem var(--f-mono);line-height:1.55;overflow-wrap:anywhere;margin:2px 0 8px;color:var(--ink)}
+[id="10-lab-1"] .t10l1-txt b{font-weight:700;color:var(--warm);background:var(--warm-soft);border-radius:3px}
+[id="10-lab-1"] .t10l1-sub{font:600 .72rem var(--f-display);color:var(--muted);display:block;margin-top:4px}
+</style>
+<div class="opciones">
+  <label>Probabilidad de error <i>p</i>: <output id="t10l1-po">0,10</output>
+    <input type="range" id="t10l1-p" min="0" max="0.5" step="0.01" value="0.1">
+  </label>
+  <label>Código de repetición para el texto
+    <select id="t10l1-n"><option value="1">×1 (sin código)</option><option value="3" selected>×3</option><option value="5">×5</option><option value="7">×7</option><option value="9">×9</option><option value="11">×11</option><option value="15">×15</option></select>
+  </label>
+</div>
+<div class="btns" role="group" aria-label="Enviar texto por el canal">
+  <button type="button" class="primary" id="t10l1-env">Enviar el extracto</button>
+  <button type="button" id="t10l1-otra">Otra semilla</button>
+  <button type="button" id="t10l1-rs">Volver a la semilla 42</button>
+</div>
+<div class="t10l1-pan">
+  <div class="t10l1-caja"><span class="t10l1-rot">Capacidad contra probabilidad de fallo</span>
+    <canvas id="t10l1-c1" width="640" height="420" role="img" aria-label="Capacidad del canal binario simétrico, uno menos h de p, y del canal de borrado, uno menos p, contra p, con un punto en el valor elegido."></canvas></div>
+  <div class="t10l1-caja"><span class="t10l1-rot">Tasa contra error: repetición y Hamming (7,4)</span>
+    <canvas id="t10l1-c2" width="640" height="420" role="img" aria-label="Plano tasa contra error en escala logarítmica: puntos de los códigos de repetición, el punto de Hamming (7,4) y la línea vertical de la capacidad."></canvas></div>
+</div>
+<div class="t10l1-caja"><span class="t10l1-rot">El extracto cruza el canal (los errores, resaltados)</span>
+  <span class="t10l1-sub">Sin código</span><p class="t10l1-txt" id="t10l1-t1"></p>
+  <span class="t10l1-sub" id="t10l1-sub2">Con repetición</span><p class="t10l1-txt" id="t10l1-t2"></p>
+</div>
+<div class="readout texto" id="t10l1-out" aria-live="polite"><span>Cargando…</span></div>
+<p class="hint">Cada letra del texto se manda como sus 8 bits (todas las letras del extracto caben en un byte). El canal voltea cada bit con probabilidad <i>p</i>, con la semilla de <code>mulberry32</code> (42 por omisión). Con repetición, cada bit se manda <i>n</i> veces y el receptor decide por mayoría. En el plano de la derecha, el eje vertical es el error por bit (escala logarítmica); el punto de Hamming (7,4) usa la probabilidad de que un bloque de 7 bits quede con dos o más errores. La línea verde vertical es la capacidad: nada puede quedar a la vez a su derecha y con error cercano a cero.</p></div></section>
+<section><h2>Repetir no basta: la tasa se va a cero</h2><div class="prose"><p>La idea más ingenua para protegerse del ruido es repetir. Alicia envía cada bit <span class="math">n</span> veces (<span class="math">n</span> impar) y Beto decide por mayoría. Es un código de <b>tasa</b> (<i>rate</i>) <span class="math">R = 1/n</span>: por cada bit de mensaje se gastan <span class="math">n</span> usos del canal. El error por bit es la probabilidad de que fallen más de la mitad de las copias:</p><div class="math-display">P_e(n) = \sum_{k=(n+1)/2}^{n} \binom{n}{k}\, p^k (1-p)^{n-k}.</div><p>Con <span class="math">p = 0{,}1</span> da 0,028 para <span class="math">n = 3</span>; 0,0086 para <span class="math">n = 5</span>; 0,0027 para <span class="math">n = 7</span> y 0,0003 para <span class="math">n=11</span>. Baja, y baja rápido (exponencialmente en <span class="math">n</span>, por la ley de los grandes números). Pero el precio es la tasa: para bajar de 0,1 a 0,0003 se gastan 11 usos del canal por bit. Para un error <b>tan chico como se quiera</b> hay que tomar <span class="math">n \to \infty</span>, y entonces <span class="math">R = 1/n \to 0</span>: no se envía nada por unidad de tiempo.</p><p>Hasta 1948, los ingenieros creían que esa era la ley de la naturaleza: más confiabilidad, menos velocidad. La tesis del siguiente teorema es que <b>no lo es</b>. Con <span class="math">p = 0{,}1</span> la capacidad es 0,531: se puede enviar a una tasa de 0,5, con <span class="math">n</span> más grande, y el error igual se va a cero, si se codifica <b>bloques</b> de <span class="math">nR</span> bits a la vez en vez de bit por bit. La repetición es un mal código, no un límite.</p></div><figure class="fig fig-comparacion" id="10-diagrama-3"><div class="lienzo"><svg viewBox="0 0 720 430" style="min-width:720px" role="img" aria-label="Plano tasa contra error en un canal binario simétrico con p igual a 0,1. Los códigos de repetición por 1, 3, 5, 7 y 11 forman una escalera descendente hacia tasa cero: errores 0,1, 0,028, 0,0086, 0,0027 y 0,0003 con tasas 1, un tercio, un quinto, un séptimo y un onceavo. Una línea vertical punteada marca la capacidad 0,531: a su izquierda existen códigos de error tan pequeño como se quiera, a su derecha ninguno. El código de Hamming (7,4), de tasa 0,571 y error de bloque 0,1497, queda a la derecha de la capacidad." xmlns="http://www.w3.org/2000/svg"><defs><marker id="f103-n" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="f103-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="f103-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker><marker id="f103-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker></defs>
+<line x1="90" y1="40" x2="90" y2="350" style="stroke:var(--line);stroke-width:0.8"/>
+<text x="90" y="365" class="t t-xs t-m" text-anchor="middle">0</text>
+<line x1="232.5" y1="40" x2="232.5" y2="350" style="stroke:var(--line);stroke-width:0.8"/>
+<text x="232.5" y="365" class="t t-xs t-m" text-anchor="middle">0,25</text>
+<line x1="375" y1="40" x2="375" y2="350" style="stroke:var(--line);stroke-width:0.8"/>
+<text x="375" y="365" class="t t-xs t-m" text-anchor="middle">0,5</text>
+<line x1="517.5" y1="40" x2="517.5" y2="350" style="stroke:var(--line);stroke-width:0.8"/>
+<text x="517.5" y="365" class="t t-xs t-m" text-anchor="middle">0,75</text>
+<line x1="660" y1="40" x2="660" y2="350" style="stroke:var(--line);stroke-width:0.8"/>
+<text x="660" y="365" class="t t-xs t-m" text-anchor="middle">1</text>
+<line x1="90" y1="350" x2="660" y2="350" style="stroke:var(--line);stroke-width:0.8"/>
+<text x="84" y="354" class="t t-xs t-m" text-anchor="end">10⁻⁴</text>
+<line x1="90" y1="272.5" x2="660" y2="272.5" style="stroke:var(--line);stroke-width:0.8"/>
+<text x="84" y="276.5" class="t t-xs t-m" text-anchor="end">10⁻³</text>
+<line x1="90" y1="195" x2="660" y2="195" style="stroke:var(--line);stroke-width:0.8"/>
+<text x="84" y="199" class="t t-xs t-m" text-anchor="end">10⁻²</text>
+<line x1="90" y1="117.5" x2="660" y2="117.5" style="stroke:var(--line);stroke-width:0.8"/>
+<text x="84" y="121.5" class="t t-xs t-m" text-anchor="end">10⁻¹</text>
+<line x1="90" y1="40" x2="660" y2="40" style="stroke:var(--line);stroke-width:0.8"/>
+<text x="84" y="44" class="t t-xs t-m" text-anchor="end">10⁰</text>
+<line x1="90" y1="350" x2="660" y2="350" style="stroke:var(--ink);stroke-width:1.4"/>
+<line x1="90" y1="40" x2="90" y2="350" style="stroke:var(--ink);stroke-width:1.4"/>
+<text x="375" y="384" class="t t-s" text-anchor="middle">tasa R = bits de mensaje por bit enviado</text>
+<text x="46" y="195" class="t t-s" text-anchor="middle" transform="rotate(-90 46 195.0)">error por bit</text>
+<rect x="90" y="40" width="302.673" height="310" style="fill:var(--good);fill-opacity:0.13"/>
+<text x="241.336" y="338.375" class="t t-s t-b" text-anchor="middle" style="fill:var(--good)">Shannon: aquí existen códigos con error → 0</text>
+<rect x="392.673" y="40" width="267.327" height="310" style="fill:var(--warm);fill-opacity:0.1"/>
+<text x="526.336" y="338.375" class="t t-s t-b" text-anchor="middle" style="fill:var(--warm)">aquí no</text>
+<line x1="392.673" y1="40" x2="392.673" y2="350" style="stroke:var(--good);stroke-width:2.2" stroke-dasharray="5 4"/>
+<text x="396.673" y="63.25" class="t t-s t-b" text-anchor="start" style="fill:var(--good)">C = 0,531</text>
+<path d="M660.0,117.5 L280.0,160.3 L204.0,200.2 L171.4,238.7 L141.8,313.0" style="fill:none;stroke:var(--accent);stroke-width:1.8" stroke-dasharray="5 4"/>
+<circle cx="660" cy="117.5" r="5" style="fill:var(--accent)"/>
+<text x="668" y="109.5" class="t t-s t-b" text-anchor="start">×1</text>
+<circle cx="280" cy="160.345" r="5" style="fill:var(--accent)"/>
+<text x="288" y="152.345" class="t t-s t-b" text-anchor="start">×3</text>
+<circle cx="204" cy="200.233" r="5" style="fill:var(--accent)"/>
+<text x="212" y="192.233" class="t t-s t-b" text-anchor="start">×5</text>
+<circle cx="171.429" cy="238.697" r="5" style="fill:var(--accent)"/>
+<text x="179.429" y="230.697" class="t t-s t-b" text-anchor="start">×7</text>
+<circle cx="141.818" cy="313.023" r="5" style="fill:var(--accent)"/>
+<text x="151.818" y="305.023" class="t t-s t-b" text-anchor="start">×11</text>
+<circle cx="415.714" cy="103.92" r="6" style="fill:var(--warm)"/>
+<text x="424.714" y="95.9203" class="t t-s t-b" text-anchor="start" style="fill:var(--warm)">Hamming (7,4)</text>
+<text x="289.5" y="171.75" class="t t-s" text-anchor="start">repetición: el error baja,</text>
+<text x="289.5" y="185.75" class="t t-s" text-anchor="start">la tasa también</text>
+</svg></div><figcaption><b>Repetir no basta.</b> En el plano tasa contra error (con <span class="math">p = 0{,}1</span>), los códigos de repetición ×1, ×3, ×5, ×7 y ×11 forman una escalera que baja el error a costa de acercar la tasa al cero. La línea punteada vertical en <span class="math">R = C = 0{,}531</span> es el teorema de Shannon: a su izquierda hay códigos con error tan pequeño como se quiera; a su derecha, ninguno. El Hamming (7,4), con <span class="math">R = 4/7</span>, queda a la derecha de <span class="math">C</span> en este canal: ninguna familia de códigos con esa tasa lleva su error a cero.</figcaption></figure><div class="prose"><p>Observa un detalle del Hamming (7,4): su tasa <span class="math">4/7 = 0{,}571</span> es <b>mayor</b> que la capacidad <span class="math">0{,}531</span> de este canal. Con <span class="math">p = 0{,}1</span> se equivoca en el 15 % de los bloques, y el teorema dice algo más fuerte: ninguna <b>familia</b> de códigos con esa tasa, con el decodificador que sea, tiene un error que tienda a cero. Ojo con la palabra «familia»: el teorema habla de códigos cuyo largo <span class="math">n</span> crece. Con un canal más limpio, <span class="math">p = 0{,}01</span>, la capacidad es 0,919 y la tasa 0,571 queda por debajo: existen familias de bloques largos con esa tasa y error tan pequeño como se quiera, pero el Hamming (7,4), de largo fijo 7, sigue fallando en unos 2 de cada 1.000 bloques. En el capítulo 11 vuelve.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Manda el libro por un canal binario simétrico con semilla y mide la repetición</h3></div><p>Vas a ejecutar <code>canal.py</code>, que implementa el BSC con la semilla 42 del curso, y a comparar el error medido con la fórmula. Solo usa la biblioteca estándar de Python. Trabaja en la carpeta <code>informacion</code>, con <code>quijote.txt</code> descargado en el capítulo 1. Guarda este programa como <code>canal.py</code>; lo reutilizan los capítulos 11 y 12.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">"""canal.py (capítulo 10): un canal binario simétrico con semilla y los números de Shannon.</span>
+<span class="ln"></span>
+<span class="ln">Solo biblioteca estándar. Importable (`from canal import bsc`) y ejecutable:</span>
+<span class="ln">    python canal.py            # la capacidad, la repetición y un archivo cruzando el canal</span>
+<span class="ln">    python canal.py 0.05       # lo mismo con p = 0,05</span>
+<span class="ln">"""</span>
+<span class="ln">import math</span>
+<span class="ln">import random</span>
+<span class="ln">import sys</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def h2(p: float) -&gt; float:</span>
+<span class="ln">    """Entropía binaria en bits."""</span>
+<span class="ln">    if p &lt;= 0 or p &gt;= 1:</span>
+<span class="ln">        return 0.0</span>
+<span class="ln">    return -p * math.log2(p) - (1 - p) * math.log2(1 - p)</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def capacidad_bsc(p: float) -&gt; float:</span>
+<span class="ln">    """C = 1 - h(p) bits por uso del canal."""</span>
+<span class="ln">    return 1 - h2(p)</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def capacidad_bec(e: float) -&gt; float:</span>
+<span class="ln">    return 1 - e</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def bsc(datos: bytes, p: float, semilla: int = 42) -&gt; bytes:</span>
+<span class="ln">    """Canal binario simétrico: voltea cada bit de `datos` con probabilidad p.</span>
+<span class="ln"></span>
+<span class="ln">    No tira una moneda por bit: salta de error en error con la distribución geométrica</span>
+<span class="ln">    (la espera hasta el próximo error), así un archivo de megabytes con p pequeño es rápido.</span>
+<span class="ln">    """</span>
+<span class="ln">    rng = random.Random(semilla)</span>
+<span class="ln">    salida = bytearray(datos)</span>
+<span class="ln">    n = 8 * len(datos)</span>
+<span class="ln">    if p &lt;= 0:</span>
+<span class="ln">        return bytes(salida)</span>
+<span class="ln">    if p &gt;= 1:</span>
+<span class="ln">        return bytes(b ^ 0xFF for b in salida)</span>
+<span class="ln">    lp = math.log1p(-p)</span>
+<span class="ln">    pos = -1</span>
+<span class="ln">    while True:</span>
+<span class="ln">        pos += 1 + int(math.log(1.0 - rng.random()) / lp)</span>
+<span class="ln">        if pos &gt;= n:</span>
+<span class="ln">            return bytes(salida)</span>
+<span class="ln">        salida[pos &gt;&gt; 3] ^= 0x80 &gt;&gt; (pos &amp; 7)</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def bec(bits: list, e: float, semilla: int = 42) -&gt; list:</span>
+<span class="ln">    """Canal de borrado: cada bit se pierde (None) con probabilidad e."""</span>
+<span class="ln">    rng = random.Random(semilla)</span>
+<span class="ln">    return [None if rng.random() &lt; e else b for b in bits]</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def distancia(a: bytes, b: bytes) -&gt; int:</span>
+<span class="ln">    """Bits distintos entre dos cadenas del mismo largo (distancia de Hamming)."""</span>
+<span class="ln">    return sum(bin(x ^ y).count("1") for x, y in zip(a, b))</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def error_repeticion(p: float, n: int) -&gt; float:</span>
+<span class="ln">    """Probabilidad de que la mayoría de n copias (n impar) salga mal."""</span>
+<span class="ln">    return sum(math.comb(n, k) * p**k * (1 - p) ** (n - k) for k in range((n + 1) // 2, n + 1))</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def repeticion_empirica(p: float, n: int, mensaje_bits: int = 100_000, semilla: int = 42) -&gt; float:</span>
+<span class="ln">    """Manda `mensaje_bits` bits repetidos n veces por un BSC y decide por mayoría."""</span>
+<span class="ln">    rng = random.Random(semilla)</span>
+<span class="ln">    malos = 0</span>
+<span class="ln">    for _ in range(mensaje_bits):</span>
+<span class="ln">        if sum(rng.random() &lt; p for _ in range(n)) &gt; n // 2:</span>
+<span class="ln">            malos += 1</span>
+<span class="ln">    return malos / mensaje_bits</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">if __name__ == "__main__":</span>
+<span class="ln">    p = float(sys.argv[1]) if len(sys.argv) &gt; 1 else 0.1</span>
+<span class="ln">    print(f"BSC con p = {p}:  h(p) = {h2(p):.4f}  capacidad C = {capacidad_bsc(p):.4f} bits por uso")</span>
+<span class="ln">    print(f"BEC con e = 0.25: capacidad C = {capacidad_bec(0.25):.2f}")</span>
+<span class="ln"></span>
+<span class="ln">    datos = open("quijote.txt", "rb").read() if len(sys.argv) &lt; 3 else open(sys.argv[2], "rb").read()</span>
+<span class="ln">    recibido = bsc(datos, p)</span>
+<span class="ln">    malos = distancia(datos, recibido)</span>
+<span class="ln">    print(f"\nEl libro ({len(datos)} bytes = {8 * len(datos)} bits) cruza el canal:")</span>
+<span class="ln">    print(f"  bits volteados: {malos}  ({malos / (8 * len(datos)):.5f}; se esperaba {p})")</span>
+<span class="ln">    iguales = sum(x == y for x, y in zip(datos, recibido))</span>
+<span class="ln">    print(f"  bytes sin ningún error: {iguales / len(datos):.4f}  (teoría: {(1 - p) ** 8:.4f})")</span>
+<span class="ln"></span>
+<span class="ln">    print("\nRepetir n veces (tasa 1/n) con decisión por mayoría, 100.000 bits:")</span>
+<span class="ln">    print("  n   tasa    error medido   error teórico")</span>
+<span class="ln">    for n in (1, 3, 5, 7, 11):</span>
+<span class="ln">        print(f"  {n:&lt;3} {1 / n:.3f}   {repeticion_empirica(p, n):.5f}        {error_repeticion(p, n):.5f}")</span>
+<span class="ln">    print(f"\nShannon promete tasa hasta {capacidad_bsc(p):.3f} con error tan pequeño como se quiera;")</span>
+<span class="ln">    print("la repetición, para bajar el error, tiene que bajar la tasa hacia cero.")</span></code></pre><button type="button" class="ver-todo" aria-expanded="false">Ver las 94 líneas</button><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Actívalo y córrelo, primero con <span class="math">p = 0{,}1</span> y luego con <span class="math">p = 0{,}01</span>:</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><div class="cmd-l"><code>cd $HOME\informacion</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>.venv\Scripts\activate</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python canal.py 0.1</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python canal.py 0.01</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>cd ~/informacion</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>source .venv/bin/activate</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 canal.py 0.1</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 canal.py 0.01</code><button type="button" class="copiar">Copiar</button></div></div></div><p><b>Qué observar:</b> con <span class="math">p = 0{,}1</span> salen 1.780.947 bits volteados de 17.806.216 (0,10002), la capacidad <span class="math">C = 0{,}5310</span> y el 43,02 % de los bytes sin ningún error (la teoría dice <span class="math">0{,}9^8 = 43{,}05</span> %: <b>solo 4 de cada 10 letras llegan intactas</b>, y un texto comprimido sería ilegible). La tabla de repetición reproduce la fórmula: 0,02814 medido contra 0,02800 para <span class="math">n=3</span>; 0,00267 contra 0,00273 para <span class="math">n=7</span>. Con <span class="math">p = 0{,}01</span> la capacidad sube a 0,919 y la repetición ×3 ya da 0,0003, pero a un tercio de la velocidad. Las cifras de error medido pueden diferir en la última cifra si cambias la semilla.</p></div></section>
+<section><h2>El teorema de codificación de canal: por debajo de la capacidad, el error puede ser tan pequeño como se quiera</h2><div class="prose"><p>Hay que precisar qué es un código y qué es «error». Un <b>código</b> <span class="math">(2^{nR}, n)</span> tiene un conjunto de <span class="math">M = 2^{nR}</span> palabras de código <span class="math">x^n(1), \ldots, x^n(M)</span>, de <span class="math">n</span> símbolos cada una, y una regla de decodificación que mapea cada salida <span class="math">y^n</span> a un índice. Su <b>tasa</b> es <span class="math">R = \frac{\log_2 M}{n}</span> bits por uso del canal. Alicia elige un mensaje <span class="math">W</span> uniforme en <span class="math">\{1,\ldots,M\}</span>, envía <span class="math">x^n(W)</span> y Beto decodifica <span class="math">\hat W</span>; el <b>error</b> es <span class="math">P_e = P(\hat W \ne W)</span>.</p></div><div class="enunciado enunciado-teorema" id="c10-shannon"><p class="enunciado-t"><b>Teorema 10.5</b> <span class="nombre">(teorema de codificación de canal (Shannon, 1948))</span></p><p>Sea <span class="math">C</span> la capacidad de un canal discreto sin memoria.</p><ol class="steps"><li><span><b>(Directo)</b> Para toda tasa <span class="math">R &lt; C</span> y todo <span class="math">\epsilon &gt; 0</span> existe, para <span class="math">n</span> suficientemente grande, un código <span class="math">(2^{nR}, n)</span> con probabilidad de error menor que <span class="math">\epsilon</span>.</span></li><li><span><b>(Inverso)</b> Todo código con <span class="math">R &gt; C</span> tiene una probabilidad de error acotada lejos de cero que, además, tiende a 1 si <span class="math">n</span> crece.</span></li></ol></div><div class="prose"><p>Léelo despacio, porque dice tres cosas sorprendentes. Primero: el error no se paga con tasa. Hay códigos de tasa 0,5 en el canal con <span class="math">p = 0{,}1</span> cuyo error es menor que una parte en un millón. Segundo: el precio es el <b>largo del bloque</b> <span class="math">n</span>: hay que codificar muchos bits juntos, y decodificar es cada vez más costoso. Tercero: el teorema es de <b>existencia</b>. No dice cómo construir esos códigos ni cómo decodificarlos rápido; la historia de los capítulos 11 y 12 es la búsqueda, durante setenta años, de códigos concretos que cumplan la promesa.</p><p>Fue una afirmación que nadie esperaba. Shannon la publicó en 1948 en la segunda parte de «A Mathematical Theory of Communication», sin dar códigos que alcanzaran la capacidad (solo un ejemplo, el de Hamming (7,4), que no la alcanza), y su demostración completa llegó después (Feinstein, 1954; Gallager, 1965). Hoy cada módem, disco y teléfono es una apuesta a su teorema.</p></div></section>
+<section><h2>La demostración con códigos al azar y decodificación por secuencias típicas, y el inverso con Fano</h2><div class="prose"><h3>La parte directa</h3><p>La idea de Shannon es genial por lo poco que pide: no construye el buen código, <b>demuestra que si se sortea uno al azar, es bueno en promedio</b>, y entonces tiene que existir uno bueno. Hace falta la equipartición asintótica del <a href="04-codigos-de-fuente.html">capítulo 4</a>, ahora para pares. Sea <span class="math">(X,Y)</span> con distribución conjunta <span class="math">p(x,y)</span>. El conjunto <b>conjuntamente típico</b> <span class="math">A_\epsilon^{(n)}</span> son los pares <span class="math">(x^n, y^n)</span> de secuencias con</p><div class="math-display">\left|-\tfrac1n\log p(x^n) - H(X)\right| &lt; \epsilon,\quad \left|-\tfrac1n\log p(y^n) - H(Y)\right| &lt; \epsilon,\quad \left|-\tfrac1n\log p(x^n,y^n) - H(X,Y)\right| &lt; \epsilon.</div><p>Tres hechos, todos consecuencia de la ley de los grandes números (como en el capítulo 4) y del conteo:</p><ol class="steps"><li><span><span class="math">P\bigl((X^n, Y^n) \in A_\epsilon^{(n)}\bigr) \to 1</span> cuando <span class="math">n\to\infty</span>, si los pares salen i.i.d. de <span class="math">p(x,y)</span>.</span></li><li><span><span class="math">|A_\epsilon^{(n)}| \le 2^{n(H(X,Y)+\epsilon)}</span>, porque cada par típico tiene probabilidad al menos <span class="math">2^{-n(H(X,Y)+\epsilon)}</span> y las probabilidades suman a lo sumo 1.</span></li><li><span>Si <span class="math">\tilde X^n</span> y <span class="math">Y^n</span> son <b>independientes</b>, cada una con las marginales de <span class="math">p</span>, entonces <span class="math">P\bigl((\tilde X^n, Y^n) \in A_\epsilon^{(n)}\bigr) \le 2^{-n(I(X;Y) - 3\epsilon)}</span>.</span></li></ol><p>El tercero es el que hace el trabajo y se demuestra en una línea: cada par típico tiene <span class="math">p(x^n)\,p(y^n) \le 2^{-n(H(X)-\epsilon)}\,2^{-n(H(Y)-\epsilon)}</span>, hay a lo sumo <span class="math">2^{n(H(X,Y)+\epsilon)}</span> pares, y entonces</p><div class="math-display">P \le 2^{n(H(X,Y)+\epsilon)}\, 2^{-n(H(X)+H(Y)-2\epsilon)} = 2^{-n(H(X)+H(Y)-H(X,Y) - 3\epsilon)} = 2^{-n(I(X;Y)-3\epsilon)}.</div></div><details class="demostracion" open><summary>Demostración · <a class="ref" href="#c10-shannon">Teorema 10.5</a></summary><p><b>Parte directa.</b> Fija <span class="math">R &lt; C</span>. Sea <span class="math">p^*(x)</span> la entrada que alcanza el máximo, <span class="math">I(X;Y) = C</span>, y elige <span class="math">\epsilon</span> pequeño con <span class="math">R &lt; C - 3\epsilon</span>.</p><p><i>El código al azar.</i> Genera un libro de códigos <span class="math">\mathcal{C}</span> con <span class="math">M = 2^{nR}</span> palabras escribiendo cada símbolo de cada palabra, de manera independiente, con distribución <span class="math">p^*</span>. Un libro es una matriz de <span class="math">M \times n</span> símbolos. Alicia y Beto conocen el libro (pero no el mensaje).</p><p><i>La regla de decodificación.</i> Beto, al recibir <span class="math">y^n</span>, busca un índice <span class="math">j</span> con <span class="math">(x^n(j), y^n) \in A_\epsilon^{(n)}</span>. Si hay <b>exactamente uno</b>, responde <span class="math">\hat W = j</span>; si no hay ninguno o hay varios, declara un error.</p><p><i>El error promedio.</i> Se promedia sobre todos los libros posibles y todos los mensajes. Por simetría (las palabras son intercambiables) basta suponer que Alicia envió <span class="math">W = 1</span>. Se equivoca Beto en dos casos:</p><ul><li><span class="math">E_1</span>: el par verdadero <span class="math">(x^n(1), y^n)</span> <b>no</b> es típico. Por el hecho 1, <span class="math">P(E_1) &lt; \epsilon</span> para <span class="math">n</span> grande.</li><li><span class="math">E_2</span>: <b>otra</b> palabra <span class="math">j \ne 1</span> es típica con <span class="math">y^n</span>. La palabra <span class="math">x^n(j)</span> es independiente de <span class="math">x^n(1)</span>, y por tanto de <span class="math">y^n</span>, que solo depende de <span class="math">x^n(1)</span> y del canal. Por el hecho 3, para cada <span class="math">j \neq 1</span>, <span class="math">P \le 2^{-n(I-3\epsilon)}</span>. Por la cota de la unión sobre las <span class="math">M - 1 &lt; 2^{nR}</span> palabras equivocadas,</li></ul><div class="math-display">P(E_2) \le 2^{nR}\, 2^{-n(C - 3\epsilon)} = 2^{-n(C - R - 3\epsilon)} &lt; \epsilon</div><p>para <span class="math">n</span> grande, porque el exponente es positivo.</p><p>Entonces el error promedio sobre libros y mensajes cumple <span class="math">\bar P_e \le 2\epsilon</span>. Un promedio no puede ser menor que todos sus términos: <b>existe al menos un libro</b> <span class="math">\mathcal{C}^*</span> con error promedio sobre mensajes <span class="math">\le 2\epsilon</span>. Para obtener la cota por mensaje, se descarta la mitad peor de las palabras de <span class="math">\mathcal{C}^*</span> (por la desigualdad de Markov, a cada palabra restante le toca un error <span class="math">\le 4\epsilon</span>), y la tasa pasa de <span class="math">R</span> a <span class="math">R - 1/n</span>, que sigue siendo menor que <span class="math">C</span>. <span class="math">\square</span></p><p class="qed" aria-hidden="true">∎</p></details><div class="prose"><p>Mira qué hizo la demostración. Los <span class="math">2^{nR}</span> puntos del libro se esparcen al azar por el espacio de las <span class="math">2^n</span> secuencias. Una palabra enviada, tras el canal, se convierte en una «nube» de unas <span class="math">2^{nH(Y\mid X)}</span> salidas probables. Mientras <span class="math">2^{nR} \cdot 2^{nH(Y\mid X)} \le 2^{nH(Y)}</span>, es decir, mientras <span class="math">R \le H(Y) - H(Y\mid X) = I(X;Y)</span>, las nubes de las distintas palabras casi no se traslapan y Beto sabe de cuál vino. La capacidad es, literalmente, <b>cuántas nubes caben en el espacio de salidas</b>.</p></div><figure class="fig fig-esquema" id="10-diagrama-4"><div class="lienzo"><svg viewBox="0 0 900 420" style="min-width:720px" role="img" aria-label="El argumento de empaquetado del teorema de canal. A la izquierda, el espacio de entradas con las palabras de código como puntos. Al cruzar el canal, cada palabra produce una nube de unas 2 a la n H(Y dado X) salidas típicas. A la derecha, el espacio de salidas típicas de tamaño 2 a la n H(Y). Si la tasa es menor que la capacidad las nubes no se traslapan y el receptor identifica la palabra; si es mayor, se traslapan y es imposible distinguirlas." xmlns="http://www.w3.org/2000/svg"><defs><marker id="f104-n" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="f104-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="f104-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker><marker id="f104-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">TASA MENOR QUE LA CAPACIDAD: LAS NUBES CABEN</text>
+<text x="480" y="22" class="t t-xs t-b t-m" text-anchor="start">TASA MAYOR QUE LA CAPACIDAD: SE TRASLAPAN</text>
+<rect x="20" y="40" width="400" height="290" rx="14" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1.5"/>
+<rect x="480" y="40" width="400" height="290" rx="14" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1.5"/>
+<circle cx="115" cy="95" r="40" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+<circle cx="115" cy="95" r="4" style="fill:var(--good)"/>
+<circle cx="225" cy="90" r="40" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+<circle cx="225" cy="90" r="4" style="fill:var(--good)"/>
+<circle cx="335" cy="100" r="40" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+<circle cx="335" cy="100" r="4" style="fill:var(--good)"/>
+<circle cx="155" cy="190" r="40" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+<circle cx="155" cy="190" r="4" style="fill:var(--good)"/>
+<circle cx="275" cy="195" r="40" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+<circle cx="275" cy="195" r="4" style="fill:var(--good)"/>
+<circle cx="365" cy="275" r="40" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+<circle cx="365" cy="275" r="4" style="fill:var(--good)"/>
+<circle cx="105" cy="280" r="40" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+<circle cx="105" cy="280" r="4" style="fill:var(--good)"/>
+<text x="115" y="115" class="t t-xs" text-anchor="middle">x(1)</text>
+<text x="210" y="352" class="t t-s" text-anchor="middle">Cada nube: unas 2^(n·H(Y|X)) salidas; todas caben en 2^(n·H(Y)).</text>
+<text x="210" y="372" class="t t-s t-b" text-anchor="middle">Se distinguen hasta 2^(n·I(X;Y)) palabras: R &lt; C.</text>
+<circle cx="535" cy="86" r="40" style="fill:none;stroke:var(--warm);stroke-width:1.5"/>
+<circle cx="535" cy="86" r="3.5" style="fill:var(--warm)"/>
+<circle cx="629" cy="97" r="40" style="fill:none;stroke:var(--warm);stroke-width:1.5"/>
+<circle cx="629" cy="97" r="3.5" style="fill:var(--warm)"/>
+<circle cx="728" cy="84" r="40" style="fill:none;stroke:var(--warm);stroke-width:1.5"/>
+<circle cx="728" cy="84" r="3.5" style="fill:var(--warm)"/>
+<circle cx="817" cy="82" r="40" style="fill:none;stroke:var(--warm);stroke-width:1.5"/>
+<circle cx="817" cy="82" r="3.5" style="fill:var(--warm)"/>
+<circle cx="543" cy="152" r="40" style="fill:none;stroke:var(--warm);stroke-width:1.5"/>
+<circle cx="543" cy="152" r="3.5" style="fill:var(--warm)"/>
+<circle cx="635" cy="151" r="40" style="fill:none;stroke:var(--warm);stroke-width:1.5"/>
+<circle cx="635" cy="151" r="3.5" style="fill:var(--warm)"/>
+<circle cx="714" cy="159" r="40" style="fill:none;stroke:var(--warm);stroke-width:1.5"/>
+<circle cx="714" cy="159" r="3.5" style="fill:var(--warm)"/>
+<circle cx="815" cy="159" r="40" style="fill:none;stroke:var(--warm);stroke-width:1.5"/>
+<circle cx="815" cy="159" r="3.5" style="fill:var(--warm)"/>
+<circle cx="540" cy="210" r="40" style="fill:none;stroke:var(--warm);stroke-width:1.5"/>
+<circle cx="540" cy="210" r="3.5" style="fill:var(--warm)"/>
+<circle cx="625" cy="210" r="40" style="fill:none;stroke:var(--warm);stroke-width:1.5"/>
+<circle cx="625" cy="210" r="3.5" style="fill:var(--warm)"/>
+<circle cx="724" cy="218" r="40" style="fill:none;stroke:var(--warm);stroke-width:1.5"/>
+<circle cx="724" cy="218" r="3.5" style="fill:var(--warm)"/>
+<circle cx="821" cy="206" r="40" style="fill:none;stroke:var(--warm);stroke-width:1.5"/>
+<circle cx="821" cy="206" r="3.5" style="fill:var(--warm)"/>
+<circle cx="549" cy="270" r="40" style="fill:none;stroke:var(--warm);stroke-width:1.5"/>
+<circle cx="549" cy="270" r="3.5" style="fill:var(--warm)"/>
+<circle cx="623" cy="269" r="40" style="fill:none;stroke:var(--warm);stroke-width:1.5"/>
+<circle cx="623" cy="269" r="3.5" style="fill:var(--warm)"/>
+<circle cx="717" cy="268" r="40" style="fill:none;stroke:var(--warm);stroke-width:1.5"/>
+<circle cx="717" cy="268" r="3.5" style="fill:var(--warm)"/>
+<circle cx="806" cy="283" r="40" style="fill:none;stroke:var(--warm);stroke-width:1.5"/>
+<circle cx="806" cy="283" r="3.5" style="fill:var(--warm)"/>
+<text x="690" y="352" class="t t-s" text-anchor="middle">Hay más palabras que nubes disjuntas: Beto no puede saber</text>
+<text x="690" y="372" class="t t-s t-b" text-anchor="middle">cuál se envió. Por Fano, el error no baja de 1 − C/R.</text>
+</svg></div><figcaption><b>El argumento de empaquetado.</b> Cada palabra de código (punto) produce, al cruzar el canal, una nube de salidas típicas de tamaño <span class="math">2^{nH(Y\mid X)}</span>. El espacio de salidas típicas tiene tamaño <span class="math">2^{nH(Y)}</span>. Caben a lo sumo <span class="math">2^{n(H(Y)-H(Y\mid X))} = 2^{nI(X;Y)}</span> nubes disjuntas. Si el código tiene menos palabras que eso (<span class="math">R&lt;C</span>) casi no hay traslape; si tiene más, las nubes se pisan y es imposible distinguirlas.</figcaption></figure><div class="prose"><h3>El inverso, con la desigualdad de Fano</h3><p>Falta la mitad que cierra la puerta: por encima de <span class="math">C</span> no hay truco. Se necesita una pieza, que acota cuánta incertidumbre puede quedar sobre <span class="math">X</span> conociendo <span class="math">Y</span> cuando el error es pequeño.</p></div><div class="enunciado enunciado-teorema" id="c10-fano"><p class="enunciado-t"><b>Teorema 10.6</b> <span class="nombre">(desigualdad de Fano)</span></p><p>Sea <span class="math">\hat X = g(Y)</span> cualquier estimador de <span class="math">X \in \mathcal{X}</span> y <span class="math">P_e = P(\hat X \ne X)</span>. Entonces</p><div class="math-display">H(X\mid Y) \le h(P_e) + P_e \log_2(|\mathcal{X}| - 1) \le 1 + P_e \log_2 |\mathcal{X}|.</div></div><details class="demostracion"><summary>Demostración · <a class="ref" href="#c10-fano">Teorema 10.6</a></summary><p>Sea <span class="math">E = \mathbb{1}[\hat X \ne X]</span>, una función de <span class="math">(X,\hat X)</span>. Por la regla de la cadena (<a href="02-entropia.html">capítulo 2</a>) se expande <span class="math">H(E, X\mid Y)</span> de dos maneras:</p><div class="math-display">H(E,X\mid Y) = H(X\mid Y) + H(E\mid X, Y) = H(X \mid Y),</div><p>porque dados <span class="math">X</span> e <span class="math">Y</span> se conoce <span class="math">\hat X = g(Y)</span> y por tanto <span class="math">E</span>. Y también</p><div class="math-display">H(E, X\mid Y) = H(E\mid Y) + H(X \mid E, Y) \le h(P_e) + P(E=0)\cdot 0 + P(E=1)\log_2(|\mathcal{X}|-1).</div><p>Con <span class="math">E=0</span>, <span class="math">X = \hat X</span> está determinado por <span class="math">Y</span> (entropía 0); con <span class="math">E=1</span>, <span class="math">X</span> es uno de los <span class="math">|\mathcal{X}|-1</span> valores distintos de <span class="math">\hat X</span>, con entropía a lo sumo el logaritmo de ese número. Igualando las dos expresiones sale la desigualdad.</p><p class="qed" aria-hidden="true">∎</p></details><details class="demostracion" open><summary>Demostración · <a class="ref" href="#c10-shannon">Teorema 10.5</a></summary><p><b>Parte inversa.</b> Sea un código <span class="math">(2^{nR}, n)</span> con mensaje <span class="math">W</span> uniforme (así <span class="math">H(W) = nR</span>) y error <span class="math">P_e = P(\hat W \ne W)</span>. La cadena <span class="math">W \to X^n \to Y^n \to \hat W</span> es de Markov. Por la desigualdad de Fano aplicada a <span class="math">W</span> con <span class="math">|\mathcal{W}| = 2^{nR}</span>,</p><div class="math-display">nR = H(W) = I(W;Y^n) + H(W\mid Y^n) \le I(W;Y^n) + 1 + P_e\, nR.</div><p>Por la desigualdad del procesamiento de datos (<a href="03-informacion-mutua-y-divergencia.html">capítulo 3</a>), <span class="math">I(W;Y^n) \le I(X^n;Y^n)</span>. Y en un canal sin memoria, esa información mutua se parte en <span class="math">n</span> pedazos:</p><div class="math-display">I(X^n;Y^n) = H(Y^n) - \sum_{i=1}^n H(Y_i \mid X_i) \le \sum_{i=1}^n \bigl(H(Y_i) - H(Y_i\mid X_i)\bigr) = \sum_i I(X_i;Y_i) \le nC.</div><p>(La primera igualdad usa <span class="math">p(y^n\mid x^n) = \prod p(y_i\mid x_i)</span>; la desigualdad, que la entropía de un vector es a lo sumo la suma de las entropías.) Juntando todo,</p><div class="math-display">nR \le nC + 1 + P_e\, nR \quad\Longrightarrow\quad P_e \;\ge\; 1 - \frac{C}{R} - \frac{1}{nR}.</div><p>Si <span class="math">R &gt; C</span>, el lado derecho tiende a <span class="math">1 - C/R &gt; 0</span> cuando <span class="math">n \to \infty</span>: el error <b>no se puede acercar a cero</b>, por inteligente que sea el código o el decodificador. <span class="math">\square</span> (Con un argumento más fino, que se llama inverso fuerte, se prueba que en realidad <span class="math">P_e \to 1</span>.)</p><p class="qed" aria-hidden="true">∎</p></details><div class="prose"><p>Un resumen de la historia: el directo usa que la información <b>cabe</b> (empaquetado de nubes) y el inverso, que la información <b>no se crea</b> al cruzar el canal (procesamiento de datos). Las dos mitades se encuentran en el mismo número, <span class="math">C = \max I(X;Y)</span>.</p><p>Una observación que reúne los dos límites del curso. Si la fuente del capítulo 4 produce <span class="math">H</span> bits por símbolo y el canal tiene capacidad <span class="math">C</span> bits por uso, y se usa el canal una vez por símbolo, se puede comunicar con error tan pequeño como se quiera <b>si y solo si</b> <span class="math">H &lt; C</span>. Y la construcción es en dos etapas independientes: comprimir hasta <span class="math">H</span> y luego proteger a tasa menor que <span class="math">C</span>. A esto se le llama el <b>teorema de la separación fuente-canal</b>: no hace falta diseñar el compresor pensando en el canal ni al revés. Lo que cierra el capítulo 12.</p></div></section>
+<section><h2>El canal gaussiano y la fórmula de Shannon-Hartley: C = B log₂(1 + S/N)</h2><div class="prose"><p>Los canales físicos no tienen entradas 0 y 1: tienen voltajes y ondas. El modelo más importante es el <b>canal gaussiano</b> (<i>additive white Gaussian noise</i>, AWGN, ruido gaussiano blanco aditivo): <span class="math">Y_i = X_i + Z_i</span>, con <span class="math">Z_i \sim \mathcal{N}(0, N)</span> independiente en cada uso, y con una restricción de potencia <span class="math">E[X_i^2] \le S</span> (sin ella, se podría enviar un voltaje enorme y distinguir infinitos niveles). Aquí las variables son continuas y la entropía se reemplaza por la <b>entropía diferencial</b> (<i>differential entropy</i>) <span class="math">h(X) = -\int f(x)\log_2 f(x)\,dx</span>. Dos hechos que se usan sin demostrar a fondo: la gaussiana <span class="math">\mathcal{N}(0,\sigma^2)</span> tiene <span class="math">h = \tfrac12\log_2(2\pi e\,\sigma^2)</span>, y entre todas las densidades con varianza <span class="math">\sigma^2</span> es la de mayor entropía diferencial (la misma idea que «la uniforme maximiza la entropía discreta», demostrada con KL ≥ 0).</p></div><div class="enunciado enunciado-teorema" id="c10-gauss"><p class="enunciado-t"><b>Teorema 10.7</b> <span class="nombre">(capacidad del canal gaussiano)</span></p><div class="math-display">C = \tfrac12 \log_2\!\left(1 + \frac{S}{N}\right) \text{ bits por uso del canal.}</div></div><details class="demostracion" open><summary>Demostración · <a class="ref" href="#c10-gauss">Teorema 10.7</a></summary><p>Se mantiene <span class="math">I(X;Y) = h(Y) - h(Y\mid X)</span> (el capítulo 3 con entropía diferencial). Como <span class="math">Y = X + Z</span> con <span class="math">Z</span> independiente de <span class="math">X</span>, <span class="math">h(Y\mid X) = h(Z) = \tfrac12\log_2(2\pi e N)</span>. La varianza de <span class="math">Y</span> es a lo sumo <span class="math">S + N</span>, así que por la propiedad de máxima entropía <span class="math">h(Y) \le \tfrac12\log_2\bigl(2\pi e(S+N)\bigr)</span>. Restando,</p><div class="math-display">I(X;Y) \le \tfrac12\log_2\frac{2\pi e(S+N)}{2\pi e N} = \tfrac12\log_2\left(1+\frac{S}{N}\right).</div><p>La igualdad se alcanza con <span class="math">X \sim \mathcal{N}(0,S)</span>, porque entonces <span class="math">Y = X+Z</span> también es gaussiana con varianza <span class="math">S+N</span>.</p><p class="qed" aria-hidden="true">∎</p></details><div class="prose"><p>Para pasar a un medio con ancho de banda <span class="math">B</span> (en Hz) falta una cuenta de Nyquist (1928): una señal limitada a una banda de <span class="math">B</span> Hz se describe por completo con <span class="math">2B</span> muestras por segundo, y entonces el canal se usa <span class="math">2B</span> veces por segundo. Con ruido de densidad <span class="math">N_0</span> (vatios por Hz), la potencia de ruido en la banda es <span class="math">N = N_0 B</span>. Multiplicando <span class="math">\tfrac12\log_2(1+S/N)</span> por <span class="math">2B</span> usos por segundo:</p><div class="math-display">\boxed{\,C = B \log_2\!\left(1 + \frac{S}{N}\right)\ \text{bit/s}\,}</div><p>Es la <b>fórmula de Shannon-Hartley</b>. Hartley había notado en 1928 que la tasa depende del ancho de banda y del número de niveles distinguibles; Shannon (1948, su Teorema 17) le puso el ruido y la demostración. Esta ecuación es el contrato entre la matemática y el cable: dice cuánto vale cada hercio y cada decibelio. La <b>SNR</b> (<i>signal-to-noise ratio</i>, relación señal-ruido), <span class="math">S/N</span> en la fórmula, es una razón lineal; en decibelios, <span class="math">\text{SNR}_{\text{dB}} = 10\log_{10}(S/N)</span>, y 30 dB son 1.000 veces. Unos casos:</p><div class="tbl"><table><thead><tr><th>Canal</th><th><span class="math">B</span></th><th>SNR</th><th><span class="math">C</span></th></tr></thead><tbody><tr><td>Línea telefónica</td><td>3.100 Hz</td><td>30 dB</td><td>30,9 kbit/s</td></tr><tr><td>Canal Wi-Fi de 20 MHz</td><td>20 MHz</td><td>30 dB</td><td>199,3 Mbit/s</td></tr><tr><td>Mismo canal, más ruido</td><td>20 MHz</td><td>10 dB</td><td>69,2 Mbit/s</td></tr></tbody></table></div><p>La primera fila explica por qué los módems de voz se detuvieron en 33,6 kbit/s (norma V.34) cuando la línea es analógica de punta a punta: el techo de Shannon para esa línea está en unos 30 a 35 kbit/s, y ninguna ingeniería lo pasa. Los 56 kbit/s de los módems V.90 solo fueron posibles en un sentido, porque el proveedor se conectaba con la central por un enlace digital y la línea analógica quedaba reducida a un tramo, con menos ruido.</p><p>La fórmula tiene tres lecciones. <b>Más ancho de banda ayuda linealmente</b>; <b>más potencia, solo de forma logarítmica</b>: cada vez que se duplica <span class="math">S/N</span> se gana apenas 1 bit/s por hercio (3 dB). Y existe un <b>límite del ruido</b> a ancho infinito: si <span class="math">B \to \infty</span> con <span class="math">S/N_0</span> fijo, <span class="math">C \to \frac{S}{N_0}\log_2 e = 1{,}44\,\frac{S}{N_0}</span>. Escrito con la energía por bit, <span class="math">E_b = S/R</span> y con <span class="math">R = C</span>, el mínimo posible es</p><div class="math-display">\frac{E_b}{N_0} \ge \frac{2^{R/B}-1}{R/B} \;\xrightarrow{R/B\to 0}\; \ln 2 = 0{,}693 = -1{,}59\ \text{dB}.</div><p>Por debajo de <span class="math">-1{,}59</span> dB de <span class="math">E_b/N_0</span> no se puede comunicar sin errores, con ningún código y a ninguna velocidad. Este número vuelve en el capítulo 12, como la meta de los códigos modernos.</p></div><figure class="fig fig-comparacion" id="10-diagrama-5"><div class="lienzo"><svg viewBox="0 0 760 440" style="min-width:720px" role="img" aria-label="Capacidad de Shannon-Hartley en bits por segundo por hercio, log2 de 1 más la relación señal-ruido, contra la SNR en decibelios de 0 a 40. Es una curva creciente; cada 3 decibelios se gana aproximadamente 1 bit por segundo por hercio. Las modulaciones sin código QPSK, 16-QAM, 64-QAM y 256-QAM, que transmiten 2, 4, 6 y 8 bits por símbolo, requieren unos 9 decibelios más de SNR que la curva. La región bajo la curva es donde se puede comunicar." xmlns="http://www.w3.org/2000/svg"><defs><marker id="f105-n" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="f105-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="f105-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker><marker id="f105-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker></defs>
+<line x1="80" y1="40" x2="80" y2="360" style="stroke:var(--line);stroke-width:0.8"/>
+<text x="80" y="375" class="t t-xs t-m" text-anchor="middle">0</text>
+<line x1="235" y1="40" x2="235" y2="360" style="stroke:var(--line);stroke-width:0.8"/>
+<text x="235" y="375" class="t t-xs t-m" text-anchor="middle">10</text>
+<line x1="390" y1="40" x2="390" y2="360" style="stroke:var(--line);stroke-width:0.8"/>
+<text x="390" y="375" class="t t-xs t-m" text-anchor="middle">20</text>
+<line x1="545" y1="40" x2="545" y2="360" style="stroke:var(--line);stroke-width:0.8"/>
+<text x="545" y="375" class="t t-xs t-m" text-anchor="middle">30</text>
+<line x1="700" y1="40" x2="700" y2="360" style="stroke:var(--line);stroke-width:0.8"/>
+<text x="700" y="375" class="t t-xs t-m" text-anchor="middle">40</text>
+<line x1="80" y1="360" x2="700" y2="360" style="stroke:var(--line);stroke-width:0.8"/>
+<text x="74" y="364" class="t t-xs t-m" text-anchor="end">0</text>
+<line x1="80" y1="314.286" x2="700" y2="314.286" style="stroke:var(--line);stroke-width:0.8"/>
+<text x="74" y="318.286" class="t t-xs t-m" text-anchor="end">2</text>
+<line x1="80" y1="268.571" x2="700" y2="268.571" style="stroke:var(--line);stroke-width:0.8"/>
+<text x="74" y="272.571" class="t t-xs t-m" text-anchor="end">4</text>
+<line x1="80" y1="222.857" x2="700" y2="222.857" style="stroke:var(--line);stroke-width:0.8"/>
+<text x="74" y="226.857" class="t t-xs t-m" text-anchor="end">6</text>
+<line x1="80" y1="177.143" x2="700" y2="177.143" style="stroke:var(--line);stroke-width:0.8"/>
+<text x="74" y="181.143" class="t t-xs t-m" text-anchor="end">8</text>
+<line x1="80" y1="131.429" x2="700" y2="131.429" style="stroke:var(--line);stroke-width:0.8"/>
+<text x="74" y="135.429" class="t t-xs t-m" text-anchor="end">10</text>
+<line x1="80" y1="85.7143" x2="700" y2="85.7143" style="stroke:var(--line);stroke-width:0.8"/>
+<text x="74" y="89.7143" class="t t-xs t-m" text-anchor="end">12</text>
+<line x1="80" y1="40" x2="700" y2="40" style="stroke:var(--line);stroke-width:0.8"/>
+<text x="74" y="44" class="t t-xs t-m" text-anchor="end">14</text>
+<line x1="80" y1="360" x2="700" y2="360" style="stroke:var(--ink);stroke-width:1.4"/>
+<line x1="80" y1="40" x2="80" y2="360" style="stroke:var(--ink);stroke-width:1.4"/>
+<text x="390" y="394" class="t t-s" text-anchor="middle">relación señal-ruido (dB)</text>
+<text x="36" y="200" class="t t-s" text-anchor="middle" transform="rotate(-90 36 200.0)">bit/s por hercio</text>
+<path d="M80.0,360.0 L80.0,337.1 L87.8,335.2 L95.5,333.1 L103.2,331.0 L111.0,328.7 L118.8,326.3 L126.5,323.8 L134.2,321.2 L142.0,318.6 L149.8,315.8 L157.5,313.0 L165.2,310.1 L173.0,307.1 L180.8,304.0 L188.5,300.8 L196.2,297.7 L204.0,294.4 L211.8,291.1 L219.5,287.8 L227.2,284.4 L235.0,280.9 L242.8,277.5 L250.5,274.0 L258.2,270.4 L266.0,266.9 L273.8,263.3 L281.5,259.7 L289.2,256.1 L297.0,252.4 L304.8,248.8 L312.5,245.1 L320.2,241.4 L328.0,237.7 L335.8,234.0 L343.5,230.3 L351.2,226.5 L359.0,222.8 L366.8,219.1 L374.5,215.3 L382.2,211.6 L390.0,207.8 L397.8,204.1 L405.5,200.3 L413.2,196.5 L421.0,192.7 L428.8,189.0 L436.5,185.2 L444.2,181.4 L452.0,177.6 L459.8,173.9 L467.5,170.1 L475.2,166.3 L483.0,162.5 L490.8,158.7 L498.5,154.9 L506.2,151.1 L514.0,147.3 L521.8,143.6 L529.5,139.8 L537.2,136.0 L545.0,132.2 L552.8,128.4 L560.5,124.6 L568.2,120.8 L576.0,117.0 L583.8,113.2 L591.5,109.4 L599.2,105.6 L607.0,101.8 L614.8,98.0 L622.5,94.2 L630.2,90.4 L638.0,86.6 L645.8,82.8 L653.5,79.1 L661.2,75.3 L669.0,71.5 L676.8,67.7 L684.5,63.9 L692.2,60.1 L700.0,56.3 L700.0,360.0 Z" style="fill:var(--good);stroke:none;stroke-width:0;fill-opacity:0.13"/>
+<path d="M80.0,337.1 L83.9,336.2 L87.8,335.2 L91.6,334.2 L95.5,333.1 L99.4,332.1 L103.2,331.0 L107.1,329.8 L111.0,328.7 L114.9,327.5 L118.8,326.3 L122.6,325.1 L126.5,323.8 L130.4,322.5 L134.2,321.2 L138.1,319.9 L142.0,318.6 L145.9,317.2 L149.8,315.8 L153.6,314.4 L157.5,313.0 L161.4,311.5 L165.2,310.1 L169.1,308.6 L173.0,307.1 L176.9,305.5 L180.8,304.0 L184.6,302.4 L188.5,300.8 L192.4,299.3 L196.2,297.7 L200.1,296.0 L204.0,294.4 L207.9,292.8 L211.8,291.1 L215.6,289.4 L219.5,287.8 L223.4,286.1 L227.2,284.4 L231.1,282.6 L235.0,280.9 L238.9,279.2 L242.8,277.5 L246.6,275.7 L250.5,274.0 L254.4,272.2 L258.2,270.4 L262.1,268.6 L266.0,266.9 L269.9,265.1 L273.8,263.3 L277.6,261.5 L281.5,259.7 L285.4,257.9 L289.2,256.1 L293.1,254.2 L297.0,252.4 L300.9,250.6 L304.8,248.8 L308.6,246.9 L312.5,245.1 L316.4,243.2 L320.2,241.4 L324.1,239.5 L328.0,237.7 L331.9,235.8 L335.8,234.0 L339.6,232.1 L343.5,230.3 L347.4,228.4 L351.2,226.5 L355.1,224.7 L359.0,222.8 L362.9,220.9 L366.8,219.1 L370.6,217.2 L374.5,215.3 L378.4,213.4 L382.2,211.6 L386.1,209.7 L390.0,207.8 L393.9,205.9 L397.8,204.1 L401.6,202.2 L405.5,200.3 L409.4,198.4 L413.2,196.5 L417.1,194.6 L421.0,192.7 L424.9,190.9 L428.8,189.0 L432.6,187.1 L436.5,185.2 L440.4,183.3 L444.2,181.4 L448.1,179.5 L452.0,177.6 L455.9,175.7 L459.8,173.9 L463.6,172.0 L467.5,170.1 L471.4,168.2 L475.2,166.3 L479.1,164.4 L483.0,162.5 L486.9,160.6 L490.8,158.7 L494.6,156.8 L498.5,154.9 L502.4,153.0 L506.2,151.1 L510.1,149.2 L514.0,147.3 L517.9,145.4 L521.8,143.6 L525.6,141.7 L529.5,139.8 L533.4,137.9 L537.2,136.0 L541.1,134.1 L545.0,132.2 L548.9,130.3 L552.8,128.4 L556.6,126.5 L560.5,124.6 L564.4,122.7 L568.2,120.8 L572.1,118.9 L576.0,117.0 L579.9,115.1 L583.8,113.2 L587.6,111.3 L591.5,109.4 L595.4,107.5 L599.2,105.6 L603.1,103.7 L607.0,101.8 L610.9,99.9 L614.8,98.0 L618.6,96.1 L622.5,94.2 L626.4,92.3 L630.2,90.4 L634.1,88.5 L638.0,86.6 L641.9,84.7 L645.8,82.8 L649.6,81.0 L653.5,79.1 L657.4,77.2 L661.2,75.3 L665.1,73.4 L669.0,71.5 L672.9,69.6 L676.8,67.7 L680.6,65.8 L684.5,63.9 L688.4,62.0 L692.2,60.1 L696.1,58.2 L700.0,56.3" style="fill:none;stroke:var(--good);stroke-width:2.6"/>
+<text x="111" y="188.571" class="t t-s t-b" text-anchor="start" style="fill:var(--good)">Shannon: C/B = log₂(1 + S/N)</text>
+<text x="266" y="337.143" class="t t-s" text-anchor="start" style="fill:var(--good)">se puede comunicar</text>
+<text x="111" y="120" class="t t-s" text-anchor="start" style="fill:var(--warm)">imposible, con cualquier código</text>
+<circle cx="297.457" cy="314.286" r="5" style="fill:var(--warm)"/>
+<text x="305.457" y="318.286" class="t t-s t-b" text-anchor="start" style="fill:var(--warm)">QPSK</text>
+<line x1="153.954" y1="314.286" x2="291.457" y2="314.286" style="stroke:var(--warm);stroke-width:1.4" stroke-dasharray="5 4" marker-end="url(#f105-w)"/>
+<circle cx="405.797" cy="268.571" r="5" style="fill:var(--warm)"/>
+<text x="413.797" y="272.571" class="t t-s t-b" text-anchor="start" style="fill:var(--warm)">16-QAM</text>
+<line x1="262.294" y1="268.571" x2="399.797" y2="268.571" style="stroke:var(--warm);stroke-width:1.4" stroke-dasharray="5 4" marker-end="url(#f105-w)"/>
+<circle cx="502.401" cy="222.857" r="5" style="fill:var(--warm)"/>
+<text x="510.401" y="226.857" class="t t-s t-b" text-anchor="start" style="fill:var(--warm)">64-QAM</text>
+<line x1="358.898" y1="222.857" x2="496.401" y2="222.857" style="stroke:var(--warm);stroke-width:1.4" stroke-dasharray="5 4" marker-end="url(#f105-w)"/>
+<circle cx="596.517" cy="177.143" r="5" style="fill:var(--warm)"/>
+<text x="604.517" y="181.143" class="t t-s t-b" text-anchor="start" style="fill:var(--warm)">256-QAM</text>
+<line x1="453.014" y1="177.143" x2="590.517" y2="177.143" style="stroke:var(--warm);stroke-width:1.4" stroke-dasharray="5 4" marker-end="url(#f105-w)"/>
+<text x="545" y="300.571" class="t t-s" text-anchor="start" style="fill:var(--warm)">brecha ≈ 9 dB</text>
+</svg></div><figcaption><b>Shannon-Hartley.</b> La capacidad en bits por segundo por hercio, <span class="math">\log_2(1+S/N)</span>, contra la SNR en decibelios. Arriba de 10 dB sube casi en línea recta con la escala logarítmica: cada 3 dB (el doble de potencia) se ganan 1 bit/s/Hz, cada 6 dB, 2 bits. Los puntos de las modulaciones sin código (<b>QPSK</b>, <i>quadrature phase-shift keying</i>, modulación por cambio de fase en cuadratura, y <b>QAM</b>, <i>quadrature amplitude modulation</i>, modulación de amplitud en cuadratura, con 16, 64 y 256 puntos) quedan unos 9 dB a la derecha de la curva (con un error por símbolo de <span class="math">10^{-6}</span>): esa distancia es lo que los códigos del capítulo 12 recuperan. La región sombreada, debajo de la curva, es la única donde se puede comunicar.</figcaption></figure><div class="lab" id="10-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Shannon-Hartley: cambia el ancho de banda y la relación señal-ruido y mira la capacidad, con la frontera que ningún sistema cruza</h3></div><p class="hint">Elige el ancho de banda <span class="math">B</span> (de 1 kHz a 160 MHz, escala logarítmica) y la SNR (de −10 a 50 dB). La lectura da la capacidad en bit/s. La curva es <span class="math">C</span> contra la SNR para ese ancho de banda; escribe la velocidad que quieres lograr y se dibuja como línea horizontal. Si la línea queda sobre la curva, ningún código del mundo lo logra con ese <span class="math">B</span> y esa SNR; si queda debajo, el laboratorio calcula la SNR mínima, <span class="math">2^{R/B}-1</span>. Prueba los tres casos del capítulo (3.100 Hz y 30 dB: 30,9 kbit/s; 20 MHz y 30 dB: 199,3 Mbit/s; 20 MHz y 10 dB: 69,2 Mbit/s) y comprueba el castigo del logaritmo: sube la SNR de 10 a 30 dB (cien veces más potencia) y la capacidad de un mismo canal solo se multiplica por 2,9, mientras que duplicar <span class="math">B</span> la duplica.</p><style>
+[id="10-lab-2"] .t10l2-caja{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px;min-width:0;margin-top:12px}
+[id="10-lab-2"] .t10l2-rot{font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:block;margin:0 0 6px}
+[id="10-lab-2"] canvas{width:100%;height:auto;display:block;max-width:680px}
+[id="10-lab-2"] .t10l2-num{font:500 .95rem var(--f-mono);padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);width:7rem;box-sizing:border-box}
+</style>
+<div class="opciones">
+  <label>Ancho de banda <i>B</i>: <output id="t10l2-bo">20 MHz</output>
+    <input type="range" id="t10l2-b" min="3" max="8.2" step="0.01" value="7.30103">
+  </label>
+  <label>Relación señal-ruido: <output id="t10l2-so">30 dB</output>
+    <input type="range" id="t10l2-s" min="-10" max="50" step="0.5" value="30">
+  </label>
+  <label>Velocidad que quieres lograr
+    <span><input type="number" class="t10l2-num" id="t10l2-r" min="0" step="any" value="100" aria-label="velocidad deseada">
+    <select id="t10l2-u" aria-label="unidad"><option value="1e3">kbit/s</option><option value="1e6" selected>Mbit/s</option></select></span>
+  </label>
+</div>
+<div class="btns" role="group" aria-label="Casos del capítulo">
+  <button type="button" id="t10l2-p1">Línea telefónica</button>
+  <button type="button" id="t10l2-p2">Wi-Fi 20 MHz, 30 dB</button>
+  <button type="button" id="t10l2-p3">Wi-Fi 20 MHz, 10 dB</button>
+</div>
+<div class="t10l2-caja"><span class="t10l2-rot">Capacidad contra relación señal-ruido</span>
+  <canvas id="t10l2-c" width="680" height="400" role="img" aria-label="Capacidad de Shannon-Hartley contra la relación señal-ruido en decibelios, para el ancho de banda elegido y para el doble, con la velocidad deseada como línea horizontal y el punto de trabajo actual."></canvas></div>
+<div class="readout texto" id="t10l2-out" aria-live="polite"><span>Cargando…</span></div>
+<p class="hint">La curva verde es <i>C</i> = <i>B</i> log₂(1 + <i>S</i>/<i>N</i>) para el ancho de banda elegido; la curva naranja punteada es la de un ancho de banda doble. La línea horizontal es la velocidad que quieres lograr: todo lo que queda por debajo de la curva verde es alcanzable en teoría (con códigos de bloque muy largos); lo que queda por encima, no lo logra ningún sistema. Cada 3 dB que sube la señal-ruido añaden 1 bit/s por hercio, pero duplicar <i>B</i> duplica <i>C</i>.</p></div><div class="ml"><b>En la práctica</b><p>Cuando un enlace dice «hasta 1 Gbit/s» y entrega 400, la fórmula explica la diferencia: la velocidad que ofrece la modulación depende de la relación señal-ruido que el equipo mide en ese momento, y el equipo cambia de modulación (y de tasa de código) en tiempo real para quedarse justo debajo de <span class="math">C</span>. Los módems DSL, el Wi-Fi y el 5G hacen esa adaptación cientos de veces por segundo. Para el mundo físico (potencias, decibelios, antenas y cableado) ver <a href="https://aaramirez.github.io/telco/02-senales-bits-y-medios.html" target="_blank" rel="noopener">Cómo funciona un telco, capítulo 2</a>.</p></div></section>
+<section><h2>La idea clave</h2><div class="prose"><p>Un canal con ruido no es una barrera sino un número: su capacidad <span class="math">C = \max I(X;Y)</span>. El directo se demuestra sorteando códigos al azar y decodificando por secuencias típicas (existe una palabra única típica con la salida mientras <span class="math">R &lt; C</span>); el inverso, con Fano y el procesamiento de datos (cuando <span class="math">R &gt; C</span> el error no baja de <span class="math">1 - C/R</span>). <b>Todo canal con ruido tiene una capacidad: por debajo de ella se puede comunicar casi sin errores, por encima es imposible.</b> El teorema promete códigos y no los da. El capítulo 11 empieza a construirlos, con matemática que cabe en una matriz.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>¿Por qué la capacidad del BSC es cero con <span class="math">p = 1/2</span> pero 1 con <span class="math">p = 1</span>?</summary><p>Con <span class="math">p=1/2</span> la salida es una moneda independiente de la entrada, <span class="math">H(Y\mid X) = H(Y) = 1</span> y <span class="math">I = 0</span>. Con <span class="math">p = 1</span> la salida es la entrada invertida: se conoce <span class="math">X</span> exacto, <span class="math">h(1) = 0</span> y <span class="math">I = 1</span>. Lo que cuenta es la incertidumbre del ruido, <span class="math">h(p)</span>, no su frecuencia.</p></details><details><summary>Un BEC pierde el 30 % de los bits. ¿Cuál es su capacidad y por qué es la intuitiva?</summary><p><span class="math">C = 1 - 0{,}3 = 0{,}7</span> bits por uso. Llega intacta la fracción 0,7 y el receptor sabe cuáles perdió: no se puede esperar más que esa fracción.</p></details><details><summary>¿Por qué repetir cada bit <span class="math">n</span> veces no demuestra el teorema de Shannon?</summary><p>Porque el error baja a costa de que la tasa <span class="math">1/n</span> tienda a cero. El teorema afirma que se puede tener error tan pequeño como se quiera <b>con tasa fija</b> menor que <span class="math">C</span>, y eso exige codificar bloques de muchos bits juntos.</p></details><details><summary>En la demostración con códigos al azar, ¿qué papel juega la cota de la unión?</summary><p>Acota la probabilidad de que alguna de las <span class="math">2^{nR}-1</span> palabras equivocadas sea típica con la salida por la suma de las probabilidades, cada una <span class="math">\le 2^{-n(I-3\epsilon)}</span>. La suma es chica mientras <span class="math">R &lt; I - 3\epsilon</span>.</p></details><details><summary>¿Qué dice la cota <span class="math">P_e \ge 1 - C/R - 1/(nR)</span> para <span class="math">R = 2C</span>?</summary><p>Que <span class="math">P_e \ge 1/2 - 1/(nR)</span>: el error no baja de aproximadamente el 50 %, con cualquier código y por largo que sea el bloque.</p></details><details><summary>Un canal de 10 MHz tiene SNR de 20 dB. ¿Cuál es su capacidad y qué SNR haría falta para 100 Mbit/s?</summary><p><span class="math">20</span> dB son 100 veces: <span class="math">C = 10^7\log_2 101 = 66{,}6</span> Mbit/s. Para 100 Mbit/s: <span class="math">2^{10}-1 = 1.023</span>, unos 30,1 dB.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué es la capacidad de un canal con retroalimentación (<i>feedback</i>) y por qué, en un canal discreto sin memoria, no aumenta aunque Alicia sepa lo que Beto recibió?<small>Pista: busca «feedback does not increase capacity discrete memoryless channel».</small></li><li>¿Qué es el canal de Z (<i>Z-channel</i>) y por qué su entrada óptima no es uniforme?<small>Pista: busca «Z-channel capacity optimal input distribution».</small></li><li>¿Qué es el algoritmo de Blahut-Arimoto y para qué sirve?<small>Pista: busca «Blahut Arimoto capacity algorithm».</small></li><li>¿Qué dice el teorema de codificación fuente-canal con canales que no son ergódicos o con muchos usuarios?<small>Pista: busca «source-channel separation theorem fails multiuser».</small></li><li>¿Qué es el llenado de agua (<i>water-filling</i>) y cómo reparte la potencia un canal con ruido de distinta intensidad por frecuencia?<small>Pista: busca «water-filling capacity parallel Gaussian channels».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://people.math.harvard.edu/~ctm/home/text/others/shannon/entropy/entropy.pdf" target="_blank" rel="noopener">Shannon (1948): A Mathematical Theory of Communication <small>el artículo original, con el teorema de canal y el de Shannon-Hartley, en inglés</small></a><a class="vid" href="https://www.inference.org.uk/mackay/itila/book.html" target="_blank" rel="noopener">MacKay: Information Theory, Inference, and Learning Algorithms <small>los capítulos 9 y 10 tratan el canal ruidoso y su demostración, libro gratuito en inglés</small></a><a class="vid" href="https://www.wiley.com/en-us/Elements+of+Information+Theory%2C+2nd+Edition-p-9780471748823" target="_blank" rel="noopener">Cover y Thomas: Elements of Information Theory <small>los capítulos 7 y 9 tienen las demostraciones de este capítulo, en inglés</small></a><a class="vid" href="https://aaramirez.github.io/telco/02-senales-bits-y-medios.html" target="_blank" rel="noopener">Cómo funciona un telco: señales, bits y medios <small>el mundo físico detrás de <span class="math">B</span> y de la SNR</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+var raiz=document.querySelector('[id="10-lab-1"]');
+function $(s){return raiz.querySelector(s);}
+var TEXTO="En un lugar de la Mancha, de cuyo nombre no quiero acordarme, no ha mucho tiempo que vivía un hidalgo de los de lanza en astillero, adarga antigua,";
+function azar(semilla){var a=semilla>>>0;return function(){a=(a+0x6D2B79F5)>>>0;var t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
+function log2(x){return Math.log(x)/Math.LN2;}
+function h2(p){return (p<=0||p>=1)?0:-p*log2(p)-(1-p)*log2(1-p);}
+function comb(n,k){var r=1;for(var i=1;i<=k;i++)r=r*(n-k+i)/i;return r;}
+function errRep(p,n){var e=0;for(var k=(n+1)/2;k<=n;k++)e+=comb(n,k)*Math.pow(p,k)*Math.pow(1-p,n-k);return e;}
+function errHam(p){var e=0;for(var k=2;k<=7;k++)e+=comb(7,k)*Math.pow(p,k)*Math.pow(1-p,7-k);return e;}
+function f(x,d){return x.toFixed(d).replace('.',',');}
+var semilla=42, enviado=false, rng=azar(semilla);
+var NS=[1,3,5,7,9,11,13,15];
+function col(n){return getComputedStyle(raiz).getPropertyValue(n).trim()||'#888';}
+function lienzo(c){var r=window.devicePixelRatio||1,w=c.clientWidth||640,h=Math.round(w*0.66);c.width=Math.round(w*r);c.height=Math.round(h*r);var g=c.getContext('2d');g.setTransform(r,0,0,r,0,0);return {g:g,w:w,h:h};}
+function dibujaC1(p){
+  var L=lienzo($('#t10l1-c1')),g=L.g,w=L.w,h=L.h,m={l:46,r:12,t:12,b:36};
+  var X=function(v){return m.l+v/0.5*(w-m.l-m.r);},Y=function(v){return h-m.b-v*(h-m.t-m.b);};
+  g.clearRect(0,0,w,h);g.font='11px '+col('--f-mono');g.lineWidth=1;
+  g.strokeStyle=col('--line');g.fillStyle=col('--muted');g.textAlign='right';
+  for(var v=0;v<=1.001;v+=0.25){g.beginPath();g.moveTo(m.l,Y(v));g.lineTo(w-m.r,Y(v));g.stroke();g.fillText(f(v,2),m.l-5,Y(v)+4);}
+  g.textAlign='center';for(v=0;v<=0.501;v+=0.1){g.fillText(f(v,1),X(v),h-m.b+14);}
+  g.fillText('p  (o ε)',(m.l+w-m.r)/2,h-6);
+  g.strokeStyle=col('--ink');g.beginPath();g.moveTo(m.l,m.t);g.lineTo(m.l,h-m.b);g.lineTo(w-m.r,h-m.b);g.stroke();
+  g.lineWidth=2.4;g.strokeStyle=col('--good');g.beginPath();g.moveTo(X(0),Y(1));g.lineTo(X(0.5),Y(0.5));g.stroke();
+  g.strokeStyle=col('--accent');g.beginPath();for(var i=0;i<=100;i++){var x=0.5*i/100;(i?g.lineTo:g.moveTo).call(g,X(x),Y(1-h2(x)));}g.stroke();
+  var cs=1-h2(p);
+  g.fillStyle=col('--accent');g.beginPath();g.arc(X(p),Y(cs),5,0,6.3);g.fill();
+  g.fillStyle=col('--good');g.beginPath();g.arc(X(p),Y(1-p),5,0,6.3);g.fill();
+  g.textAlign='left';g.fillStyle=col('--accent');g.fillText('BSC 1 − h(p)',X(0.2),Y(0.33));
+  g.fillStyle=col('--good');g.fillText('BEC 1 − ε',X(0.16),Y(0.93));
+}
+function dibujaC2(p){
+  var L=lienzo($('#t10l1-c2')),g=L.g,w=L.w,h=L.h,m={l:46,r:12,t:12,b:36};
+  var X=function(v){return m.l+v*(w-m.l-m.r);},Y=function(e){var y=e<=1e-5?-5:Math.log(e)/Math.LN10;return m.t+(-y/5)*(h-m.t-m.b);};
+  g.clearRect(0,0,w,h);g.font='11px '+col('--f-mono');g.lineWidth=1;
+  g.strokeStyle=col('--line');g.fillStyle=col('--muted');g.textAlign='right';
+  for(var k=0;k<=5;k++){var yy=m.t+k/5*(h-m.t-m.b);g.beginPath();g.moveTo(m.l,yy);g.lineTo(w-m.r,yy);g.stroke();g.fillText(k===5?'≤10⁻⁵':'10'+['⁰','⁻¹','⁻²','⁻³','⁻⁴'][k],m.l-5,yy+4);}
+  g.textAlign='center';for(var v=0;v<=1.001;v+=0.25){g.fillText(f(v,2),X(v),h-m.b+14);}
+  g.fillText('tasa R',(m.l+w-m.r)/2,h-6);
+  g.strokeStyle=col('--ink');g.beginPath();g.moveTo(m.l,m.t);g.lineTo(m.l,h-m.b);g.lineTo(w-m.r,h-m.b);g.stroke();
+  var C=1-h2(p);
+  g.fillStyle=col('--good');g.globalAlpha=0.12;g.fillRect(X(0),m.t,X(Math.min(C,1))-X(0),h-m.t-m.b);g.globalAlpha=1;
+  g.strokeStyle=col('--good');g.lineWidth=2;g.setLineDash([6,4]);g.beginPath();g.moveTo(X(C),m.t);g.lineTo(X(C),h-m.b);g.stroke();g.setLineDash([]);
+  g.textAlign='left';g.fillStyle=col('--good');g.fillText('C = '+f(C,3),Math.min(X(C)+5,w-90),m.t+12);
+  var nsel=+$('#t10l1-n').value;
+  g.font='11px '+col('--f-mono');
+  NS.forEach(function(n){var e=errRep(p,n);var sel=(n===nsel);
+    g.fillStyle=col('--accent');g.beginPath();g.arc(X(1/n),Y(e),sel?7:4.5,0,6.3);g.fill();
+    if(sel){g.strokeStyle=col('--ink');g.lineWidth=1.5;g.stroke();}
+    g.fillStyle=col('--ink');g.textAlign='left';if(n<=9||sel)g.fillText('×'+n,X(1/n)+7,Y(e)-6);});
+  var eh=errHam(p);
+  g.fillStyle=col('--warm');g.beginPath();g.arc(X(4/7),Y(eh),6,0,6.3);g.fill();
+  g.fillText('Hamming (7,4)',X(4/7)+8,Y(eh)+14);
+}
+function vista(c){return (c<32||(c>=127&&c<160))?'¤':String.fromCharCode(c);}
+function dibuja(){
+  var p=+$('#t10l1-p').value;$('#t10l1-po').textContent=f(p,2);
+  dibujaC1(p);dibujaC2(p);
+}
+function html(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;');}
+function envia(){
+  var p=+$('#t10l1-p').value,n=+$('#t10l1-n').value,xs=Array.from(TEXTO).map(function(c){return c.charCodeAt(0)&255;});
+  var o1=[],o2=[],e1=0,e2=0,bits1=0;
+  var r=rng;
+  xs.forEach(function(b){
+    var s1=0,s2=0;
+    for(var i=7;i>=0;i--){var bit=(b>>i)&1;
+      var rx=bit^(r()<p?1:0);if(rx!==bit)bits1++;s1=(s1<<1)|rx;
+      var unos=0;for(var j2=0;j2<n;j2++)unos+=bit^(r()<p?1:0);
+      s2=(s2<<1)|(unos*2>n?1:0);}
+    o1.push(s1===b?html(vista(s1)):'<b>'+html(vista(s1))+'</b>');if(s1!==b)e1++;
+    o2.push(s2===b?html(vista(s2)):'<b>'+html(vista(s2))+'</b>');if(s2!==b)e2++;
+  });
+  $('#t10l1-t1').innerHTML=o1.join('');$('#t10l1-t2').innerHTML=o2.join('');
+  $('#t10l1-sub2').textContent=n===1?'Con repetición ×1 (igual que sin código)':'Con repetición ×'+n+' (tasa 1/'+n+')';
+  enviado={e1:e1,e2:e2,n:xs.length,bits1:bits1};
+  lectura();
+}
+function lectura(){
+  var p=+$('#t10l1-p').value,n=+$('#t10l1-n').value,C=1-h2(p),R=1/n,t='';
+  t='Con p = '+f(p,2)+' la capacidad del BSC es C = '+f(C,3)+' bits por uso (la del canal de borrado con ε = '+f(p,2)+' sería '+f(1-p,2)+'). La repetición ×'+n+' tiene tasa '+f(R,3)+' y error por bit '+(p<=0?'0':f(errRep(p,n),5))+'. ';
+  t+=R>C?'Su tasa está a la derecha de la capacidad: ninguna familia de códigos con esa tasa puede acercar el error a cero. ':'Su tasa queda por debajo de la capacidad: existen códigos mucho mejores, con la misma tasa y error tan pequeño como se quiera. ';
+  t+='Hamming (7,4), tasa 0,571: bloque mal decodificado con probabilidad '+f(errHam(p),4)+'. '+(4/7>C?'Como 4/7 > C, ninguna familia de códigos con esa tasa lleva su error a cero.':'Como 4/7 < C, existen familias de bloques largos con esa tasa y error tan pequeño como se quiera, aunque un bloque corto de largo fijo como este no llegue a cero.');
+  if(enviado)t+=' En el texto de '+enviado.n+' letras: sin código se estropean '+enviado.e1+' letras ('+enviado.bits1+' bits volteados) y con ×'+n+', '+enviado.e2+'.';
+  $('#t10l1-out').innerHTML='<span>'+t+'</span>';
+}
+$('#t10l1-p').addEventListener('input',function(){enviado=false;dibuja();lectura();});
+$('#t10l1-n').addEventListener('change',function(){enviado=false;dibuja();lectura();});
+$('#t10l1-env').addEventListener('click',envia);
+$('#t10l1-otra').addEventListener('click',function(){semilla=(semilla*1103515245+12345)>>>0;rng=azar(semilla);envia();});
+$('#t10l1-rs').addEventListener('click',function(){semilla=42;rng=azar(42);envia();});
+window.addEventListener('resize',dibuja);
+if(window.matchMedia)window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',dibuja);
+new MutationObserver(dibuja).observe(document.documentElement,{attributes:true});
+dibuja();envia();
+})();
+</script>
+<script>
+(function(){
+var raiz=document.querySelector('[id="10-lab-2"]');
+function $(s){return raiz.querySelector(s);}
+function log2(x){return Math.log(x)/Math.LN2;}
+function col(n){return getComputedStyle(raiz).getPropertyValue(n).trim()||'#888';}
+function num(x,d){return x.toLocaleString('es',{minimumFractionDigits:d,maximumFractionDigits:d});}
+function cap(B,db){return B*log2(1+Math.pow(10,db/10));}
+function velo(v){return v>=1e9?num(v/1e9,2)+' Gbit/s':v>=1e6?num(v/1e6,1)+' Mbit/s':v>=1e3?num(v/1e3,1)+' kbit/s':num(v,0)+' bit/s';}
+function hz(B){return B>=1e6?num(B/1e6,B>=1e7?0:1)+' MHz':B>=1e3?num(B/1e3,B>=1e4?0:1)+' kHz':num(B,0)+' Hz';}
+function anc(){return Math.pow(10,+$('#t10l2-b').value);}
+function dibuja(){
+  var B=anc(),db=+$('#t10l2-s').value,R=(+$('#t10l2-r').value||0)*(+$('#t10l2-u').value);
+  $('#t10l2-bo').textContent=hz(B);$('#t10l2-so').textContent=num(db,1)+' dB';
+  var c=$('#t10l2-c'),r=window.devicePixelRatio||1,w=c.clientWidth||680,h=Math.round(w*0.6);c.width=Math.round(w*r);c.height=Math.round(h*r);
+  var g=c.getContext('2d');g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,w,h);
+  var m={l:66,r:14,t:14,b:38},xmin=-10,xmax=50,ymax=Math.max(cap(2*B,xmax),R*1.15);
+  var X=function(v){return m.l+(v-xmin)/(xmax-xmin)*(w-m.l-m.r);},Y=function(v){return h-m.b-v/ymax*(h-m.t-m.b);};
+  g.font='11px '+col('--f-mono');g.lineWidth=1;g.strokeStyle=col('--line');g.fillStyle=col('--muted');g.textAlign='right';
+  for(var k=0;k<=4;k++){var v=ymax*k/4;g.beginPath();g.moveTo(m.l,Y(v));g.lineTo(w-m.r,Y(v));g.stroke();g.fillText(velo(v).replace(' bit/s',''),m.l-5,Y(v)+4);}
+  g.textAlign='center';for(var d=-10;d<=50;d+=10){g.beginPath();g.moveTo(X(d),m.t);g.lineTo(X(d),h-m.b);g.stroke();g.fillText(d,X(d),h-m.b+14);}
+  g.fillText('relación señal-ruido (dB)',(m.l+w-m.r)/2,h-6);
+  g.strokeStyle=col('--ink');g.beginPath();g.moveTo(m.l,m.t);g.lineTo(m.l,h-m.b);g.lineTo(w-m.r,h-m.b);g.stroke();
+  function curva(Bx,color,dash){g.strokeStyle=color;g.lineWidth=2.4;g.setLineDash(dash);g.beginPath();for(var x=xmin;x<=xmax+0.01;x+=0.5){(x===xmin?g.moveTo:g.lineTo).call(g,X(x),Y(cap(Bx,x)));}g.stroke();g.setLineDash([]);}
+  g.fillStyle=col('--good');g.globalAlpha=0.1;g.beginPath();g.moveTo(X(xmin),Y(0));for(var x=xmin;x<=xmax+0.01;x+=0.5)g.lineTo(X(x),Y(cap(B,x)));g.lineTo(X(xmax),Y(0));g.closePath();g.fill();g.globalAlpha=1;
+  curva(2*B,col('--warm'),[6,4]);curva(B,col('--good'),[]);
+  if(R>0){g.strokeStyle=col('--accent');g.lineWidth=1.8;g.setLineDash([2,3]);g.beginPath();g.moveTo(m.l,Y(R));g.lineTo(w-m.r,Y(R));g.stroke();g.setLineDash([]);
+    var smin=10*Math.log10(Math.pow(2,R/B)-1);
+    if(smin>=xmin&&smin<=xmax){g.fillStyle=col('--accent');g.beginPath();g.arc(X(smin),Y(R),5,0,6.3);g.fill();}}
+  var C=cap(B,db);g.fillStyle=col('--ink');g.beginPath();g.arc(X(db),Y(C),6,0,6.3);g.fill();
+  g.textAlign='left';g.font='11px '+col('--f-mono');g.fillStyle=col('--good');g.fillText('B = '+hz(B),X(-9),Y(cap(B,-9))-26);
+  g.fillStyle=col('--warm');g.fillText('2B',X(-9),Y(cap(2*B,-9))-8);
+  g.fillStyle=col('--accent');if(R>0)g.fillText('R deseada',m.l+6,Y(R)-6);
+  var t='Con B = '+hz(B)+' y '+num(db,1)+' dB (la razón S/N es '+num(Math.pow(10,db/10),db<10?2:0)+'), la capacidad es C = '+velo(C)+' ('+num(C/B,2)+' bit/s por hercio). ';
+  if(R>0){var sm=10*Math.log10(Math.pow(2,R/B)-1);
+    if(R<=C)t+='La velocidad deseada de '+velo(R)+' queda por debajo de C: se puede, en teoría, con una SNR mínima de '+num(sm,1)+' dB; los códigos modernos del capítulo 12 llegan a menos de 1 dB de ese mínimo.';
+    else t+='La velocidad deseada de '+velo(R)+' es mayor que C: es imposible con este B y esta SNR, con cualquier código. Hacen falta al menos '+num(sm,1)+' dB, o un ancho de banda de al menos '+hz(R/log2(1+Math.pow(10,db/10)))+'.';}
+  t+=' Con el doble de ancho de banda la capacidad sería '+velo(cap(2*B,db))+'; con 3 dB más de señal, '+velo(cap(B,db+3))+'.';
+  $('#t10l2-out').innerHTML='<span>'+t+'</span>';
+}
+function fija(Bhz,db,R,u){$('#t10l2-b').value=Math.log10(Bhz);$('#t10l2-s').value=db;$('#t10l2-r').value=R;$('#t10l2-u').value=u;dibuja();}
+['#t10l2-b','#t10l2-s','#t10l2-r'].forEach(function(s){$(s).addEventListener('input',dibuja);});
+$('#t10l2-u').addEventListener('change',dibuja);
+$('#t10l2-p1').addEventListener('click',function(){fija(3100,30,28.8,'1e3');});
+$('#t10l2-p2').addEventListener('click',function(){fija(20e6,30,150,'1e6');});
+$('#t10l2-p3').addEventListener('click',function(){fija(20e6,10,100,'1e6');});
+window.addEventListener('resize',dibuja);
+if(window.matchMedia)window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',dibuja);
+new MutationObserver(dibuja).observe(document.documentElement,{attributes:true});
+dibuja();
+})();
+</script>
+</body>
+</html>

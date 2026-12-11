@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Qué es la información · Teoría de la información · Teoría de la información</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="La medida de Shannon y lo que permite: entropía, información mutua, compresión con Huffman, codificación aritmética y LZ, compresión con pérdida, capacidad de canal y códigos correctores de Hamming a LDPC, con un compresor que se construye en el curso.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous" referrerpolicy="no-referrer">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="que-es-la-informacion">
+<header class="topbar"><a class="brand" href="index.html">Teoría de la <b>información</b></a><span class="eyebrow">Curso visual e interactivo · Computación</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 01 DE 12</span><h1>Qué es la información: la medida de Shannon</h1><p class="lede">Alicia quiere enviarle a Beto un párrafo del Quijote y quiere saber cuánto cuesta enviarlo: cuántos bits, como mínimo. Para contestar hay que medir la información, y en 1948 Claude Shannon la midió con una sola idea: la sorpresa de un evento, −log₂ p. Este capítulo la define, demuestra por qué tiene que ser un logaritmo, la convierte en el juego de las veinte preguntas y escribe la versión 0 del compresor del curso, que todavía no comprime nada: solo cuenta las letras de un texto y mide cuánto sorprende cada una.</p></header>
+<p class="aviso-curado" role="note">El material de Computación está en proceso de curado: puede tener errores.</p>
+<section><h2>El problema de la comunicación según Shannon (1948): fuente, codificador, canal y receptor</h2><div class="prose"><p>En julio y octubre de 1948, Claude Shannon, un matemático de los <b>Laboratorios Bell</b> (<i>Bell Telephone Laboratories</i>, el centro de investigación de la compañía telefónica de Estados Unidos), publicó en dos entregas de la revista <i>Bell System Technical Journal</i> un artículo de unas 80 páginas: «A Mathematical Theory of Communication» («Una teoría matemática de la comunicación»). Abre con una frase que resume el curso entero: el problema fundamental de la comunicación es reproducir en un punto, de forma exacta o aproximada, un mensaje elegido en otro punto.</p><p>Para atacar ese problema, Shannon lo dibujó como cinco piezas en fila, una imagen que hoy está en todos los libros de telecomunicaciones. En este curso las usamos con dos personajes: <b>Alicia</b> envía y <b>Beto</b> recibe.</p></div><figure class="fig fig-flujo" id="01-diagrama-1"><div class="lienzo"><svg viewBox="0 0 900 340" style="min-width:760px" role="img" aria-label="El esquema de la comunicación de Shannon. De izquierda a derecha: la fuente (Alicia) elige un mensaje, el codificador lo traduce a bits, el canal lo transporta y le agrega ruido, el decodificador lo recupera y el destino (Beto) lo lee. Debajo, los dos límites del curso: la entropía de la fuente, que dice cuántos bits hacen falta como mínimo para describir el mensaje, y la capacidad del canal, que dice cuántos bits por uso se pueden enviar sin errores." xmlns="http://www.w3.org/2000/svg"><defs><marker id="i1a-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="i1a-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="i1a-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker><marker id="i1a-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">EL ESQUEMA DE SHANNON (1948)</text>
+<rect x="20" y="90" width="130" height="64" rx="6" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5"/>
+<text x="85" y="118" class="t t-s t-b" text-anchor="middle">FUENTE</text>
+<text x="85" y="138" class="t t-xs t-m" text-anchor="middle">elige un mensaje</text>
+<rect x="200" y="90" width="130" height="64" rx="6" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+<text x="265" y="118" class="t t-s t-b" text-anchor="middle">CODIFICADOR</text>
+<text x="265" y="138" class="t t-xs t-m" text-anchor="middle">lo traduce a bits</text>
+<rect x="380" y="90" width="140" height="64" rx="6" class="caja" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1.5"/>
+<text x="450" y="118" class="t t-s t-b" text-anchor="middle">CANAL</text>
+<text x="450" y="138" class="t t-xs t-m" text-anchor="middle">lo transporta</text>
+<rect x="570" y="90" width="130" height="64" rx="6" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+<text x="635" y="118" class="t t-s t-b" text-anchor="middle">DECODIFICADOR</text>
+<text x="635" y="138" class="t t-xs t-m" text-anchor="middle">recupera el mensaje</text>
+<rect x="750" y="90" width="130" height="64" rx="6" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5"/>
+<text x="815" y="118" class="t t-s t-b" text-anchor="middle">DESTINO</text>
+<text x="815" y="138" class="t t-xs t-m" text-anchor="middle">lo recibe</text>
+<line x1="150" y1="122" x2="198" y2="122" style="stroke:var(--muted);stroke-width:1.8" marker-end="url(#i1a-m)"/>
+<line x1="330" y1="122" x2="378" y2="122" style="stroke:var(--muted);stroke-width:1.8" marker-end="url(#i1a-m)"/>
+<line x1="520" y1="122" x2="568" y2="122" style="stroke:var(--muted);stroke-width:1.8" marker-end="url(#i1a-m)"/>
+<line x1="700" y1="122" x2="748" y2="122" style="stroke:var(--muted);stroke-width:1.8" marker-end="url(#i1a-m)"/>
+<rect x="410" y="20" width="80" height="34" rx="6" class="caja" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1.5"/>
+<text x="450" y="42" class="t t-s t-b" text-anchor="middle">ruido</text>
+<line x1="450" y1="54" x2="450" y2="88" style="stroke:var(--warm);stroke-width:1.8" marker-end="url(#i1a-w)"/>
+<text x="85" y="178" class="t t-s t-b" text-anchor="middle">Alicia</text>
+<text x="815" y="178" class="t t-s t-b" text-anchor="middle">Beto</text>
+<text x="265" y="178" class="t t-xs t-m" text-anchor="middle">«En un lugar de la Mancha…»</text>
+<text x="265" y="194" class="t t-xs t-m" text-anchor="middle">→ 0110 1000 1100…</text>
+<text x="450" y="178" class="t t-xs t-m" text-anchor="middle">a veces voltea un bit</text>
+<text x="450" y="194" class="t t-xs t-m" text-anchor="middle">0110 → 0100</text>
+<text x="635" y="178" class="t t-xs t-m" text-anchor="middle">0100 → 0110 (corrige)</text>
+<text x="635" y="194" class="t t-xs t-m" text-anchor="middle">→ «En un lugar de la Mancha…»</text>
+<rect x="20" y="232" width="420" height="80" rx="6" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5"/>
+<text x="230" y="256" class="t t-xs t-b" text-anchor="middle">PRIMER LÍMITE: LA ENTROPÍA H DE LA FUENTE</text>
+<text x="230" y="276" class="t t-s" text-anchor="middle">¿Cuántos bits hacen falta, como mínimo, para describir el mensaje?</text>
+<text x="230" y="296" class="t t-s t-m" text-anchor="middle">Comprimir es acercarse a H (capítulos 2 a 9)</text>
+<rect x="460" y="232" width="420" height="80" rx="6" class="caja" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1.5"/>
+<text x="670" y="256" class="t t-xs t-b" text-anchor="middle">SEGUNDO LÍMITE: LA CAPACIDAD C DEL CANAL</text>
+<text x="670" y="276" class="t t-s" text-anchor="middle">¿Cuántos bits por uso se pueden enviar sin que el ruido los dañe?</text>
+<text x="670" y="296" class="t t-s t-m" text-anchor="middle">Corregir errores es acercarse a C (capítulos 10 a 12)</text>
+</svg></div><figcaption><b>El esquema de Shannon.</b> La <b>fuente</b> (<i>information source</i>) elige un mensaje; el <b>codificador</b> (<i>transmitter</i>) lo traduce a señales, aquí bits; el <b>canal</b> (<i>channel</i>) los transporta y es donde entra el <b>ruido</b> (<i>noise</i>); el <b>decodificador</b> (<i>receiver</i>) deshace la traducción y el <b>destino</b> (<i>destination</i>) lee el mensaje. Abajo, los dos límites que dan forma al curso: la <b>entropía</b> (<i>entropy</i>) de la fuente, el mínimo de bits por símbolo que hacen falta para describirla, es decir, cuánto se puede comprimir; y la <b>capacidad</b> (<i>capacity</i>) del canal, la cantidad máxima de información por uso que se puede enviar sin errores.</figcaption></figure><div class="prose"><p>La figura tiene una virtud: separa dos problemas que antes se mezclaban. El primero vive del lado de la fuente: <b>¿cuántos bits hacen falta, como mínimo, para describir lo que la fuente produce?</b> Es el problema de la <b>compresión</b> (<i>compression</i>), y su respuesta es la entropía, que se define en el capítulo 2. El segundo vive del lado del canal: <b>¿cuántos bits por segundo se pueden enviar sin que el ruido los dañe?</b> Es el problema de la <b>corrección de errores</b> (<i>error correction</i>), y su respuesta es la capacidad, del capítulo 10. Shannon demostró que cada pregunta tiene una respuesta exacta y que los dos problemas se pueden resolver por separado sin perder nada. Por eso el curso tiene dos mitades: comprimir primero, proteger después.</p><p>Un detalle que conviene tener presente desde ya: el canal puede ser un cable, una fibra, el aire entre una antena y un teléfono, un disco duro o una hoja de papel con un código <b>QR</b> (<i>Quick Response</i>, respuesta rápida). Todo lo que guarda o transporta datos es un canal para Shannon. La parte física (cómo se codifican los bits en ondas o en luz) está en <a href="https://aaramirez.github.io/telco/02-senales-bits-y-medios.html" target="_blank" rel="noopener">Cómo funciona un telco</a>; aquí el canal es una caja que a veces se equivoca.</p></div></section>
+<section><h2>Información sin significado: lo que se mide es la incertidumbre</h2><div class="prose"><p>Shannon fue tajante: los mensajes suelen tener significado, pero los aspectos semánticos de la comunicación son irrelevantes para el problema de ingeniería. Una línea telefónica cuesta lo mismo si la conversación es una declaración de amor o una lista de compras. Lo único que le importa a la teoría es que el mensaje <b>se eligió entre varios posibles</b>: si el receptor ya sabía cuál iba a ser, el mensaje no le dice nada.</p></div><div class="analogia"><b>Imagínalo así</b><p>Piensa en un telegrama cobrado por palabra. Un servicio de alerta le envía a un guardabosques, cada día, un mensaje: «no hay novedad». Todos los días, durante años. El día que llega «hay incendio», ese mensaje vale muchísimo más que los mil anteriores, aunque tenga las mismas palabras de largo. La información no está en las letras: está en <b>cuánto te sorprende</b> el mensaje, es decir, en cuánto descarta de lo que podía haber pasado.</p></div><div class="prose"><p>Eso permite poner números. Supón que el 99 % de los días no hay novedad y el 1 % hay incendio. «No hay novedad» casi no sorprende; «hay incendio» sorprende mucho. Más adelante este capítulo dará la fórmula exacta; por ahora basta el resultado: «no hay novedad» aporta 0,0145 bits y «hay incendio», 6,64 bits. El promedio diario es apenas 0,081 bits: un registro de años de partes meteorológicos casi vacíos se comprime a casi nada, y eso es precisamente lo que hace un <b>compresor</b> (<i>compressor</i>), un programa que codifica un archivo en menos bits y puede devolver el original.</p><p>Hay una consecuencia que choca con la intuición. Una frase con sentido como «el sol sale por el este» tiene poca información (todos la podían prever), y una cadena de letras al azar como <code>xqzv wdkp</code> tiene mucha, porque cada letra era imprevisible. La teoría de la información no mide si algo es <b>importante</b> ni <b>verdadero</b>, sino si era <b>predecible</b>. Tampoco mide el tamaño del mensaje: un archivo de un gigabyte lleno de ceros tiene casi cero información, y 16 bytes de una clave criptográfica aleatoria tienen 128 bits completos.</p></div></section>
+<section><h2>La sorpresa de un evento: −log p, y por qué tiene que ser un logaritmo</h2><div class="prose"><p>Queremos una función <span class="math">I(p)</span> que dé la <b>información</b> (o <b>sorpresa</b>, <i>surprisal</i>) de un evento de probabilidad <span class="math">p</span>. Pidámosle lo mínimo que exige el sentido común:</p><ol class="steps"><li><span><b>Un evento seguro no sorprende:</b> <span class="math">I(1) = 0</span>, y <span class="math">I(p) \ge 0</span> para toda <span class="math">p</span>.</span></li><li><span><b>Lo menos probable sorprende más:</b> si <span class="math">p &lt; p'</span>, entonces <span class="math">I(p) &gt; I(p')</span>, es decir, <span class="math">I</span> decrece con <span class="math">p</span>.</span></li><li><span><b>Un cambio pequeño de la probabilidad es un cambio pequeño de la sorpresa:</b> <span class="math">I</span> es continua en <span class="math">(0, 1]</span>.</span></li><li><span><b>La sorpresa de eventos independientes se suma:</b> si <span class="math">A</span> y <span class="math">B</span> son independientes, enterarse de que ocurrieron los dos sorprende lo que sorprende <span class="math">A</span> más lo que sorprende <span class="math">B</span>. Como la probabilidad de los dos es <span class="math">p\,q</span>, pedimos <span class="math">I(p\,q) = I(p) + I(q)</span>.</span></li></ol><p>La cuarta es la que decide todo. Se justifica con un ejemplo: lanzar dos monedas. Cada una da el mismo mensaje y cada una cuesta lo mismo; recibir las dos resultados debe costar el doble. Pero las probabilidades no se suman, se <b>multiplican</b> (la de los dos resultados es <span class="math">\frac12 \cdot \frac12 = \frac14</span>). Lo único que convierte productos en sumas es el logaritmo.</p></div><div class="enunciado enunciado-teorema" id="c1-sorpresa"><p class="enunciado-t"><b>Teorema 1.1</b> <span class="nombre">(la sorpresa es un logaritmo)</span></p><p>Una función <span class="math">I:(0,1] \to [0,\infty)</span> continua, estrictamente decreciente y con <span class="math">I(p\,q) = I(p) + I(q)</span> para todo <span class="math">p, q \in (0,1]</span> es de la forma</p><div class="math-display">I(p) = -k \log p \qquad \text{con } k &gt; 0.</div></div><details class="demostracion" open><summary>Demostración · <a class="ref" href="#c1-sorpresa">Teorema 1.1</a></summary><p>Cambiamos de variable para pasar de productos a sumas. Sea <span class="math">g(x) = I(e^{-x})</span> para <span class="math">x \ge 0</span>. Como <span class="math">e^{-(x+y)} = e^{-x} e^{-y}</span>, la propiedad 4 se vuelve</p><div class="math-display">g(x + y) = g(x) + g(y) \qquad \text{para todo } x, y \ge 0,</div><p>y <span class="math">g</span> es continua (composición de continuas) y estrictamente creciente (porque <span class="math">I</span> es estrictamente decreciente y <span class="math">e^{-x}</span> también).</p><p><i>Paso 1: los enteros.</i> Aplicando la ecuación <span class="math">n</span> veces, <span class="math">g(n x) = n\,g(x)</span> para todo entero <span class="math">n \ge 1</span>. En particular, <span class="math">g(0) = g(0) + g(0)</span> da <span class="math">g(0) = 0</span>.</p><p><i>Paso 2: los racionales.</i> Sea <span class="math">c = g(1)</span>. Para un entero <span class="math">n \ge 1</span>, <span class="math">c = g(1) = g\!\left(n \cdot \tfrac1n\right) = n\,g\!\left(\tfrac1n\right)</span>, así que <span class="math">g(1/n) = c/n</span>. Entonces <span class="math">g(m/n) = m\,g(1/n) = c\,m/n</span>: para todo racional <span class="math">r \ge 0</span>, <span class="math">g(r) = c\,r</span>.</p><p><i>Paso 3: los reales.</i> Dado un real <span class="math">x \ge 0</span>, existe una sucesión de racionales <span class="math">r_j \to x</span>. Por continuidad, <span class="math">g(x) = \lim g(r_j) = \lim c\,r_j = c\,x</span>.</p><p><i>Paso 4: de vuelta a <span class="math">I</span>.</i> Como <span class="math">g</span> es estrictamente creciente y <span class="math">g(1) &gt; g(0) = 0</span>, se tiene <span class="math">c = g(1) &gt; 0</span> (con una función solo no estricta podría ser <span class="math">c = 0</span>, es decir, <span class="math">I</span> idénticamente cero, que cumple todo lo demás y no mide nada). Para <span class="math">p \in (0,1]</span> escribimos <span class="math">p = e^{-x}</span> con <span class="math">x = -\ln p</span>, y entonces</p><div class="math-display">I(p) = g(-\ln p) = -c \ln p.</div><p>Como <span class="math">\ln p = \ln 2 \cdot \log_2 p</span>, también es <span class="math">I(p) = -(c \ln 2)\log_2 p</span>. El valor de la constante <span class="math">k = c \ln 2</span> solo elige la unidad.</p><p class="qed" aria-hidden="true">∎</p></details><div class="prose"><p>La constante <span class="math">k</span> no tiene contenido matemático: elegirla es elegir la unidad. Con <span class="math">k = 1</span> y logaritmo en base 2 se define el <b>bit</b>, y esa es la convención de todo el curso:</p><div class="math-display">\boxed{\,I(p) = -\log_2 p = \log_2 \frac{1}{p}\,\text{ bits.}\,}</div><p>Un evento de probabilidad <span class="math">1/2</span> aporta exactamente 1 bit; uno de <span class="math">1/4</span>, 2 bits; uno de <span class="math">1/8</span>, 3 bits. Cada vez que la probabilidad se divide entre 2, la sorpresa sube un bit.</p></div><figure class="fig fig-comparacion" id="01-diagrama-2"><div class="lienzo"><svg viewBox="0 0 900 430" style="min-width:760px" role="img" aria-label="La sorpresa de un evento contra su probabilidad. La curva es menos logaritmo en base 2 de p. Con p igual a 1 la sorpresa es 0 bits; con 1/2, 1 bit; con 1/4, 2 bits; con 1/8, 3 bits. En el Quijote completo, el espacio (p = 0,1607) sorprende 2,64 bits, la e 3,31 bits, la z 8,44 bits y la w, con p = 0,000125, 12,96 bits: cuanto menos probable, más sorprende." xmlns="http://www.w3.org/2000/svg"><defs><marker id="i1b-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="i1b-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="i1b-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker><marker id="i1b-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">SORPRESA = −log₂ p</text>
+<line x1="70" y1="370" x2="620" y2="370" style="stroke:var(--line);stroke-width:1"/>
+<text x="62" y="374" class="t t-s t-m" text-anchor="end">0</text>
+<line x1="70" y1="325" x2="620" y2="325" style="stroke:var(--line);stroke-width:1"/>
+<text x="62" y="329" class="t t-s t-m" text-anchor="end">2</text>
+<line x1="70" y1="280" x2="620" y2="280" style="stroke:var(--line);stroke-width:1"/>
+<text x="62" y="284" class="t t-s t-m" text-anchor="end">4</text>
+<line x1="70" y1="235" x2="620" y2="235" style="stroke:var(--line);stroke-width:1"/>
+<text x="62" y="239" class="t t-s t-m" text-anchor="end">6</text>
+<line x1="70" y1="190" x2="620" y2="190" style="stroke:var(--line);stroke-width:1"/>
+<text x="62" y="194" class="t t-s t-m" text-anchor="end">8</text>
+<line x1="70" y1="145" x2="620" y2="145" style="stroke:var(--line);stroke-width:1"/>
+<text x="62" y="149" class="t t-s t-m" text-anchor="end">10</text>
+<line x1="70" y1="100" x2="620" y2="100" style="stroke:var(--line);stroke-width:1"/>
+<text x="62" y="104" class="t t-s t-m" text-anchor="end">12</text>
+<line x1="70" y1="55" x2="620" y2="55" style="stroke:var(--line);stroke-width:1"/>
+<text x="62" y="59" class="t t-s t-m" text-anchor="end">14</text>
+<text x="70" y="388" class="t t-s t-m" text-anchor="middle">0</text>
+<text x="207.5" y="388" class="t t-s t-m" text-anchor="middle">0,25</text>
+<text x="345" y="388" class="t t-s t-m" text-anchor="middle">0,5</text>
+<text x="482.5" y="388" class="t t-s t-m" text-anchor="middle">0,75</text>
+<text x="620" y="388" class="t t-s t-m" text-anchor="middle">1</text>
+<text x="345" y="410" class="t t-s t-m" text-anchor="middle">probabilidad p del evento</text>
+<text x="24" y="200" class="t t-s t-m" text-anchor="middle" transform="rotate(-90 24 200)">bits</text>
+<path d="M70.0 54.4 L70.0 55.7 L70.0 57.0 L70.0 58.3 L70.0 59.5 L70.0 60.8 L70.0 62.1 L70.0 63.4 L70.0 64.6 L70.0 65.9 L70.0 67.2 L70.1 68.4 L70.1 69.7 L70.1 71.0 L70.1 72.3 L70.1 73.5 L70.1 74.8 L70.1 76.1 L70.1 77.4 L70.1 78.6 L70.1 79.9 L70.1 81.2 L70.1 82.5 L70.1 83.7 L70.1 85.0 L70.1 86.3 L70.1 87.5 L70.1 88.8 L70.1 90.1 L70.1 91.4 L70.1 92.6 L70.1 93.9 L70.1 95.2 L70.1 96.5 L70.1 97.7 L70.1 99.0 L70.1 100.3 L70.1 101.6 L70.1 102.8 L70.2 104.1 L70.2 105.4 L70.2 106.6 L70.2 107.9 L70.2 109.2 L70.2 110.5 L70.2 111.7 L70.2 113.0 L70.2 114.3 L70.2 115.6 L70.2 116.8 L70.2 118.1 L70.2 119.4 L70.3 120.6 L70.3 121.9 L70.3 123.2 L70.3 124.5 L70.3 125.7 L70.3 127.0 L70.3 128.3 L70.3 129.6 L70.3 130.8 L70.4 132.1 L70.4 133.4 L70.4 134.7 L70.4 135.9 L70.4 137.2 L70.4 138.5 L70.5 139.7 L70.5 141.0 L70.5 142.3 L70.5 143.6 L70.5 144.8 L70.6 146.1 L70.6 147.4 L70.6 148.7 L70.6 149.9 L70.7 151.2 L70.7 152.5 L70.7 153.7 L70.7 155.0 L70.8 156.3 L70.8 157.6 L70.8 158.8 L70.9 160.1 L70.9 161.4 L70.9 162.7 L71.0 163.9 L71.0 165.2 L71.0 166.5 L71.1 167.8 L71.1 169.0 L71.2 170.3 L71.2 171.6 L71.3 172.8 L71.3 174.1 L71.4 175.4 L71.4 176.7 L71.5 177.9 L71.5 179.2 L71.6 180.5 L71.7 181.8 L71.7 183.0 L71.8 184.3 L71.9 185.6 L71.9 186.9 L72.0 188.1 L72.1 189.4 L72.2 190.7 L72.3 191.9 L72.4 193.2 L72.5 194.5 L72.6 195.8 L72.7 197.0 L72.8 198.3 L72.9 199.6 L73.0 200.9 L73.1 202.1 L73.2 203.4 L73.4 204.7 L73.5 205.9 L73.7 207.2 L73.8 208.5 L73.9 209.8 L74.1 211.0 L74.3 212.3 L74.4 213.6 L74.6 214.9 L74.8 216.1 L75.0 217.4 L75.2 218.7 L75.4 220.0 L75.6 221.2 L75.8 222.5 L76.1 223.8 L76.3 225.0 L76.6 226.3 L76.8 227.6 L77.1 228.9 L77.4 230.1 L77.7 231.4 L78.0 232.7 L78.3 234.0 L78.7 235.2 L79.0 236.5 L79.4 237.8 L79.7 239.0 L80.1 240.3 L80.5 241.6 L81.0 242.9 L81.4 244.1 L81.8 245.4 L82.3 246.7 L82.8 248.0 L83.3 249.2 L83.9 250.5 L84.4 251.8 L85.0 253.1 L85.6 254.3 L86.2 255.6 L86.9 256.9 L87.5 258.1 L88.2 259.4 L89.0 260.7 L89.7 262.0 L90.5 263.2 L91.3 264.5 L92.2 265.8 L93.1 267.1 L94.0 268.3 L95.0 269.6 L96.0 270.9 L97.0 272.1 L98.1 273.4 L99.2 274.7 L100.4 276.0 L101.6 277.2 L102.8 278.5 L104.2 279.8 L105.5 281.1 L106.9 282.3 L108.4 283.6 L110.0 284.9 L111.6 286.2 L113.2 287.4 L114.9 288.7 L116.7 290.0 L118.6 291.2 L120.6 292.5 L122.6 293.8 L124.7 295.1 L126.9 296.3 L129.1 297.6 L131.5 298.9 L134.0 300.2 L136.5 301.4 L139.2 302.7 L142.0 304.0 L144.8 305.3 L147.8 306.5 L150.9 307.8 L154.2 309.1 L157.5 310.3 L161.0 311.6 L164.7 312.9 L168.5 314.2 L172.4 315.4 L176.5 316.7 L180.0 317.8 L184.4 319.0 L188.8 320.3 L193.2 321.4 L197.6 322.6 L202.0 323.7 L206.4 324.7 L210.8 325.8 L215.2 326.8 L219.6 327.7 L224.0 328.7 L228.4 329.6 L232.8 330.5 L237.2 331.3 L241.6 332.2 L246.0 333.0 L250.4 333.8 L254.8 334.6 L259.2 335.4 L263.6 336.1 L268.0 336.8 L272.4 337.5 L276.8 338.2 L281.2 338.9 L285.6 339.6 L290.0 340.3 L294.4 340.9 L298.8 341.5 L303.2 342.1 L307.6 342.8 L312.0 343.4 L316.4 343.9 L320.8 344.5 L325.2 345.1 L329.6 345.6 L334.0 346.2 L338.4 346.7 L342.8 347.2 L347.2 347.8 L351.6 348.3 L356.0 348.8 L360.4 349.3 L364.8 349.8 L369.2 350.2 L373.6 350.7 L378.0 351.2 L382.4 351.6 L386.8 352.1 L391.2 352.5 L395.6 353.0 L400.0 353.4 L404.4 353.8 L408.8 354.3 L413.2 354.7 L417.6 355.1 L422.0 355.5 L426.4 355.9 L430.8 356.3 L435.2 356.7 L439.6 357.1 L444.0 357.5 L448.4 357.9 L452.8 358.2 L457.2 358.6 L461.6 359.0 L466.0 359.3 L470.4 359.7 L474.8 360.0 L479.2 360.4 L483.6 360.7 L488.0 361.1 L492.4 361.4 L496.8 361.8 L501.2 362.1 L505.6 362.4 L510.0 362.8 L514.4 363.1 L518.8 363.4 L523.2 363.7 L527.6 364.0 L532.0 364.3 L536.4 364.6 L540.8 365.0 L545.2 365.3 L549.6 365.6 L554.0 365.9 L558.4 366.1 L562.8 366.4 L567.2 366.7 L571.6 367.0 L576.0 367.3 L580.4 367.6 L584.8 367.9 L589.2 368.1 L593.6 368.4 L598.0 368.7 L602.4 368.9 L606.8 369.2 L611.2 369.5 L615.6 369.7 L620.0 370.0" style="fill:none;stroke:var(--accent);stroke-width:2.5"/>
+<line x1="70.1" y1="78.3" x2="335" y2="58" style="stroke:var(--muted);stroke-width:1"/>
+<circle cx="70.1" cy="78.3" r="4.5" style="fill:var(--warm);stroke:var(--paper);stroke-width:1.5"/>
+<text x="340" y="62" class="t t-s" text-anchor="start">w: p = 0,000125 → 12,96 bits (rarísima)</text>
+<line x1="71.6" y1="180.2" x2="335" y2="108" style="stroke:var(--muted);stroke-width:1"/>
+<circle cx="71.6" cy="180.2" r="4.5" style="fill:var(--warm);stroke:var(--paper);stroke-width:1.5"/>
+<text x="340" y="112" class="t t-s" text-anchor="start">z: p = 0,0029 → 8,44 bits</text>
+<line x1="125.3" y1="295.4" x2="335" y2="166" style="stroke:var(--muted);stroke-width:1"/>
+<circle cx="125.3" cy="295.4" r="4.5" style="fill:var(--accent);stroke:var(--paper);stroke-width:1.5"/>
+<text x="340" y="170" class="t t-s" text-anchor="start">e: p = 0,1005 → 3,31 bits</text>
+<line x1="138.8" y1="302.5" x2="335" y2="200" style="stroke:var(--muted);stroke-width:1"/>
+<circle cx="138.8" cy="302.5" r="4.5" style="fill:var(--accent);stroke:var(--paper);stroke-width:1.5"/>
+<text x="340" y="204" class="t t-s" text-anchor="start">p = 1/8 → 3 bits (tres caras seguidas)</text>
+<line x1="158.4" y1="310.7" x2="335" y2="234" style="stroke:var(--muted);stroke-width:1"/>
+<circle cx="158.4" cy="310.7" r="4.5" style="fill:var(--accent);stroke:var(--paper);stroke-width:1.5"/>
+<text x="340" y="238" class="t t-s" text-anchor="start">espacio: p = 0,1607 → 2,64 bits</text>
+<line x1="207.5" y1="325" x2="335" y2="268" style="stroke:var(--muted);stroke-width:1"/>
+<circle cx="207.5" cy="325" r="4.5" style="fill:var(--accent);stroke:var(--paper);stroke-width:1.5"/>
+<text x="340" y="272" class="t t-s" text-anchor="start">p = 1/4 → 2 bits (dos caras seguidas)</text>
+<circle cx="345" cy="347.5" r="4.5" style="fill:var(--good);stroke:var(--paper);stroke-width:1.5"/>
+<text x="349" y="325.5" class="t t-s" text-anchor="start">p = 1/2 → 1 bit (una cara)</text>
+<circle cx="620" cy="370" r="4.5" style="fill:var(--good);stroke:var(--paper);stroke-width:1.5"/>
+<text x="612" y="356" class="t t-s" text-anchor="end">p = 1 → 0 bits</text>
+<rect x="660" y="60" width="220" height="250" rx="6" class="caja" style="fill:var(--card);stroke:var(--line);stroke-width:1.5"/>
+<text x="770" y="86" class="t t-xs t-b t-m" text-anchor="middle">LEER LA CURVA</text>
+<text x="770" y="112" class="t t-s" text-anchor="middle">Lo seguro no informa:</text>
+<text x="770" y="128" class="t t-s" text-anchor="middle">p = 1 da 0 bits.</text>
+<text x="770" y="144" class="t t-s" text-anchor="middle"></text>
+<text x="770" y="160" class="t t-s" text-anchor="middle">Cada vez que la</text>
+<text x="770" y="176" class="t t-s" text-anchor="middle">probabilidad se</text>
+<text x="770" y="192" class="t t-s" text-anchor="middle">divide entre 2, la</text>
+<text x="770" y="208" class="t t-s" text-anchor="middle">sorpresa sube 1 bit.</text>
+<text x="770" y="224" class="t t-s" text-anchor="middle"></text>
+<text x="770" y="240" class="t t-s" text-anchor="middle">Lo rarísimo informa</text>
+<text x="770" y="256" class="t t-s" text-anchor="middle">mucho: la w del</text>
+<text x="770" y="272" class="t t-s" text-anchor="middle">Quijote vale casi</text>
+<text x="770" y="288" class="t t-s" text-anchor="middle">13 bits, más que</text>
+<text x="770" y="304" class="t t-s" text-anchor="middle">una letra «normal».</text>
+</svg></div><figcaption><b>La curva de la sorpresa.</b> Eje horizontal: la probabilidad <span class="math">p</span> del evento. Eje vertical: su sorpresa <span class="math">-\log_2 p</span> en bits. Lo seguro (<span class="math">p=1</span>) no sorprende nada; cada mitad de probabilidad suma un bit; lo muy raro, como la letra «w» en el Quijote (<span class="math">p = 0{,}000125</span>), sorprende casi 13 bits. Los puntos rojos son letras del Quijote completo.</figcaption></figure><div class="prose"><p>Algunas sorpresas conocidas, con el logaritmo calculado:</p><div class="tbl"><table><thead><tr><th>Evento</th><th>Probabilidad</th><th>Sorpresa</th></tr></thead><tbody><tr><td>Sale cara en una moneda</td><td>1/2</td><td>1 bit</td></tr><tr><td>Sale un 4 en un dado</td><td>1/6</td><td>2,585 bits</td></tr><tr><td>Sale el as de picas de un mazo de 52</td><td>1/52</td><td>5,700 bits</td></tr><tr><td>Un cumpleaños dado (un día de 365)</td><td>1/365</td><td>8,512 bits</td></tr><tr><td>Ganar una rifa de un millón de boletos</td><td>1/1.000.000</td><td>19,932 bits</td></tr><tr><td>La letra «e» en el Quijote</td><td>0,1005</td><td>3,315 bits</td></tr></tbody></table></div><p>El logaritmo tampoco es un capricho: un mensaje de <span class="math">n</span> bits es una elección entre <span class="math">2^n</span> posibilidades, e invertir esa relación da <span class="math">n = \log_2 (2^n)</span>. La información de un evento que es una elección equiprobable entre <span class="math">N</span> casos es, entonces, <span class="math">\log_2 N</span> bits. Eso ya lo había propuesto en 1928 Ralph Hartley, de los mismos laboratorios Bell, para medir cuánto se puede enviar por un telégrafo con <span class="math">N</span> símbolos distintos. Lo que agrega Shannon es el caso en que los símbolos no son igual de probables, y con eso aparece la entropía del capítulo siguiente.</p></div></section>
+<section><h2>El bit, el nat y el dígito decimal</h2><div class="prose"><p>El logaritmo de la fórmula puede tener cualquier base. La base solo cambia la unidad, igual que medir en metros o en pies:</p><div class="tbl"><table><thead><tr><th>Base</th><th>Unidad</th><th>Cuándo se usa</th><th>En bits</th></tr></thead><tbody><tr><td>2</td><td><b>bit</b> (<i>binary digit</i>, dígito binario)</td><td>comunicaciones, compresión, computación</td><td>1</td></tr><tr><td><span class="math">e</span></td><td><b>nat</b> (<i>natural unit</i>, unidad natural)</td><td>física, estadística y las funciones de pérdida del aprendizaje automático</td><td><span class="math">1/\ln 2 = 1{,}4427</span></td></tr><tr><td>10</td><td><b>hartley</b> o <b>dígito decimal</b> (<i>decimal digit</i>, <i>dit</i>)</td><td>historia, cálculo a mano</td><td><span class="math">\log_2 10 = 3{,}3219</span></td></tr></tbody></table></div><p>La palabra «bit» (contracción de <i>binary digit</i>) se usa en el artículo de 1948, y Shannon atribuye la sugerencia a su colega John W. Tukey. El <b>hartley</b> recuerda a Hartley, y el nat existe porque en cálculo y en física el logaritmo natural es el cómodo. Para pasar de una unidad a otra se multiplica: un nat son 1,4427 bits, y un dígito decimal son 3,3219 bits. Un <b>PIN</b> (<i>Personal Identification Number</i>, número de identificación personal) de cuatro dígitos escogido al azar tiene entonces <span class="math">4 \times 3{,}3219 = 13{,}29</span> bits; una contraseña de ocho letras minúsculas al azar, <span class="math">8 \log_2 26 = 37{,}6</span> bits.</p><p>Un aviso de uso: en este curso «log» sin base es <span class="math">\log_2</span>, y los bits de la información <b>no</b> son los mismos bits que un archivo guarda. Un archivo de un bit que siempre vale 1 ocupa un bit en el disco pero lleva cero bits de información. La diferencia entre el tamaño del archivo y su información es lo que la compresión aprovecha.</p></div></section>
+<section><h2>Veinte preguntas: la información como número de preguntas de sí o no</h2><div class="prose"><p>Hay un juego que es, en el fondo, esta teoría: yo pienso en un número del 1 al 8 y tú lo adivinas con preguntas de sí o no. La mejor estrategia no es preguntar «¿es el 1? ¿es el 2?…»; es <b>partir en mitades</b>, lo que en computación se llama <b>búsqueda binaria</b> (<i>binary search</i>): «¿es menor o igual que 4?», luego «¿menor o igual que 2?», y así. Con tres preguntas siempre se llega, y <span class="math">3 = \log_2 8</span>.</p></div><figure class="fig fig-esquema" id="01-diagrama-3"><div class="lienzo"><svg viewBox="0 0 900 400" style="min-width:760px" role="img" aria-label="El árbol de las veinte preguntas para adivinar un número del 1 al 8. La primera pregunta, ¿es el número menor o igual que 4?, parte los casos en dos mitades; la segunda y la tercera siguen partiendo, y tras tres preguntas queda un solo número. Tres preguntas son log₂ 8. Con veinte preguntas se distinguen 2 elevado a 20, 1.048.576 casos." xmlns="http://www.w3.org/2000/svg"><defs><marker id="i1c-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="i1c-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="i1c-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker><marker id="i1c-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">ADIVINAR UN NÚMERO DEL 1 AL 8: CADA PREGUNTA ELIGE ENTRE DOS MITADES</text>
+<rect x="398" y="39" width="104" height="34" rx="6" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5"/>
+<text x="450" y="60" class="t t-s t-b" text-anchor="middle">¿es ≤ 4?</text>
+<rect x="173" y="123" width="104" height="34" rx="6" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5"/>
+<text x="225" y="144" class="t t-s t-b" text-anchor="middle">¿es ≤ 2?</text>
+<line x1="400" y1="73" x2="249" y2="123" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#i1c-m)"/>
+<rect x="623" y="123" width="104" height="34" rx="6" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5"/>
+<text x="675" y="144" class="t t-s t-b" text-anchor="middle">¿es ≤ 6?</text>
+<line x1="500" y1="73" x2="651" y2="123" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#i1c-m)"/>
+<text x="318" y="94" class="t t-xs t-b" text-anchor="end" style="fill:var(--good)">sí</text>
+<text x="582" y="94" class="t t-xs t-b" text-anchor="start" style="fill:var(--warm)">no</text>
+<rect x="70" y="207" width="84" height="34" rx="6" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5"/>
+<text x="112" y="228" class="t t-s t-b" text-anchor="middle">¿es 1?</text>
+<line x1="201" y1="157" x2="126" y2="207" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#i1c-m)"/>
+<rect x="295" y="207" width="84" height="34" rx="6" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5"/>
+<text x="337" y="228" class="t t-s t-b" text-anchor="middle">¿es 3?</text>
+<line x1="249" y1="157" x2="323" y2="207" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#i1c-m)"/>
+<rect x="520" y="207" width="84" height="34" rx="6" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5"/>
+<text x="562" y="228" class="t t-s t-b" text-anchor="middle">¿es 5?</text>
+<line x1="651" y1="157" x2="576" y2="207" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#i1c-m)"/>
+<rect x="745" y="207" width="84" height="34" rx="6" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5"/>
+<text x="787" y="228" class="t t-s t-b" text-anchor="middle">¿es 7?</text>
+<line x1="699" y1="157" x2="773" y2="207" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#i1c-m)"/>
+<rect x="28" y="292" width="56" height="34" rx="6" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+<text x="56" y="314" class="t t-s t-b" text-anchor="middle">1</text>
+<line x1="98" y1="241" x2="62" y2="290" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#i1c-m)"/>
+<rect x="140" y="292" width="56" height="34" rx="6" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+<text x="168" y="314" class="t t-s t-b" text-anchor="middle">2</text>
+<line x1="126" y1="241" x2="162" y2="290" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#i1c-m)"/>
+<rect x="253" y="292" width="56" height="34" rx="6" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+<text x="281" y="314" class="t t-s t-b" text-anchor="middle">3</text>
+<line x1="323" y1="241" x2="287" y2="290" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#i1c-m)"/>
+<rect x="365" y="292" width="56" height="34" rx="6" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+<text x="393" y="314" class="t t-s t-b" text-anchor="middle">4</text>
+<line x1="351" y1="241" x2="387" y2="290" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#i1c-m)"/>
+<rect x="478" y="292" width="56" height="34" rx="6" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+<text x="506" y="314" class="t t-s t-b" text-anchor="middle">5</text>
+<line x1="548" y1="241" x2="512" y2="290" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#i1c-m)"/>
+<rect x="590" y="292" width="56" height="34" rx="6" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+<text x="618" y="314" class="t t-s t-b" text-anchor="middle">6</text>
+<line x1="576" y1="241" x2="612" y2="290" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#i1c-m)"/>
+<rect x="703" y="292" width="56" height="34" rx="6" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+<text x="731" y="314" class="t t-s t-b" text-anchor="middle">7</text>
+<line x1="773" y1="241" x2="737" y2="290" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#i1c-m)"/>
+<rect x="815" y="292" width="56" height="34" rx="6" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+<text x="843" y="314" class="t t-s t-b" text-anchor="middle">8</text>
+<line x1="801" y1="241" x2="837" y2="290" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#i1c-m)"/>
+<text x="450" y="360" class="t t-s t-b" text-anchor="middle">3 preguntas = log₂ 8 bits.  20 preguntas = 2²⁰ = 1.048.576 casos: una persona entre un millón.</text>
+<text x="450" y="380" class="t t-s t-m" text-anchor="middle">Un tamaño n necesita al menos ⌈log₂ n⌉ preguntas: no hay estrategia mejor.</text>
+</svg></div><figcaption><b>El árbol de las veinte preguntas con ocho números.</b> Cada pregunta divide los candidatos en dos mitades; tras tres preguntas queda uno. Un árbol de profundidad <span class="math">d</span> tiene a lo sumo <span class="math">2^d</span> hojas, así que distinguir <span class="math">n</span> casos exige <span class="math">d \ge \log_2 n</span> preguntas: ningún orden de preguntas lo mejora.</figcaption></figure><div class="prose"><p>El razonamiento es una cota firme, no una costumbre. Cada pregunta de sí o no tiene dos respuestas, así que <span class="math">d</span> preguntas distinguen a lo sumo <span class="math">2^d</span> casos. Para <span class="math">n</span> casos hacen falta <span class="math">2^d \ge n</span>, es decir, <span class="math">d \ge \lceil \log_2 n \rceil</span>. Con 20 preguntas distingues <span class="math">2^{20} = 1.048.576</span> casos: elegir una persona entre un millón. Con 33, a los ocho mil millones de personas del mundo (<span class="math">\log_2 (8 \cdot 10^9) = 32{,}9</span>). <b>Un bit es lo que informa una respuesta de sí o no cuando las dos respuestas son igual de probables.</b> Esa es la definición de bit más útil, porque dice qué es: una pregunta bien hecha.</p></div><div class="lab" id="01-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Adivina un número con preguntas de sí o no: compara tu estrategia con la búsqueda binaria y con el mínimo log₂ n</h3></div><p class="hint">El laboratorio piensa un número del 1 al <span class="math">n</span> (8, 16, 100, 1.000 o 1.000.000). Tú preguntas «¿es ≤ x?» o «¿es exactamente x?», y una barra muestra los candidatos que quedan y los bits de información que llevas. Con <span class="math">n = 100</span> el mínimo en el peor caso es 7 preguntas; con un millón, 20. Pulsa «Poner x en la mitad» para hacer búsqueda binaria a mano, o «Búsqueda binaria automática» para verla jugar sola, y compara con preguntar al azar o con adivinar números sueltos.</p><style>
+[id="01-lab-1"] .t1l1-caja{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px;min-width:0;margin-top:12px}
+[id="01-lab-1"] .t1l1-rot{font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:block;margin:0 0 6px}
+[id="01-lab-1"] .t1l1-pan{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}
+[id="01-lab-1"] .t1l1-pan>div{flex:1 1 280px;min-width:0}
+[id="01-lab-1"] svg{width:100%;height:auto;display:block;max-width:640px}
+[id="01-lab-1"] .t1l1-reg{font:500 .8rem var(--f-mono);max-height:190px;overflow:auto;margin:0;padding:0;list-style:none}
+[id="01-lab-1"] .t1l1-reg li{padding:2px 0;border-bottom:1px dashed var(--line)}
+[id="01-lab-1"] .t1l1-si{color:var(--good);font-weight:700}
+[id="01-lab-1"] .t1l1-no{color:var(--warm);font-weight:700}
+[id="01-lab-1"] .t1l1-fila{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+[id="01-lab-1"] .t1l1-fila label{display:grid;gap:4px;font:600 .82rem var(--f-display);color:var(--muted)}
+[id="01-lab-1"] input[type=number]{width:9.5rem;font:600 .95rem var(--f-mono);padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink)}
+</style>
+<div class="opciones">
+  <label>Cuántos números hay (n): <output id="t1l1-no">100</output>
+    <select id="t1l1-n"><option value="8">8</option><option value="16">16</option><option value="100" selected>100</option><option value="1000">1.000</option><option value="1000000">1.000.000</option></select>
+  </label>
+</div>
+<div class="t1l1-caja">
+  <span class="t1l1-rot">El laboratorio pensó un número del 1 al <b id="t1l1-nn">100</b>. Pregunta con sí o no.</span>
+  <div class="t1l1-fila">
+    <label>Número x para tu pregunta: <input type="number" id="t1l1-x" min="1" value="50" step="1"></label>
+    <button type="button" class="primary" id="t1l1-le">¿Es ≤ x?</button>
+    <button type="button" id="t1l1-eq">¿Es exactamente x?</button>
+    <button type="button" id="t1l1-mit">Poner x en la mitad</button>
+  </div>
+  <div class="btns" role="group" aria-label="Acciones" style="margin-top:8px">
+    <button type="button" id="t1l1-auto">Búsqueda binaria automática</button>
+    <button type="button" id="t1l1-paso">Paso</button>
+    <button type="button" id="t1l1-otro">Otro número</button>
+    <button type="button" id="t1l1-rs">Reiniciar</button>
+  </div>
+</div>
+<div class="t1l1-pan">
+  <div class="t1l1-caja"><span class="t1l1-rot">Candidatos que quedan (la barra completa son los n números)</span>
+    <svg id="t1l1-svg" viewBox="0 0 460 215" role="img" aria-label="Barra con todos los números posibles y, resaltado, el tramo donde puede estar el número secreto"></svg></div>
+  <div class="t1l1-caja"><span class="t1l1-rot">Tus preguntas</span><ol class="t1l1-reg" id="t1l1-reg" aria-live="polite"></ol></div>
+</div>
+<div class="readout texto" id="t1l1-out" aria-live="polite"><span>Cargando…</span></div>
+<p class="hint">Cada respuesta de sí o no puede dar, como mucho, 1 bit: parte los candidatos en dos. Con n candidatos hacen falta al menos log₂ n bits, es decir, ⌈log₂ n⌉ preguntas en el peor caso. La búsqueda binaria (preguntar siempre por la mitad) llega justo a ese mínimo. Una pregunta «¿es exactamente x?» casi siempre elimina un solo candidato y da muy poca información. El número secreto sale de un generador con semilla (42 al principio): «Otro número» cambia la semilla.</p></div><div class="prose"><p>Dos observaciones salen de jugar. Primera: preguntar «¿es el 37?» casi nunca sirve (casi siempre la respuesta es no y solo descarta un candidato: aporta muy poca información). Segunda: <b>si no todos los casos son igual de probables, se puede hacer mejor que <span class="math">\log_2 n</span> en promedio</b>. Si sabes que el número secreto es el 1 la mitad de las veces, empieza por «¿es el 1?». La respuesta es la entropía del capítulo 2, y construir ese árbol de preguntas óptimo es el código de Huffman del capítulo 5.</p></div></section>
+<section><h2>El compresor, versión 0: contar las letras de un texto</h2><div class="prose"><p>El hilo del curso es un compresor, el programa que ya describimos: toma un archivo, lo codifica en menos bits y puede devolver el archivo original. Crecerá en cada capítulo: la versión 1 usa un código de Huffman (capítulo 5), la 2 un <b>codificador aritmético</b> (<i>arithmetic coder</i>, que escribe el mensaje entero como un solo número entre 0 y 1; capítulo 6), la 3 agrega referencias al texto ya visto (capítulo 7), la 4 predice con un modelo (capítulo 9) y la 5 viaja protegida por un <b>código corrector</b> (<i>error-correcting code</i>, que agrega bits de protección para reparar errores; capítulo 11). La <b>versión 0</b> es el primer paso, y no comprime nada: solo <b>cuenta</b> y <b>mide</b>.</p><p>La idea es la de este capítulo: si cada símbolo (aquí, cada byte) aparece con una frecuencia <span class="math">p</span>, su sorpresa es <span class="math">-\log_2 p</span> bits. Un compresor que gaste esa cantidad de bits en cada aparición, y no más, usaría en promedio <span class="math">\sum_x p(x)\,(-\log_2 p(x))</span> bits por símbolo. Esa suma es la entropía del siguiente capítulo, y aquí, al medir cada símbolo por separado sin mirar los que lo rodean, se llama <b>entropía de orden 0</b> (<i>zero-order entropy</i>); hoy la calculamos con el programa.</p></div><figure class="fig fig-flujo" id="01-diagrama-4"><div class="lienzo"><svg viewBox="0 0 900 400" style="min-width:760px" role="img" aria-label="El compresor, versión 0: contar. Arriba, el flujo: el archivo quijote.txt, de 2.225.777 bytes, pasa por la función frecuencias, que cuenta cuántas veces aparece cada uno de sus 114 bytes distintos; cada conteo dividido entre el total es una probabilidad p; la sorpresa de cada byte es menos log2 p; el promedio ponderado por p es la entropía de orden 0, 4,5271 bits por byte. Abajo, tres tamaños posibles del archivo: 8 bits por byte sin comprimir (2.225.777 bytes), 7 bits con un código fijo para 114 símbolos (1.947.555 bytes) y 4,527 bits con el modelo de orden 0 (1.259.534 bytes)." xmlns="http://www.w3.org/2000/svg"><defs><marker id="i1d-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="i1d-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="i1d-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker><marker id="i1d-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">COMPRESOR v0: CONTAR LOS BYTES Y MEDIR SU SORPRESA</text>
+<rect x="20" y="44" width="130" height="58" rx="6" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5"/>
+<text x="85" y="68" class="t t-s t-b" text-anchor="middle">quijote.txt</text>
+<text x="85" y="88" class="t t-xs t-m" text-anchor="middle">2.225.777 bytes</text>
+<rect x="195" y="44" width="150" height="58" rx="6" class="caja" style="fill:var(--card);stroke:var(--line);stroke-width:1.5"/>
+<text x="270" y="68" class="t t-s t-b" text-anchor="middle">frecuencias(datos)</text>
+<text x="270" y="88" class="t t-xs t-m" text-anchor="middle">114 bytes distintos</text>
+<rect x="385" y="44" width="150" height="58" rx="6" class="caja" style="fill:var(--card);stroke:var(--line);stroke-width:1.5"/>
+<text x="460" y="68" class="t t-s t-b" text-anchor="middle">p = conteo / n</text>
+<text x="460" y="88" class="t t-xs t-m" text-anchor="middle">espacio 0,1607 · e 0,1005</text>
+<rect x="575" y="44" width="140" height="58" rx="6" class="caja" style="fill:var(--card);stroke:var(--line);stroke-width:1.5"/>
+<text x="645" y="68" class="t t-s t-b" text-anchor="middle">sorpresa −log₂ p</text>
+<text x="645" y="88" class="t t-xs t-m" text-anchor="middle">espacio 2,64 · w 12,96</text>
+<rect x="745" y="44" width="135" height="58" rx="6" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+<text x="812.5" y="68" class="t t-s t-b" text-anchor="middle">H₀ = Σ p · sorpresa</text>
+<text x="812.5" y="88" class="t t-xs t-m" text-anchor="middle">4,5271 bits/byte</text>
+<line x1="150" y1="73" x2="193" y2="73" style="stroke:var(--muted);stroke-width:1.8" marker-end="url(#i1d-m)"/>
+<line x1="345" y1="73" x2="383" y2="73" style="stroke:var(--muted);stroke-width:1.8" marker-end="url(#i1d-m)"/>
+<line x1="535" y1="73" x2="573" y2="73" style="stroke:var(--muted);stroke-width:1.8" marker-end="url(#i1d-m)"/>
+<line x1="715" y1="73" x2="743" y2="73" style="stroke:var(--muted);stroke-width:1.8" marker-end="url(#i1d-m)"/>
+<text x="20" y="148" class="t t-xs t-b t-m" text-anchor="start">¿CUÁNTO OCUPARÍA EL ARCHIVO?</text>
+<text x="180" y="192" class="t t-s t-b" text-anchor="end">sin comprimir</text>
+<rect x="194" y="168" width="480" height="40" rx="4" class="caja" style="fill:var(--card);stroke:var(--line);stroke-width:1.5"/>
+<text x="686" y="185" class="t t-s" text-anchor="start">8 bits por byte</text>
+<text x="686" y="201" class="t t-s t-m" text-anchor="start">2.225.777 bytes</text>
+<text x="180" y="256" class="t t-s t-b" text-anchor="end">código fijo</text>
+<rect x="194" y="232" width="420" height="40" rx="4" class="caja" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1.5"/>
+<text x="626" y="249" class="t t-s" text-anchor="start">7 bits (114 símbolos caben en 7)</text>
+<text x="626" y="265" class="t t-s t-m" text-anchor="start">1.947.555 bytes</text>
+<text x="180" y="320" class="t t-s t-b" text-anchor="end">modelo de orden 0</text>
+<rect x="194" y="296" width="271.6" height="40" rx="4" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+<text x="477.6" y="313" class="t t-s" text-anchor="start">4,527 bits por byte</text>
+<text x="477.6" y="329" class="t t-s t-m" text-anchor="start">1.259.534 bytes</text>
+<text x="450" y="372" class="t t-s t-m" text-anchor="middle">El modelo de orden 0 es solo el comienzo: el capítulo 5 le pone un código (Huffman) y el 6, un codificador aritmético.</text>
+</svg></div><figcaption><b>El compresor, versión 0.</b> <code>frecuencias</code> cuenta cuántas veces aparece cada byte del archivo; cada conteo entre el total es una probabilidad; la sorpresa de un byte es <span class="math">-\log_2 p</span>; el promedio ponderado por <span class="math">p</span> es la entropía de orden 0, el tamaño por byte que tendría el archivo si cada byte se codificara con exactamente su sorpresa. Para el Quijote completo salen 4,5271 bits por byte contra 8 de un byte común y 7 de un código fijo para 114 símbolos.</figcaption></figure><div class="prose"><p>Antes del programa, prueba la idea con el párrafo del curso, el comienzo del Quijote (de dominio público): 554 caracteres con 34 símbolos distintos. El espacio aparece 97 veces (<span class="math">p = 0{,}1751</span>, sorpresa 2,514 bits), la «a» 56 veces (3,306 bits), la «e» 43 veces (3,687 bits). La «j» aparece una sola vez, así que cuesta <span class="math">\log_2 554 = 9{,}114</span> bits cuando aparece. Con las 34 frecuencias, el promedio es de <b>4,198 bits por carácter</b>: el texto entero cabe, como mínimo, en 2.325,7 bits (unos 291 bytes) con un modelo que mira cada letra por separado, contra 6 bits por carácter de un código de largo fijo para 34 símbolos (3.324 bits). El ahorro es del 30 %, y sale de una sola idea: las letras frecuentes sorprenden poco, así que deben costar poco.</p></div><div class="lab" id="01-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Pega un texto y mira la frecuencia y la sorpresa de cada letra, de la «e» a la «w»</h3></div><p class="hint">El laboratorio cuenta los caracteres de tu texto (por omisión, el párrafo del curso) y dibuja, para los 16 símbolos más frecuentes, una barra azul con su frecuencia y una roja con su sorpresa: cuanto más larga la azul, más corta la roja. Debajo, el texto se tiñe de rojo según lo que sorprende cada carácter. Escribe «e» o «w» en el cuadro de prueba: en el párrafo la «e» cuesta 3,687 bits y la «w» no aparece (sorpresa infinita). Pega un texto en inglés y verás cambiar el orden de las letras.</p><style>
+[id="01-lab-2"] .t1l2-caja{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px;min-width:0;margin-top:12px}
+[id="01-lab-2"] .t1l2-rot{font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:block;margin:0 0 6px}
+[id="01-lab-2"] .t1l2-pan{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}
+[id="01-lab-2"] .t1l2-pan>div{flex:1 1 300px;min-width:0}
+[id="01-lab-2"] textarea{width:100%;box-sizing:border-box;font:500 .9rem var(--f-body);padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);resize:vertical}
+[id="01-lab-2"] svg{width:100%;height:auto;display:block;max-width:640px}
+[id="01-lab-2"] svg .t1l2-fila{cursor:pointer}
+[id="01-lab-2"] .t1l2-tira{font:500 .86rem/1.9 var(--f-mono);overflow-wrap:anywhere;white-space:pre-wrap;margin:0}
+[id="01-lab-2"] .t1l2-tira span{border-radius:3px;padding:2px 0}
+[id="01-lab-2"] .t1l2-fila-c{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+[id="01-lab-2"] .t1l2-fila-c label{display:grid;gap:4px;font:600 .82rem var(--f-display);color:var(--muted)}
+[id="01-lab-2"] input[type=text]{width:4rem;font:600 1.05rem var(--f-mono);padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);text-align:center}
+</style>
+<div class="t1l2-caja">
+  <span class="t1l2-rot">Tu texto (por omisión, el párrafo del curso). No sale de tu navegador.</span>
+  <textarea id="t1l2-txt" rows="5" spellcheck="false" aria-label="Texto para contar"></textarea>
+  <div class="btns" role="group" aria-label="Opciones del texto" style="margin-top:8px">
+    <button type="button" id="t1l2-par">Volver al párrafo</button>
+    <label style="display:flex;gap:6px;align-items:center;font:600 .82rem var(--f-display);color:var(--muted)"><input type="checkbox" id="t1l2-min"> juntar mayúsculas con minúsculas</label>
+  </div>
+</div>
+<div class="t1l2-pan">
+  <div class="t1l2-caja"><span class="t1l2-rot">Los 16 símbolos más frecuentes: frecuencia (azul) y sorpresa (rojo)</span>
+    <svg id="t1l2-svg" viewBox="0 0 640 372" role="img" aria-label="Para cada símbolo, una barra azul con su frecuencia y una barra roja con su sorpresa en bits"></svg>
+    <p class="hint" style="margin:4px 0 0">Pulsa una fila para probar ese carácter.</p></div>
+  <div class="t1l2-caja">
+    <span class="t1l2-rot">Prueba un carácter, de la «e» a la «w»</span>
+    <div class="t1l2-fila-c"><label>Carácter: <input type="text" id="t1l2-q" maxlength="2" value="e" aria-label="Carácter a probar"></label></div>
+    <p id="t1l2-qo" style="margin:8px 0 0"></p>
+  </div>
+</div>
+<div class="t1l2-caja"><span class="t1l2-rot">El texto, con cada carácter más rojo cuanto más sorprende</span><p class="t1l2-tira" id="t1l2-tira"></p></div>
+<div class="readout texto" id="t1l2-out" aria-live="polite"><span>Cargando…</span></div>
+<p class="hint">La frecuencia de un símbolo es su conteo entre el total; su sorpresa es −log₂ de esa frecuencia. El promedio de la sorpresa, ponderado por la frecuencia, es la entropía de orden 0 del texto: el mínimo de bits por símbolo si se codifica cada uno por separado con esas frecuencias. Con pocos caracteres las frecuencias son ruidosas: pega un texto largo y verás que se estabilizan. Cuenta caracteres (puntos de código), no bytes: una «á» es un carácter y dos bytes en UTF-8.</p></div><div class="prose"><p>Para que el compresor sea una herramienta y no una fórmula, hace falta un programa. Este es <code>contar.py</code>, el primer archivo de la carpeta <code>informacion</code> que usará todo el curso. Usa solo la biblioteca estándar de Python, y las dos funciones de arriba, <code>frecuencias</code> y <code>entropia</code>, son las que reutilizan las versiones siguientes. Trabaja con <b>bytes</b>, no con caracteres: la «á» ocupa dos bytes en <b>UTF-8</b> (<i>Unicode Transformation Format</i>, 8 bits, la codificación de texto más común) y cuenta como dos símbolos, y por eso las cifras en bytes difieren de las de caracteres.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">"""contar.py: el compresor, versión 0. Cuenta los bytes de un archivo y mide su sorpresa.</span>
+<span class="ln"></span>
+<span class="ln">Uso: python contar.py quijote.txt</span>
+<span class="ln">Todavía no comprime nada: solo calcula cuánto PODRÍA ocupar el archivo si cada byte</span>
+<span class="ln">costara lo que dice su frecuencia (la entropía de orden 0).</span>
+<span class="ln">"""</span>
+<span class="ln">import collections</span>
+<span class="ln">import math</span>
+<span class="ln">import sys</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def frecuencias(datos: bytes) -&gt; collections.Counter:</span>
+<span class="ln">    """Cuántas veces aparece cada byte."""</span>
+<span class="ln">    return collections.Counter(datos)</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def entropia(conteos) -&gt; float:</span>
+<span class="ln">    """Entropía de orden 0, en bits por símbolo."""</span>
+<span class="ln">    total = sum(conteos.values())</span>
+<span class="ln">    return -sum(c / total * math.log2(c / total) for c in conteos.values() if c)</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def sorpresa(conteos, simbolo) -&gt; float:</span>
+<span class="ln">    """-log2 p del símbolo, en bits (infinita si nunca apareció)."""</span>
+<span class="ln">    total = sum(conteos.values())</span>
+<span class="ln">    c = conteos.get(simbolo, 0)</span>
+<span class="ln">    return math.inf if c == 0 else -math.log2(c / total)</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def miles(x: float) -&gt; str:</span>
+<span class="ln">    """12345 -&gt; 12.345 (punto como separador de miles)."""</span>
+<span class="ln">    return f"{x:,.0f}".replace(",", ".")</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def principal(ruta: str) -&gt; None:</span>
+<span class="ln">    datos = open(ruta, "rb").read()</span>
+<span class="ln">    conteos = frecuencias(datos)</span>
+<span class="ln">    n = len(datos)</span>
+<span class="ln">    h0 = entropia(conteos)</span>
+<span class="ln">    print(f"{ruta}: {miles(n)} bytes, {len(conteos)} bytes distintos")</span>
+<span class="ln">    print(f"{'byte':&gt;6} {'veces':&gt;9} {'p':&gt;8} {'sorpresa':&gt;9}")</span>
+<span class="ln">    for b, c in conteos.most_common(10):</span>
+<span class="ln">        nombre = repr(chr(b)) if 32 &lt;= b &lt; 127 else f"0x{b:02x}"</span>
+<span class="ln">        print(f"{nombre:&gt;6} {c:&gt;9} {c / n:&gt;8.4f} {sorpresa(conteos, b):&gt;7.3f} b")</span>
+<span class="ln">    for letra in "wz":</span>
+<span class="ln">        b = ord(letra)</span>
+<span class="ln">        print(f"{letra!r:&gt;6} {conteos[b]:&gt;9} {conteos[b] / n:&gt;8.5f} {sorpresa(conteos, b):&gt;7.3f} b")</span>
+<span class="ln">    print(f"entropía de orden 0: {h0:.4f} bits por byte")</span>
+<span class="ln">    bits_fijos = math.ceil(math.log2(len(conteos)))</span>
+<span class="ln">    print(f"código fijo de {bits_fijos} bits por byte: {miles(n * bits_fijos / 8)} bytes")</span>
+<span class="ln">    print(f"n·H0 / 8 = {miles(n * h0 / 8)} bytes: lo mejor que da un modelo de orden 0")</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">if __name__ == "__main__":</span>
+<span class="ln">    principal(sys.argv[1] if len(sys.argv) &gt; 1 else "quijote.txt")</span></code></pre><button type="button" class="ver-todo" aria-expanded="false">Ver las 55 líneas</button><button type="button" class="copiar copiar-todo">Copiar</button></div></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Descarga el Quijote completo y mide la sorpresa de sus bytes con <code>contar.py</code></h3></div><p>Vas a crear la carpeta <code>informacion</code> (la usarán todos los capítulos), bajar el Quijote del Proyecto Gutenberg (unos 2,2 MB) y correr la versión 0 del compresor. Guarda el programa de arriba como <code>contar.py</code> dentro de esa carpeta. Necesitas Python 3.8 o superior. El archivo trae la cabecera y la licencia de Gutenberg en inglés y los saltos de línea de Windows (dos bytes, <code>0d 0a</code>): <b>no los recortes</b>, para que tus cifras coincidan con las del curso.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>New-Item -ItemType Directory -Force $HOME\informacion | Out-Null</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>Set-Location $HOME\informacion</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>curl.exe -L -o quijote.txt https://www.gutenberg.org/cache/epub/2000/pg2000.txt</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>py contar.py quijote.txt</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>mkdir -p ~/informacion</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>cd ~/informacion</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>curl -L -o quijote.txt https://www.gutenberg.org/cache/epub/2000/pg2000.txt</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 contar.py quijote.txt</code><button type="button" class="copiar">Copiar</button></div></div></div><p>Comprueba que <code>quijote.txt</code> pesa 2.225.777 bytes:</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>(Get-Item quijote.txt).Length</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>wc -c quijote.txt</code><button type="button" class="copiar">Copiar</button></div></div></div><p>Después cambia <code>"wz"</code> en el programa por otras letras y vuelve a correrlo.</p><p><b>Qué observar:</b> la salida empieza así:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">quijote.txt: 2.225.777 bytes, 114 bytes distintos</span>
+<span class="ln">  byte     veces        p  sorpresa</span>
+<span class="ln">   ' '    357678   0.1607   2.638 b</span>
+<span class="ln">   'e'    223711   0.1005   3.315 b</span>
+<span class="ln">   'a'    193664   0.0870   3.523 b</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>El espacio es lo más frecuente (16,07 %) y por eso el más barato, 2,638 bits; la «e» cuesta 3,315 y la «w», con solo 279 apariciones, cuesta 12,962 bits. La entropía de orden 0 es de <b>4,5271 bits por byte</b>, contra 8 de un byte y 7 de un código fijo para 114 símbolos: con un modelo que solo cuenta letras, el libro cabría en unos 1.259.534 bytes en vez de 2.225.777, el 57 %. Esa cifra es el piso del modelo de orden 0: las versiones 1 y 2 quedan por encima de esos 1.259.534 bytes (se le acercan sin llegar), y los capítulos 7 y 9 lo rebasan hacia abajo porque dejan de mirar cada letra por separado.</p></div><div class="ml"><b>En la práctica</b><p>Cuando un equipo de datos decide si vale la pena comprimir un archivo, lo primero que mira es su entropía. Un archivo ya cifrado o ya comprimido tiene los 256 valores de byte casi igual de probables: su entropía de orden 0 es cercana a 8 bits por byte y no hay nada que ganar. Esa es una forma barata de detectar que un archivo está cifrado, y de entender por qué intentar comprimir un <code>.zip</code> o un <code>.mp4</code> casi no ahorra espacio. Los programas de copia de seguridad y de transferencia de archivos suelen probar con una muestra pequeña antes de gastar tiempo comprimiendo.</p></div></section>
+<section><h2>La idea clave</h2><div class="prose"><p>La información de un evento no está en su significado sino en cuánto te sorprende: <span class="math">I(p) = -\log_2 p</span> bits, y no puede ser otra cosa si pedimos que la sorpresa sea continua, estrictamente decreciente y se sume entre eventos independientes. Un bit es la información de una pregunta de sí o no con respuestas igual de probables, y <span class="math">n</span> casos necesitan al menos <span class="math">\log_2 n</span> preguntas. <b>La información de un evento es cuánto te sorprende: −log₂ p bits.</b> El capítulo 2 pregunta cuánto sorprende, en promedio, una fuente entera, y eso es la entropía.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>Un evento de probabilidad 1/1.024, ¿cuántos bits de información aporta?</summary><p><span class="math">-\log_2 (1/1024) = \log_2 2^{10} = 10</span> bits. Es la sorpresa de sacar diez caras seguidas con una moneda justa, o de acertar una elección entre 1.024 casos.</p></details><details><summary>¿Por qué la sorpresa de dos eventos independientes se suma y sus probabilidades se multiplican, y qué función convierte una cosa en la otra?</summary><p>Porque para que ocurran los dos hay que cumplir primero uno y luego el otro, y las probabilidades se multiplican. La información de «los dos» debe ser la suma de la de cada uno, y el logaritmo es la función continua que convierte productos en sumas: <span class="math">\log(pq) = \log p + \log q</span>.</p></details><details><summary>¿Cuántas preguntas de sí o no hacen falta como mínimo, en el peor caso, para adivinar una de 1.000 cartas distintas? ¿Y de 1.000.000?</summary><p><span class="math">\lceil \log_2 1000 \rceil = 10</span> y <span class="math">\lceil \log_2 10^6 \rceil = 20</span>. Con <span class="math">d</span> preguntas se distinguen a lo sumo <span class="math">2^d</span> casos, y <span class="math">2^{10} = 1024 \ge 1000</span>, mientras que <span class="math">2^9 = 512 &lt; 1000</span>.</p></details><details><summary>Un mensaje de un gigabyte de ceros, ¿cuánta información tiene? ¿Y 16 bytes de una clave aleatoria?</summary><p>Los ceros casi nada, porque son perfectamente predecibles: el mensaje se describe en una línea («un gigabyte de ceros»). Los 16 bytes aleatorios llevan 128 bits completos, porque cada bit era impredecible. La información no depende del tamaño sino de lo predecible.</p></details><details><summary>¿Cuántos bits son 2 nats? ¿Y 1 dígito decimal?</summary><p><span class="math">2 \times 1{,}4427 = 2{,}885</span> bits, y un dígito decimal es <span class="math">\log_2 10 = 3{,}322</span> bits.</p></details><details><summary>En el párrafo del curso, la letra «j» aparece una vez y el espacio 97 veces. ¿Cuál de las dos sorprende más y cuánto?</summary><p>La «j»: <span class="math">-\log_2(1/554) = 9{,}11</span> bits, contra <span class="math">-\log_2(97/554) = 2{,}51</span> bits del espacio. Lo raro sorprende más.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Cuál es la relación entre la entropía de Shannon y la de Boltzmann y Gibbs de la termodinámica, y qué es el demonio de Maxwell?<small>Pista: busca «Landauer principle erasure of one bit» y «Maxwell's demon information».</small></li><li>¿Cómo se mide la información de un mensaje cuando el receptor sabe algo del contexto, y por qué en la práctica los compresores usan «diccionarios» entrenados?<small>Pista: busca «zstd dictionary training» y «preset dictionary deflate».</small></li><li>¿Qué es la información de Fisher y en qué se parece y se diferencia de la de Shannon?<small>Pista: busca «Fisher information versus Shannon information».</small></li><li>Un genoma humano tiene unos 3.100 millones de bases (A, C, G, T): a 2 bits por base son unos 775 MB. ¿Por qué los compresores especializados logran bastante menos?<small>Pista: busca «genome compression entropy repeats».</small></li><li>¿Qué aportaron los artículos de Nyquist de 1924 y 1928 sobre la velocidad del telégrafo, y qué parte de la idea de Shannon anticipan?<small>Pista: busca «Nyquist 1924 Certain Factors Affecting Telegraph Speed» y «Nyquist 1928 Certain Topics in Telegraph Transmission Theory».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://archive.org/details/bstj27-3-379" target="_blank" rel="noopener">Shannon, «A Mathematical Theory of Communication» (1948), en archive.org <small>la primera parte del artículo original, con el esquema de la comunicación, en inglés</small></a><a class="vid" href="https://people.math.harvard.edu/~ctm/home/text/others/shannon/entropy/entropy.pdf" target="_blank" rel="noopener">El mismo artículo, en una copia completa con texto <small>las dos partes en un solo PDF, en inglés</small></a><a class="vid" href="http://www.inference.org.uk/mackay/itila/" target="_blank" rel="noopener">MacKay, <i>Information Theory, Inference, and Learning Algorithms</i> <small>el libro gratuito de David MacKay, con el juego de las veinte preguntas en el capítulo 4 («Guessing games»), en inglés</small></a><a class="vid" href="https://aaramirez.github.io/telco/02-senales-bits-y-medios.html" target="_blank" rel="noopener">Cómo funciona un telco: señales, bits y medios <small>el mundo físico del canal</small></a><a class="vid" href="https://aaramirez.github.io/matematicas-discretas/14-probabilidad-discreta.html" target="_blank" rel="noopener">Probabilidad discreta, en Matemáticas discretas <small>el requisito del curso: eventos, independencia y valor esperado</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+var raiz=document.querySelector('[id="01-lab-1"]');
+function $(s){return raiz.querySelector(s);}
+function azar(sem){var a=sem>>>0;return function(){a=(a+0x6D2B79F5)>>>0;var t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
+function log2(x){return Math.log(x)/Math.LN2;}
+function fmt(x,d){return x.toFixed(d===undefined?3:d).replace('.',',');}
+function miles(x){return String(Math.round(x)).replace(/\B(?=(\d{3})+(?!\d))/g,'.');}
+var N=100,semilla=42,secreto,lo,hi,excl,preg,fin,timer=null;
+function nuevo(){
+  detener();
+  N=+$('#t1l1-n').value;secreto=1+Math.floor(azar(semilla)()*N);
+  lo=1;hi=N;excl=new Set();preg=[];fin=false;
+  $('#t1l1-x').max=N;$('#t1l1-x').value=Math.ceil(N/2);
+  $('#t1l1-no').textContent=miles(N);$('#t1l1-nn').textContent=miles(N);
+  pinta();
+}
+function quedan(){var r=hi-lo+1;excl.forEach(function(v){if(v>=lo&&v<=hi)r--;});return r;}
+function leeX(){var x=Math.round(+$('#t1l1-x').value);if(!(x>=1))x=1;if(x>N)x=N;$('#t1l1-x').value=x;return x;}
+function pregunta(tipo,x){
+  if(fin)return;
+  var si,txt;
+  if(tipo==='le'){
+    si=secreto<=x;txt='¿Es ≤ '+miles(x)+'?';
+    if(si)hi=Math.min(hi,x);else lo=Math.max(lo,x+1);
+  }else{
+    si=secreto===x;txt='¿Es exactamente '+miles(x)+'?';
+    if(si){lo=hi=x;}else excl.add(x);
+  }
+  preg.push({txt:txt,si:si,quedan:quedan()});
+  if(quedan()===1){fin=true;detener();}
+  pinta();
+}
+function paso(){
+  if(fin)return;
+  var x=Math.floor((lo+hi)/2);pregunta('le',x);$('#t1l1-x').value=Math.max(1,Math.floor((lo+hi)/2));
+}
+function auto(){
+  if(timer!==null){detener();pinta();return;}
+  if(fin)return;
+  $('#t1l1-auto').textContent='Pausa';
+  var ultimo=null;
+  function marco(t){
+    if(ultimo===null)ultimo=t;
+    if(t-ultimo>=650){ultimo=t;paso();}
+    if(timer!==null&&!fin)timer=requestAnimationFrame(marco);
+  }
+  timer=requestAnimationFrame(marco);
+}
+function detener(){if(timer!==null){cancelAnimationFrame(timer);timer=null;}var b=$('#t1l1-auto');if(b)b.textContent='Búsqueda binaria automática';}
+function pinta(){
+  var s=$('#t1l1-svg');s.textContent='';var NS='http://www.w3.org/2000/svg';
+  function el(n,a,t){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;s.appendChild(e);return e;}
+  var X0=20,W=420;
+  el('rect',{x:X0,y:20,width:W,height:34,rx:4,fill:'var(--paper)',stroke:'var(--line)'});
+  var xa=X0+W*(lo-1)/N,xb=X0+W*hi/N;
+  el('rect',{x:xa,y:20,width:Math.max(2,xb-xa),height:34,rx:4,fill:'var(--accent-soft)',stroke:'var(--accent)','stroke-width':2});
+  var yy=66;
+  el('text',{x:X0,y:yy+8,'font-size':13,fill:'var(--muted)'},'1');
+  el('text',{x:X0+W,y:yy+8,'font-size':13,fill:'var(--muted)','text-anchor':'end'},miles(N));
+  // historial de la longitud del intervalo (en bits) por pregunta
+  var q=quedan(),bits=log2(N/q);
+  el('text',{x:X0,y:100,'font-size':13,fill:'var(--ink)','font-weight':700},'información ganada: '+fmt(bits,2)+' de '+fmt(log2(N),2)+' bits necesarios');
+  el('rect',{x:X0,y:110,width:W,height:16,rx:3,fill:'var(--paper)',stroke:'var(--line)'});
+  el('rect',{x:X0,y:110,width:Math.min(W,W*bits/Math.max(log2(N),1e-9)),height:16,rx:3,fill:'var(--good)'});
+  var minimo=Math.ceil(log2(N));
+  el('text',{x:X0,y:152,'font-size':13,fill:'var(--ink)'},preg.length+' preguntas · mínimo: ⌈log₂ '+miles(N)+'⌉ = '+minimo);
+  var tot=Math.max(minimo,preg.length),cw=Math.min(26,W/tot);
+  for(var i=0;i<tot;i++){
+    var hecho=i<preg.length,extra=i>=minimo&&hecho;
+    el('rect',{x:X0+i*cw,y:164,width:cw-3,height:20,rx:3,fill:extra?'var(--warm)':hecho?'var(--accent)':'var(--paper)',stroke:extra?'var(--warm)':hecho?'var(--accent)':'var(--line)'});
+  }
+  if(preg.length>minimo)el('text',{x:X0,y:204,'font-size':13,fill:'var(--warm)','font-weight':700},'+'+(preg.length-minimo)+' preguntas de más que la binaria');
+  var ol=$('#t1l1-reg');ol.textContent='';
+  preg.forEach(function(p){var li=document.createElement('li');var a=document.createElement('span');a.textContent=p.txt+' ';var b=document.createElement('span');b.className=p.si?'t1l1-si':'t1l1-no';b.textContent=p.si?'sí':'no';li.appendChild(a);li.appendChild(b);li.appendChild(document.createTextNode(' · quedan '+miles(p.quedan)));ol.appendChild(li);});
+  ol.scrollTop=ol.scrollHeight;
+  var o=$('#t1l1-out');o.textContent='';var sp=document.createElement('span');
+  if(fin){
+    var mal=preg.length-minimo;
+    sp.textContent='¡Lo tienes! El número era '+miles(secreto)+'. Usaste '+preg.length+' preguntas; el mínimo en el peor caso para '+miles(N)+' números es '+minimo+' (log₂ '+miles(N)+' = '+fmt(log2(N),2)+' bits). '+(mal<=0?'Llegaste al mínimo: cada pregunta partió los candidatos casi por la mitad.':'Gastaste '+mal+' de más: alguna pregunta no partió los candidatos por la mitad.');
+  }else{
+    sp.textContent='Quedan '+miles(q)+' candidatos entre '+miles(lo)+' y '+miles(hi)+' (log₂ '+miles(q)+' = '+fmt(log2(q),2)+' bits de incertidumbre). Con '+preg.length+' preguntas ganaste '+fmt(bits,2)+' bits'+(preg.length?', un promedio de '+fmt(bits/preg.length,2)+' bits por pregunta (el máximo posible es 1).':'.')+' Prueba la pregunta por la mitad: x = '+miles(Math.floor((lo+hi)/2))+'.';
+  }
+  o.appendChild(sp);
+}
+$('#t1l1-n').addEventListener('change',nuevo);
+$('#t1l1-le').addEventListener('click',function(){pregunta('le',leeX());});
+$('#t1l1-eq').addEventListener('click',function(){pregunta('eq',leeX());});
+$('#t1l1-mit').addEventListener('click',function(){$('#t1l1-x').value=Math.max(1,Math.floor((lo+hi)/2));});
+$('#t1l1-auto').addEventListener('click',auto);
+$('#t1l1-paso').addEventListener('click',function(){detener();paso();});
+$('#t1l1-otro').addEventListener('click',function(){semilla++;nuevo();});
+$('#t1l1-rs').addEventListener('click',nuevo);
+nuevo();
+})();
+</script>
+<script>
+(function(){
+var raiz=document.querySelector('[id="01-lab-2"]');
+function $(s){return raiz.querySelector(s);}
+var TEXTO_CURSO="En un lugar de la Mancha, de cuyo nombre no quiero acordarme, no ha mucho tiempo que vivía un hidalgo de los de lanza en astillero, adarga antigua, rocín flaco y galgo corredor. Una olla de algo más vaca que carnero, salpicón las más noches, duelos y quebrantos los sábados, lentejas los viernes, algún palomino de añadidura los domingos, consumían las tres partes de su hacienda. El resto della concluían sayo de velarte, calzas de velludo para las fiestas con sus pantuflos de lo mismo, los días de entresemana se honraba con su vellori de lo más fino.";
+function log2(x){return Math.log(x)/Math.LN2;}
+function fmt(x,d){return x.toFixed(d===undefined?3:d).replace('.',',');}
+function miles(x){return String(Math.round(x)).replace(/\B(?=(\d{3})+(?!\d))/g,'.');}
+function frecuencias(s){var m=new Map();Array.from(s).forEach(function(c){m.set(c,(m.get(c)||0)+1);});return m;}
+var estado={};
+function nombre(c){return c===' '?'␣':c==='\n'?'↵':c;}
+function calcula(){
+  var t=$('#t1l2-txt').value;if($('#t1l2-min').checked)t=t.toLowerCase();
+  var xs=Array.from(t),n=xs.length,f=frecuencias(t);
+  var lista=Array.from(f.entries()).sort(function(a,b){return b[1]-a[1]||(a[0]<b[0]?-1:1);});
+  var h=0;lista.forEach(function(e){var p=e[1]/n;h-=p*log2(p);});
+  estado={t:t,xs:xs,n:n,f:f,lista:lista,h:h};
+}
+function surp(c){var k=estado.f.get(c);return k?-log2(k/estado.n):Infinity;}
+function pinta(){
+  var s=$('#t1l2-svg');s.textContent='';var NS='http://www.w3.org/2000/svg';
+  function el(n,a,t){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;s.appendChild(e);return e;}
+  var e=estado,top=e.lista.slice(0,16),maxp=top.length?top[0][1]/e.n:1,maxs=1;
+  top.forEach(function(x){maxs=Math.max(maxs,-log2(x[1]/e.n));});
+  maxs=Math.max(maxs,6);
+  el('text',{x:44,y:14,'font-size':14,fill:'var(--accent)','font-weight':700},'frecuencia');
+  el('text',{x:372,y:14,'font-size':14,fill:'var(--warm)','font-weight':700},'sorpresa (bits)');
+  var q=Array.from($('#t1l2-q').value)[0];
+  top.forEach(function(x,i){
+    var y=24+i*21.5,p=x[1]/e.n,sp=-log2(p);
+    var g=el('g',{'class':'t1l2-fila','data-c':x[0],tabindex:0,role:'button','aria-label':'Probar '+nombre(x[0])});
+    if(x[0]===q)el('rect',{x:0,y:y-3,width:640,height:21,fill:'var(--accent-soft)'});
+    el('text',{x:24,y:y+13,'font-size':17,'font-family':'var(--f-mono)',fill:'var(--ink)','text-anchor':'middle','font-weight':700},nombre(x[0]));
+    el('rect',{x:44,y:y,width:Math.max(1,200*p/maxp),height:15,rx:2,fill:'var(--accent)'});
+    el('text',{x:48+200*p/maxp,y:y+12,'font-size':14,fill:'var(--muted)'},fmt(p*100,1)+' %');
+    el('rect',{x:372,y:y,width:Math.max(1,200*sp/maxs),height:15,rx:2,fill:'var(--warm)'});
+    el('text',{x:376+200*sp/maxs,y:y+12,'font-size':14,fill:'var(--muted)'},fmt(sp,2));
+  });
+  Array.prototype.forEach.call(s.querySelectorAll('.t1l2-fila'),function(g){
+    function elige(){$('#t1l2-q').value=g.getAttribute('data-c');actualiza(false);}
+    g.addEventListener('click',elige);g.addEventListener('keydown',function(ev){if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();elige();}});
+  });
+  // texto coloreado por sorpresa
+  var tira=$('#t1l2-tira');tira.textContent='';var lim=Math.min(e.xs.length,700),maxS=Math.max(maxs,8);
+  for(var i=0;i<lim;i++){
+    var c=e.xs[i],sp=surp(c),a=Math.round(80*Math.min(sp,maxS)/maxS);
+    var sp2=document.createElement('span');sp2.textContent=c;sp2.title=nombre(c)+': '+fmt(sp,2)+' bits';
+    sp2.style.background='color-mix(in srgb, var(--warm) '+a+'%, transparent)';tira.appendChild(sp2);
+  }
+  if(e.xs.length>lim)tira.appendChild(document.createTextNode(' … (se muestran los primeros '+lim+' caracteres)'));
+  // sonda
+  var qo=$('#t1l2-qo');qo.textContent='';
+  if(q===undefined){qo.textContent='Escribe un carácter.';}
+  else{
+    var k=e.f.get(q)||0;
+    if(k)qo.textContent='«'+nombre(q)+'» aparece '+miles(k)+' veces de '+miles(e.n)+': p = '+fmt(k/e.n,5)+'. Sorpresa = −log₂ p = '+fmt(-log2(k/e.n),3)+' bits. Si su frecuencia se redujera a la mitad, sorprendería 1 bit más.';
+    else qo.textContent='«'+nombre(q)+'» no aparece en este texto: p = 0 y −log₂ 0 es infinito. Por eso un compresor nunca debe asignar probabilidad 0 a lo que todavía no vio (capítulo 6).';
+  }
+  // lectura
+  var o=$('#t1l2-out');o.textContent='';var sp3=document.createElement('span');
+  if(!e.n){sp3.textContent='Escribe o pega un texto.';}
+  else{
+    var d=e.lista.length,fijo=Math.max(1,Math.ceil(log2(d)));
+    sp3.textContent=miles(e.n)+' caracteres, '+d+' símbolos distintos. Entropía de orden 0: '+fmt(e.h,3)+' bits por carácter ('+fmt(e.n*e.h,1)+' bits en total, unos '+miles(Math.ceil(e.n*e.h/8))+' bytes). Un código de largo fijo para '+d+' símbolos gasta '+fijo+' bits por carácter ('+miles(e.n*fijo)+' bits): el modelo de frecuencias ahorra '+fmt((1-e.h/fijo)*100,1)+' %. El carácter más sorprendente es el más raro, «'+nombre(e.lista[e.lista.length-1][0])+'» ('+miles(e.lista[e.lista.length-1][1])+(e.lista[e.lista.length-1][1]===1?' vez':' veces')+'), que cuesta '+fmt(-log2(e.lista[e.lista.length-1][1]/e.n),2)+' bits; el menos sorprendente, «'+nombre(e.lista[0][0])+'», cuesta '+fmt(-log2(e.lista[0][1]/e.n),2)+' bits.';
+  }
+  o.appendChild(sp3);
+}
+function actualiza(recalcula){if(recalcula!==false)calcula();pinta();}
+$('#t1l2-txt').value=TEXTO_CURSO;
+$('#t1l2-txt').addEventListener('input',function(){actualiza();});
+$('#t1l2-min').addEventListener('change',function(){actualiza();});
+$('#t1l2-q').addEventListener('input',function(){pinta();});
+$('#t1l2-par').addEventListener('click',function(){$('#t1l2-txt').value=TEXTO_CURSO;$('#t1l2-min').checked=false;actualiza();});
+actualiza();
+})();
+</script>
+</body>
+</html>

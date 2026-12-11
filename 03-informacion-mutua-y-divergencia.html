@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Información mutua y divergencia · Teoría de la información · Teoría de la información</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="La medida de Shannon y lo que permite: entropía, información mutua, compresión con Huffman, codificación aritmética y LZ, compresión con pérdida, capacidad de canal y códigos correctores de Hamming a LDPC, con un compresor que se construye en el curso.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous" referrerpolicy="no-referrer">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="informacion-mutua-y-divergencia">
+<header class="topbar"><a class="brand" href="index.html">Teoría de la <b>información</b></a><span class="eyebrow">Curso visual e interactivo · Computación</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 03 DE 12</span><h1>Información mutua, divergencia KL y entropía cruzada</h1><p class="lede">Hasta aquí la entropía midió una fuente sola. Este capítulo la usa para comparar. Primero, cuánta información comparten dos variables (la información mutua) y dónde falla la imagen del diagrama de Venn. Después, cuánto cuesta equivocarse de distribución: la divergencia de Kullback-Leibler, su demostración por Jensen y la entropía cruzada. Termina con la desigualdad del procesamiento de datos: ningún cálculo crea información. Para el compresor, la lección es práctica: un código hecho con las frecuencias de otro idioma gasta justo D(p‖q) bits de más por símbolo, y kl.py lo mide con el Quijote.</p></header>
+<p class="aviso-curado" role="note">El material de Computación está en proceso de curado: puede tener errores.</p>
+<section><h2>Información mutua: lo que se reduce la incertidumbre de X al conocer Y</h2><div class="prose"><p>En el capítulo 2, la regla de la cadena dio un número curioso: con el tiempo <span class="math">X</span> y el paraguas <span class="math">Y</span>, <span class="math">H(X) + H(Y) = 1{,}815</span> bits pero <span class="math">H(X, Y) = 1{,}490</span>. Las dos variables, juntas, cuestan <b>menos</b> que por separado, porque una dice algo de la otra. Esa diferencia tiene nombre.</p></div><div class="analogia"><b>Imagínalo así</b><p>Un detective investiga a un sospechoso. Antes de ver pruebas, no sabe si fue él: tiene cierta incertidumbre. Cada pista que encuentra (una huella, una coartada rota) reduce esa incertidumbre. La <b>información mutua</b> es lo que una pista le enseña en promedio sobre el culpable: cuánta incertidumbre desaparece al conocerla. Una pista irrelevante no enseña nada (información mutua 0); la confesión enseña todo.</p></div><div class="prose"><p>La <b>información mutua</b> (<i>mutual information</i>) entre <span class="math">X</span> e <span class="math">Y</span> es la reducción de la incertidumbre de <span class="math">X</span> al conocer <span class="math">Y</span>:</p><div class="math-display">I(X; Y) = H(X) - H(X \mid Y) = \sum_{x,y} p(x, y)\,\log_2 \frac{p(x, y)}{p(x)\,p(y)}.</div><p>Las dos expresiones son iguales: la regla de la cadena da <span class="math">H(X \mid Y) = H(X, Y) - H(Y)</span>, y sustituyendo, <span class="math">I(X;Y) = H(X) + H(Y) - H(X, Y)</span>, que es simétrica en <span class="math">X</span> e <span class="math">Y</span>. Por eso también <span class="math">I(X; Y) = H(Y) - H(Y \mid X) = I(Y; X)</span>: lo que <span class="math">Y</span> dice de <span class="math">X</span> es lo que <span class="math">X</span> dice de <span class="math">Y</span>. Con el tiempo y el paraguas,</p><div class="math-display">I(X; Y) = 0{,}881 + 0{,}934 - 1{,}490 = 0{,}325 \text{ bits}.</div><p>Ver el paraguas rebaja de <span class="math">0{,}881</span> a <span class="math">0{,}556</span> bits la incertidumbre sobre el tiempo: 37 % de la incertidumbre original.</p><p>La fórmula de la derecha es la más reveladora. Dentro del logaritmo, <span class="math">\frac{p(x,y)}{p(x)\,p(y)}</span> compara la probabilidad conjunta con lo que valdría <b>si <span class="math">X</span> e <span class="math">Y</span> fueran independientes</b> (el producto de las <b>distribuciones marginales</b>, <i>marginal distributions</i>, las de cada variable por separado). Cada celda de la tabla aporta una parte, positiva si el par ocurre más de lo que pasaría por azar, negativa si menos:</p><div class="tbl"><table><thead><tr><th><span class="math">x</span>, <span class="math">y</span></th><th><span class="math">p(x,y)</span></th><th><span class="math">p(x)\,p(y)</span></th><th>aporte <span class="math">p \log_2 \frac{p}{p(x)p(y)}</span></th></tr></thead><tbody><tr><td>sol, sin paraguas</td><td>0,60</td><td>0,455</td><td><span class="math">+0{,}240</span></td></tr><tr><td>sol, con paraguas</td><td>0,10</td><td>0,245</td><td><span class="math">-0{,}129</span></td></tr><tr><td>lluvia, sin paraguas</td><td>0,05</td><td>0,195</td><td><span class="math">-0{,}098</span></td></tr><tr><td>lluvia, con paraguas</td><td>0,25</td><td>0,105</td><td><span class="math">+0{,}313</span></td></tr><tr><td><b>suma</b></td><td></td><td></td><td><b>0,325</b></td></tr></tbody></table></div><p>Los aportes individuales pueden ser negativos, pero la suma no: en la tercera sección se demuestra que <span class="math">I(X; Y) \ge 0</span>, con igualdad si y solo si <span class="math">X</span> e <span class="math">Y</span> son independientes. Cuando la información mutua es cero, conocer una variable no enseña nada de la otra.</p><p>Otro ejemplo, que será el protagonista del capítulo 10. <span class="math">X</span> es un bit uniforme (0 o 1 con probabilidad <span class="math">\frac12</span>) que atraviesa un <b>canal binario simétrico</b> (<i>binary symmetric channel</i>, BSC: un canal que voltea cada bit con la misma probabilidad, aquí <span class="math">0{,}1</span>); <span class="math">Y</span> es lo que sale. <span class="math">Y</span> también es uniforme, así que <span class="math">H(Y) = 1</span>, y dado <span class="math">X</span> la incertidumbre de <span class="math">Y</span> es la de «¿se volteó?»: <span class="math">H(Y \mid X) = h(0{,}1) = 0{,}469</span>. Entonces</p><div class="math-display">I(X; Y) = 1 - 0{,}469 = 0{,}531 \text{ bits por cada bit enviado.}</div><p>Un bit enviado deja pasar 0,531 bits de información: el resto lo come el ruido. Ese número es la capacidad de ese canal.</p></div></section>
+<section><h2>El diagrama de Venn de la información, y dónde engaña</h2><div class="prose"><p>Las igualdades entre <span class="math">H(X)</span>, <span class="math">H(Y)</span>, <span class="math">H(X, Y)</span>, las condicionales y la información mutua se leen bien en un diagrama de Venn: cada variable es un círculo cuya área es su entropía.</p></div><figure class="fig fig-esquema" id="03-diagrama-1"><div class="lienzo"><svg viewBox="0 0 900 420" style="min-width:760px" role="img" aria-label="El diagrama de Venn de la información con el ejemplo del tiempo y el paraguas. El círculo izquierdo es la entropía de X, 0,881 bits; el derecho, la de Y, 0,934 bits. La parte exclusiva de X es H(X|Y) = 0,556; la intersección es la información mutua I(X;Y) = 0,325; la parte exclusiva de Y es H(Y|X) = 0,609. La unión es la entropía conjunta H(X,Y) = 1,490. Las áreas están a escala." xmlns="http://www.w3.org/2000/svg"><defs><marker id="i3a-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="i3a-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="i3a-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker><marker id="i3a-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">EL DIAGRAMA DE VENN DE LA INFORMACIÓN (ÁREAS A ESCALA)</text>
+<circle cx="250" cy="210" r="116.6" style="fill:var(--accent);stroke:var(--accent);stroke-width:2;fill-opacity:0.18"/>
+<circle cx="375.4" cy="210" r="120" style="fill:var(--warm);stroke:var(--warm);stroke-width:2;fill-opacity:0.18"/>
+<text x="194.4" y="204" class="t t-s t-b" text-anchor="middle">H(X | Y)</text>
+<text x="194.4" y="222" class="t t-s" text-anchor="middle">0,556</text>
+<text x="311" y="204" class="t t-s t-b" text-anchor="middle">I(X ; Y)</text>
+<text x="311" y="222" class="t t-s" text-anchor="middle">0,325</text>
+<text x="431" y="204" class="t t-s t-b" text-anchor="middle">H(Y | X)</text>
+<text x="431" y="222" class="t t-s" text-anchor="middle">0,609</text>
+<text x="209.2" y="79.4" class="t t-s t-b" text-anchor="middle" style="fill:var(--accent)">H(X) = 0,881</text>
+<text x="417.4" y="76" class="t t-s t-b" text-anchor="middle" style="fill:var(--warm)">H(Y) = 0,934</text>
+<line x1="133.4" y1="356" x2="495.4" y2="356" style="stroke:var(--muted);stroke-width:1.5"/>
+<line x1="133.4" y1="350" x2="133.4" y2="362" style="stroke:var(--muted);stroke-width:1.5"/>
+<line x1="495.4" y1="350" x2="495.4" y2="362" style="stroke:var(--muted);stroke-width:1.5"/>
+<text x="314.4" y="378" class="t t-s t-b" text-anchor="middle">H(X, Y) = 1,490</text>
+<rect x="600" y="60" width="280" height="290" rx="6" class="caja" style="fill:var(--card);stroke:var(--line);stroke-width:1.5"/>
+<text x="740" y="84" class="t t-xs t-b t-m" text-anchor="middle">TRES FORMAS DE ESCRIBIR I(X ; Y)</text>
+<text x="740" y="112" class="t t-s t-b" text-anchor="middle">H(X) − H(X | Y)</text>
+<text x="740" y="132" class="t t-s t-m" text-anchor="middle">0,881 − 0,556 = 0,325</text>
+<text x="740" y="172" class="t t-s t-b" text-anchor="middle">H(Y) − H(Y | X)</text>
+<text x="740" y="192" class="t t-s t-m" text-anchor="middle">0,934 − 0,609 = 0,325</text>
+<text x="740" y="232" class="t t-s t-b" text-anchor="middle">H(X) + H(Y) − H(X, Y)</text>
+<text x="740" y="252" class="t t-s t-m" text-anchor="middle">0,881 + 0,934 − 1,490 = 0,325</text>
+<text x="740" y="292" class="t t-s t-b" text-anchor="middle">D( p(x, y) ‖ p(x) p(y) )</text>
+<text x="740" y="312" class="t t-s t-m" text-anchor="middle">la distancia a la independencia</text>
+<text x="740" y="338" class="t t-xs t-m" text-anchor="middle">Simétrica: I(X;Y) = I(Y;X).</text>
+</svg></div><figcaption><b>El diagrama de Venn de la información</b> con el ejemplo del tiempo y el paraguas, con áreas a escala. Cada círculo es la entropía de una variable; la parte compartida es <span class="math">I(X;Y)</span>; las partes exclusivas son las entropías condicionales (<span class="math">H(X \mid Y)</span> y <span class="math">H(Y \mid X)</span>); la unión es <span class="math">H(X, Y)</span>. De la figura se leen las tres formas de la información mutua.</figcaption></figure><div class="lab" id="03-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Dos variables con una tabla de probabilidad conjunta que editas: mira H(X), H(Y), H(X|Y) e I(X;Y) en el diagrama</h3></div><p class="hint">Una tabla de 3×3 pesos define la probabilidad conjunta de <span class="math">X</span> (filas) e <span class="math">Y</span> (columnas); el laboratorio la normaliza y dibuja el Venn con áreas a escala, seis barras con <span class="math">H(X)</span>, <span class="math">H(Y)</span>, <span class="math">H(X \mid Y)</span>, <span class="math">H(Y \mid X)</span>, <span class="math">I(X;Y)</span> y <span class="math">H(X,Y)</span>, y una lectura. «Tiempo y paraguas» da <span class="math">I = 0{,}325</span>; «Independientes» da 0 y los círculos se separan; «Copia perfecta» da <span class="math">I = H(X) = H(Y) = 1{,}585</span> y un círculo tapa al otro; «Canal con ruido» deja pasar solo parte de la información. Cambia un peso y mira cuánto se mueve la intersección.</p><style>
+[id="03-lab-1"] .t3l1-caja{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px;min-width:0;margin-top:12px}
+[id="03-lab-1"] .t3l1-rot{font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:block;margin:0 0 6px}
+[id="03-lab-1"] .t3l1-pan{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}
+[id="03-lab-1"] .t3l1-pan>div{flex:1 1 300px;min-width:0}
+[id="03-lab-1"] svg{width:100%;height:auto;display:block;max-width:600px}
+[id="03-lab-1"] table.t3l1-tab{border-collapse:collapse;font:500 .84rem var(--f-mono);margin:0 auto}
+[id="03-lab-1"] .t3l1-tab th,[id="03-lab-1"] .t3l1-tab td{border:1px solid var(--line);padding:4px 6px;text-align:center}
+[id="03-lab-1"] .t3l1-tab th{font:600 .72rem var(--f-display);color:var(--muted);background:var(--paper)}
+[id="03-lab-1"] .t3l1-tab input{width:3.6rem;font:600 .9rem var(--f-mono);padding:4px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink);text-align:center}
+[id="03-lab-1"] .t3l1-tab .p{display:block;font:500 .74rem var(--f-mono);margin-top:2px;color:var(--ink);border-radius:3px}
+[id="03-lab-1"] .t3l1-tab td.marg{background:var(--paper);color:var(--muted)}
+</style>
+<div class="btns" role="group" aria-label="Tablas de ejemplo">
+  <button type="button" class="primary" id="t3l1-p1">Tiempo y paraguas</button>
+  <button type="button" id="t3l1-p2">Independientes</button>
+  <button type="button" id="t3l1-p3">Copia perfecta</button>
+  <button type="button" id="t3l1-p4">Canal con ruido</button>
+  <button type="button" id="t3l1-p5">Al azar</button>
+</div>
+<div class="t3l1-pan">
+  <div class="t3l1-caja"><span class="t3l1-rot">Tabla conjunta: escribe pesos (se normalizan) y mira la probabilidad de cada celda</span>
+    <table class="t3l1-tab" id="t3l1-tab" aria-label="Tabla de pesos de la probabilidad conjunta de X (filas) e Y (columnas)"></table></div>
+  <div class="t3l1-caja"><span class="t3l1-rot">El diagrama de Venn, con áreas a escala</span>
+    <svg id="t3l1-venn" viewBox="0 0 400 260" role="img" aria-label="Dos círculos con las entropías de X e Y y su intersección, la información mutua"></svg></div>
+</div>
+<div class="t3l1-caja"><span class="t3l1-rot">Las seis cantidades, en bits</span>
+  <svg id="t3l1-bar" viewBox="0 0 640 230" role="img" aria-label="Barras con H de X, H de Y, H de X dado Y, H de Y dado X, información mutua y H conjunta"></svg></div>
+<div class="readout texto" id="t3l1-out" aria-live="polite"><span>Cargando…</span></div>
+<p class="hint">Cada celda es el peso de que X valga la fila y Y valga la columna. Las filas y columnas con peso cero no cuentan. Prueba «Independientes»: la información mutua es 0 y los círculos se separan. «Copia perfecta»: Y repite a X, así que H(X|Y) = 0 y un círculo cubre al otro. En «Canal con ruido» ves cuánto de X sobrevive al ruido. I(X;Y) = H(X) + H(Y) − H(X,Y) = D(p(x,y) ‖ p(x)·p(y)).</p></div><div class="prose"><p>El diagrama es una ayuda excelente para <b>dos</b> variables, porque con dos variables todas las regiones son entropías o informaciones que no son negativas. Pero la analogía de «áreas» se rompe con tres. Sea <span class="math">X</span> e <span class="math">Y</span> dos bits al azar, independientes, y <span class="math">Z = X \oplus Y</span> su suma módulo 2 (el <b>XOR</b>, <i>exclusive or</i>, o exclusivo: vale 1 si los bits son distintos). Cada una de las tres variables vale 1 bit. Cada pareja es independiente, pero <b>dos cualesquiera determinan la tercera</b>.</p></div><figure class="fig fig-esquema" id="03-diagrama-2"><div class="lienzo"><svg viewBox="0 0 900 440" style="min-width:760px" role="img" aria-label="Donde el diagrama de Venn engaña: X e Y son dos bits al azar independientes y Z es su suma módulo 2 (XOR). Cada variable vale 1 bit y cada pareja es independiente, así que la información mutua de cualquier pareja es 0. Pero conocidas dos, la tercera queda determinada: la región central del Venn de tres variables vale menos 1 bit, un área negativa, algo imposible para un área real." xmlns="http://www.w3.org/2000/svg"><defs><marker id="i3b-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="i3b-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="i3b-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker><marker id="i3b-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">CUANDO EL VENN ENGAÑA: X, Y BITS AL AZAR Y Z = X ⊕ Y</text>
+<rect x="30" y="50" width="250" height="210" rx="6" class="caja" style="fill:var(--card);stroke:var(--line);stroke-width:1.5"/>
+<text x="155" y="74" class="t t-xs t-b t-m" text-anchor="middle">LAS CUATRO FILAS (IGUAL DE PROBABLES)</text>
+<text x="70" y="102" class="t t-s t-b" text-anchor="middle">X</text>
+<text x="146" y="102" class="t t-s t-b" text-anchor="middle">Y</text>
+<text x="236" y="102" class="t t-s t-b" text-anchor="middle">Z = X ⊕ Y</text>
+<text x="70" y="128" class="t t-s" text-anchor="middle">0</text>
+<text x="146" y="128" class="t t-s" text-anchor="middle">0</text>
+<text x="236" y="128" class="t t-s" text-anchor="middle">0</text>
+<text x="70" y="156" class="t t-s" text-anchor="middle">0</text>
+<text x="146" y="156" class="t t-s" text-anchor="middle">1</text>
+<text x="236" y="156" class="t t-s" text-anchor="middle">1</text>
+<text x="70" y="184" class="t t-s" text-anchor="middle">1</text>
+<text x="146" y="184" class="t t-s" text-anchor="middle">0</text>
+<text x="236" y="184" class="t t-s" text-anchor="middle">1</text>
+<text x="70" y="212" class="t t-s" text-anchor="middle">1</text>
+<text x="146" y="212" class="t t-s" text-anchor="middle">1</text>
+<text x="236" y="212" class="t t-s" text-anchor="middle">0</text>
+<text x="155" y="248" class="t t-xs t-m" text-anchor="middle">cada columna sola: 1 bit</text>
+<circle cx="468" cy="170" r="92" style="fill:var(--accent);stroke:var(--accent);stroke-width:2;fill-opacity:0.15"/>
+<circle cx="572" cy="170" r="92" style="fill:var(--warm);stroke:var(--warm);stroke-width:2;fill-opacity:0.15"/>
+<circle cx="520" cy="258" r="92" style="fill:var(--good);stroke:var(--good);stroke-width:2;fill-opacity:0.15"/>
+<text x="408" y="82" class="t t-s t-b" text-anchor="middle" style="fill:var(--accent)">X</text>
+<text x="632" y="82" class="t t-s t-b" text-anchor="middle" style="fill:var(--warm)">Y</text>
+<text x="520" y="372" class="t t-s t-b" text-anchor="middle" style="fill:var(--good)">Z</text>
+<text x="436" y="164" class="t t-s" text-anchor="middle">0</text>
+<text x="604" y="164" class="t t-s" text-anchor="middle">0</text>
+<text x="520" y="312" class="t t-s" text-anchor="middle">0</text>
+<text x="520" y="144" class="t t-s t-b" text-anchor="middle">1</text>
+<text x="466" y="236" class="t t-s t-b" text-anchor="middle">1</text>
+<text x="574" y="236" class="t t-s t-b" text-anchor="middle">1</text>
+<text x="520" y="204" class="t t-s t-b" text-anchor="middle" style="fill:var(--warm)">−1</text>
+<rect x="690" y="50" width="190" height="330" rx="6" class="caja" style="fill:var(--card);stroke:var(--line);stroke-width:1.5"/>
+<text x="785" y="74" class="t t-xs t-b t-m" text-anchor="middle">LAS CUENTAS</text>
+<text x="785" y="100" class="t t-s t-b" text-anchor="middle">I(X ; Y) = 0</text>
+<text x="785" y="121" class="t t-xs t-m" text-anchor="middle">independientes de dos en dos</text>
+<text x="785" y="163" class="t t-s t-b" text-anchor="middle">I(X ; Y | Z) = 1</text>
+<text x="785" y="184" class="t t-xs t-m" text-anchor="middle">sabiendo Z, X dice todo de Y</text>
+<text x="785" y="226" class="t t-s t-b" text-anchor="middle">I(X ; Y ; Z) =</text>
+<text x="785" y="247" class="t t-s" text-anchor="middle">I(X;Y) − I(X;Y | Z) = −1</text>
+<text x="785" y="289" class="t t-xs" text-anchor="middle">Un área no puede ser negativa:</text>
+<text x="785" y="310" class="t t-xs" text-anchor="middle">el Venn de tres variables</text>
+<text x="785" y="331" class="t t-xs" text-anchor="middle">sirve de memoria, no de</text>
+<text x="785" y="352" class="t t-xs" text-anchor="middle">prueba.</text>
+<text x="450" y="418" class="t t-s t-m" text-anchor="middle">Para dos variables el Venn es exacto; para tres, la región central puede ser negativa.</text>
+</svg></div><figcaption><b>Cuando el Venn engaña.</b> Con tres variables <span class="math">X</span>, <span class="math">Y</span> y <span class="math">Z = X \oplus Y</span>, cada pareja comparte 0 bits, y sin embargo conocidas dos la tercera queda determinada. En el diagrama de tres círculos, las regiones en las que se solapan solo dos valen <span class="math">1</span> y la región central tiene que valer <span class="math">-1</span>: un «área» negativa, que no existe como área.</figcaption></figure><div class="prose"><p>Para ver por qué hace falta la <b>información mutua condicional</b> (<i>conditional mutual information</i>): <span class="math">I(X; Y \mid Z) = H(X \mid Z) - H(X \mid Y, Z)</span>, la información que <span class="math">Y</span> aporta sobre <span class="math">X</span> cuando ya se sabe <span class="math">Z</span>. En el ejemplo, <span class="math">I(X; Y) = 0</span> pero <span class="math">I(X; Y \mid Z) = 1</span>: sabiendo <span class="math">Z</span>, conocer <span class="math">Y</span> determina <span class="math">X</span> por completo. Información que no existía entre dos variables aparece al saber una tercera. La región central del Venn es <span class="math">I(X; Y; Z) = I(X;Y) - I(X;Y \mid Z) = 0 - 1 = -1</span>. No es un error: puede ser negativa, y por eso para tres o más variables el diagrama sirve de memoria, no de demostración. Si lo usas, comprueba la conclusión con las fórmulas.</p></div></section>
+<section><h2>Divergencia de Kullback-Leibler y la desigualdad de Gibbs, con la demostración por Jensen</h2><div class="prose"><p>Compara dos distribuciones <span class="math">p</span> y <span class="math">q</span> sobre los mismos símbolos. La <b>divergencia de Kullback-Leibler</b> (<i>Kullback-Leibler divergence</i>, <b>KL</b>; de Solomon Kullback y Richard Leibler, 1951) de <span class="math">p</span> respecto de <span class="math">q</span> es</p><div class="math-display">D(p \,\|\, q) = \sum_x p(x)\,\log_2\frac{p(x)}{q(x)} = \mathbb{E}_{p}\!\left[\log_2 \frac{p(X)}{q(X)}\right].</div><p>Con la convención <span class="math">0 \log \frac{0}{q} = 0</span> y <span class="math">p \log \frac{p}{0} = \infty</span> si <span class="math">p &gt; 0</span>: si <span class="math">q</span> le da probabilidad cero a algo que <span class="math">p</span> sí produce, la divergencia es infinita. Es el promedio, bajo <span class="math">p</span>, de cuánto más sorprende un símbolo con el modelo <span class="math">q</span> que con el real <span class="math">p</span>. Con <span class="math">p = (\tfrac12, \tfrac12)</span> y <span class="math">q = (\tfrac34, \tfrac14)</span>:</p><div class="math-display">D(p \| q) = \tfrac12\log_2\tfrac{1/2}{3/4} + \tfrac12\log_2\tfrac{1/2}{1/4} = \tfrac12(-0{,}585) + \tfrac12(1) = 0{,}2075 \text{ bits}.</div><p>Y al revés, <span class="math">D(q \| p) = 0{,}1887</span> bits. <b>No es simétrica</b>, y tampoco cumple la desigualdad triangular, así que no es una distancia: es una medida dirigida de «cuánto cuesta creer <span class="math">q</span> cuando la verdad es <span class="math">p</span>». Sí cumple lo esencial, la <b>desigualdad de Gibbs</b> (<i>Gibbs' inequality</i>): nunca es negativa.</p></div><div class="enunciado enunciado-teorema" id="c3-gibbs"><p class="enunciado-t"><b>Teorema 3.1</b> <span class="nombre">(desigualdad de Gibbs)</span></p><p>Para dos distribuciones <span class="math">p</span> y <span class="math">q</span>, <span class="math">D(p \,\|\, q) \ge 0</span>, y <span class="math">D(p \,\|\, q) = 0</span> si y solo si <span class="math">p = q</span>.</p></div><details class="demostracion" open><summary>Demostración · <a class="ref" href="#c3-gibbs">Teorema 3.1</a></summary><p>Si <span class="math">q(x) = 0</span> para algún <span class="math">x</span> con <span class="math">p(x) &gt; 0</span>, <span class="math">D = \infty</span> y no hay nada que probar. Si no, sea <span class="math">S = \{x : p(x) &gt; 0\}</span>. Entonces</p><div class="math-display">-D(p \| q) = \sum_{x\in S} p(x)\log_2\frac{q(x)}{p(x)} = \mathbb{E}_p\!\left[\log_2\frac{q(X)}{p(X)}\right].</div><p>Es el promedio de un logaritmo, y el logaritmo es <b>cóncavo</b> (<i>concave</i>: la cuerda que une dos puntos de su gráfica queda bajo la curva). La <b>desigualdad de Jensen</b> (<i>Jensen's inequality</i>) dice que el promedio de los logaritmos no pasa del logaritmo del promedio:</p><div class="math-display">-D(p \| q) \;\le\; \log_2 \mathbb{E}_p\!\left[\frac{q(X)}{p(X)}\right] = \log_2\sum_{x\in S} p(x)\,\frac{q(x)}{p(x)} = \log_2 \sum_{x\in S} q(x) \;\le\; \log_2 1 = 0.</div><p>Luego <span class="math">D(p \| q) \ge 0</span>. La igualdad exige dos cosas: que <span class="math">\sum_{x \in S} q(x) = 1</span> (todo lo que <span class="math">q</span> reparte cae en el soporte de <span class="math">p</span>) y que Jensen sea una igualdad, lo que, por ser el logaritmo estrictamente cóncavo, ocurre solo si <span class="math">q(X)/p(X)</span> es constante bajo <span class="math">p</span>. Constante y con suma 1 obliga a que <span class="math">q(x)/p(x) = 1</span> para todo <span class="math">x \in S</span>, es decir, <span class="math">p = q</span>.</p><p class="qed" aria-hidden="true">∎</p></details><figure class="fig fig-esquema" id="03-diagrama-3"><div class="lienzo"><svg viewBox="0 0 900 450" style="min-width:760px" role="img" aria-label="La demostración de la desigualdad de Gibbs por Jensen, con p = (1/2, 1/2) y q = (3/4, 1/4). La curva es el logaritmo en base 2, que es cóncavo. Los dos cocientes q/p valen 1,5 y 0,5. El promedio de sus logaritmos, menos 0,2075, queda debajo del logaritmo del promedio, que es log2 1 = 0. La distancia entre los dos es la divergencia D(p||q) = 0,2075 bits." xmlns="http://www.w3.org/2000/svg"><defs><marker id="i3c-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="i3c-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="i3c-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker><marker id="i3c-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">GIBBS POR JENSEN: EL PROMEDIO DE LOS LOGARITMOS ≤ EL LOGARITMO DEL PROMEDIO</text>
+<line x1="70" y1="110" x2="540" y2="110" style="stroke:var(--line);stroke-width:1"/>
+<text x="62" y="114" class="t t-s t-m" text-anchor="end">1</text>
+<line x1="70" y1="210" x2="540" y2="210" style="stroke:var(--line);stroke-width:1"/>
+<text x="62" y="214" class="t t-s t-m" text-anchor="end">0</text>
+<line x1="70" y1="310" x2="540" y2="310" style="stroke:var(--line);stroke-width:1"/>
+<text x="62" y="314" class="t t-s t-m" text-anchor="end">-1</text>
+<line x1="70" y1="410" x2="540" y2="410" style="stroke:var(--line);stroke-width:1"/>
+<text x="62" y="414" class="t t-s t-m" text-anchor="end">-2</text>
+<text x="70" y="410" class="t t-s t-m" text-anchor="middle">0</text>
+<text x="175" y="410" class="t t-s t-m" text-anchor="middle">0,5</text>
+<text x="280" y="410" class="t t-s t-m" text-anchor="middle">1</text>
+<text x="385" y="410" class="t t-s t-m" text-anchor="middle">1,5</text>
+<text x="490" y="410" class="t t-s t-m" text-anchor="middle">2</text>
+<text x="280" y="432" class="t t-s t-m" text-anchor="middle">x = q / p</text>
+<line x1="280" y1="100" x2="280" y2="420" style="stroke:var(--muted);stroke-width:1" stroke-dasharray="5 4"/>
+<path d="M122.5 410.0 L126.7 398.9 L130.9 388.6 L135.1 379.0 L139.3 369.9 L143.5 361.5 L147.7 353.4 L151.9 345.8 L156.1 338.6 L160.3 331.8 L164.5 325.2 L168.7 318.9 L172.9 312.9 L177.1 307.1 L181.3 301.6 L185.5 296.2 L189.7 291.1 L193.9 286.1 L198.1 281.3 L202.3 276.7 L206.5 272.1 L210.7 267.8 L214.9 263.5 L219.1 259.4 L223.3 255.4 L227.5 251.5 L231.7 247.7 L235.9 244.0 L240.1 240.4 L244.3 236.9 L248.5 233.4 L252.7 230.1 L256.9 226.8 L261.1 223.6 L265.3 220.5 L269.5 217.4 L273.7 214.4 L277.9 211.4 L282.1 208.6 L286.3 205.7 L290.5 203.0 L294.7 200.2 L298.9 197.6 L303.1 194.9 L307.3 192.4 L311.5 189.8 L315.7 187.3 L319.9 184.9 L324.1 182.5 L328.3 180.1 L332.5 177.8 L336.7 175.5 L340.9 173.3 L345.1 171.0 L349.3 168.9 L353.5 166.7 L357.7 164.6 L361.9 162.5 L366.1 160.4 L370.3 158.4 L374.5 156.4 L378.7 154.4 L382.9 152.5 L387.1 150.5 L391.3 148.6 L395.5 146.8 L399.7 144.9 L403.9 143.1 L408.1 141.3 L412.3 139.5 L416.5 137.8 L420.7 136.0 L424.9 134.3 L429.1 132.6 L433.3 130.9 L437.5 129.3 L441.7 127.6 L445.9 126.0 L450.1 124.4 L454.3 122.8 L458.5 121.2 L462.7 119.7 L466.9 118.2 L471.1 116.6 L475.3 115.1 L479.5 113.7 L483.7 112.2 L487.9 110.7 L492.1 109.3 L496.3 107.9 L500.5 106.4 L504.7 105.0 L508.9 103.6 L513.1 102.3 L517.3 100.9 L521.5 99.6 L525.7 98.2 L529.9 96.9" style="fill:none;stroke:var(--accent);stroke-width:2.5"/>
+<line x1="175" y1="310" x2="385" y2="151.5" style="stroke:var(--warm);stroke-width:2"/>
+<circle cx="385" cy="151.5" r="5" style="fill:var(--accent);stroke:var(--paper);stroke-width:1.5"/>
+<circle cx="175" cy="310" r="5" style="fill:var(--accent);stroke:var(--paper);stroke-width:1.5"/>
+<text x="395" y="143.5" class="t t-xs" text-anchor="start">q/p = 1,5 (log₂ = 0,585)</text>
+<text x="189" y="332" class="t t-xs" text-anchor="start">q/p = 0,5 (log₂ = −1)</text>
+<circle cx="280" cy="210" r="5" style="fill:var(--good);stroke:var(--paper);stroke-width:1.5"/>
+<circle cx="280" cy="230.8" r="5" style="fill:var(--warm);stroke:var(--paper);stroke-width:1.5"/>
+<line x1="290" y1="210" x2="290" y2="230.8" style="stroke:var(--muted);stroke-width:1.2"/>
+<text x="334" y="215" class="t t-xs t-b" text-anchor="start" style="fill:var(--good)">log₂ (promedio) = 0</text>
+<text x="298" y="250.8" class="t t-xs t-b" text-anchor="start" style="fill:var(--warm)">promedio de los log₂ = −0,2075 = −D(p‖q)</text>
+<rect x="590" y="60" width="290" height="340" rx="6" class="caja" style="fill:var(--card);stroke:var(--line);stroke-width:1.5"/>
+<text x="735" y="84" class="t t-xs t-b t-m" text-anchor="middle">LA DEMOSTRACIÓN EN CUATRO LÍNEAS</text>
+<text x="735" y="112" class="t t-s" text-anchor="middle">−D(p‖q) = Σ p · log₂ (q / p)</text>
+<text x="735" y="150" class="t t-s" text-anchor="middle">log₂ es cóncava: el promedio de los</text>
+<text x="735" y="169" class="t t-s" text-anchor="middle">log₂ queda debajo del log₂</text>
+<text x="735" y="188" class="t t-s" text-anchor="middle">del promedio (Jensen):</text>
+<text x="735" y="226" class="t t-s" text-anchor="middle">−D ≤ log₂ Σ p · (q / p)</text>
+<text x="735" y="264" class="t t-s" text-anchor="middle">= log₂ Σ q  =  log₂ 1  =  0</text>
+<text x="735" y="302" class="t t-s t-b" text-anchor="middle">Luego D(p‖q) ≥ 0.</text>
+<text x="735" y="340" class="t t-s" text-anchor="middle">Aquí: p = (1/2, 1/2), q = (3/4, 1/4):</text>
+<text x="735" y="359" class="t t-s t-b" text-anchor="middle">D(p‖q) = 0,2075 bits.</text>
+</svg></div><figcaption><b>La demostración de Gibbs, en una gráfica.</b> La curva es <span class="math">\log_2 x</span>, cóncava. Con <span class="math">p = (\tfrac12,\tfrac12)</span> y <span class="math">q = (\tfrac34,\tfrac14)</span> los cocientes <span class="math">q/p</span> valen <span class="math">1{,}5</span> y <span class="math">0{,}5</span>. El promedio de sus logaritmos (punto rojo, sobre la cuerda) queda <b>debajo</b> del logaritmo de su promedio (punto verde, sobre la curva): la distancia vertical es exactamente <span class="math">D(p\|q)</span>, y por eso no puede ser negativa.</figcaption></figure><div class="prose"><p>De Gibbs salen, casi gratis, resultados que ya usamos sin demostrar:</p><ul><li><b><span class="math">I(X;Y) \ge 0</span></b>, porque <span class="math">I(X;Y) = D\bigl(p(x,y) \,\|\, p(x)\,p(y)\bigr)</span>: la información mutua <b>es</b> la divergencia entre la distribución conjunta y el producto de las marginales, la distancia a la independencia. Y es cero si y solo si <span class="math">p(x, y) = p(x)\,p(y)</span>, es decir, si son independientes.</li><li><b><span class="math">H(X \mid Y) \le H(X)</span>:</b> conocer algo, en promedio, no aumenta la incertidumbre (es <span class="math">I(X;Y) \ge 0</span> reescrita). Y por tanto <span class="math">H(X, Y) \le H(X) + H(Y)</span>.</li><li><b><span class="math">H(X) \le \log_2 n</span>:</b> si <span class="math">u</span> es la uniforme sobre <span class="math">n</span> símbolos, <span class="math">D(p \| u) = \log_2 n - H(p) \ge 0</span>. Es la misma demostración del capítulo 2, y la diferencia <span class="math">\log_2 n - H</span> es una divergencia: en el laboratorio del capítulo 2, los bits que «faltan» para llegar al máximo.</li></ul></div></section>
+<section><h2>Entropía cruzada: los bits que gastas al codificar con la distribución equivocada</h2><div class="prose"><p>Un compresor necesita un modelo de probabilidades. Si el modelo es <span class="math">q</span> y el código asigna a cada símbolo <span class="math">x</span> unos <span class="math">-\log_2 q(x)</span> bits (así se construye un código óptimo para <span class="math">q</span>, como verás en los capítulos 4 y 5), pero los datos reales vienen de <span class="math">p</span>, el costo medio por símbolo es la <b>entropía cruzada</b> (<i>cross-entropy</i>):</p><div class="math-display">H(p, q) = -\sum_x p(x)\,\log_2 q(x) = H(p) + D(p \,\|\, q).</div><p>La igualdad es un cálculo de una línea: <span class="math">-\log q = -\log p + \log\frac{p}{q}</span>, y se promedia con <span class="math">p</span>. Dice algo que conviene fijar: <b>el costo de usar el modelo equivocado es la entropía verdadera más la divergencia, y la divergencia es exactamente el sobrecosto.</b> Por Gibbs, <span class="math">H(p, q) \ge H(p)</span>: ningún modelo equivocado le gana al correcto, y solo lo iguala si <span class="math">q = p</span>.</p></div><figure class="fig fig-comparacion" id="03-diagrama-4"><div class="lienzo"><svg viewBox="0 0 900 380" style="min-width:760px" role="img" aria-label="La entropía cruzada se parte en la entropía de la fuente más la divergencia. Primer ejemplo: una moneda justa codificada con un código hecho para una moneda con 3/4 de cara cuesta 1,2075 bits por lanzamiento: 1 de la entropía y 0,2075 de divergencia. Segundo ejemplo: el Quijote codificado con las frecuencias de bytes de Orgullo y prejuicio, en inglés, cuesta 5,118 bits por byte: 4,527 de entropía más 0,591 de divergencia." xmlns="http://www.w3.org/2000/svg"><defs><marker id="i3d-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="i3d-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="i3d-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker><marker id="i3d-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">ENTROPÍA CRUZADA = ENTROPÍA + DIVERGENCIA:  H(p, q) = H(p) + D(p ‖ q)</text>
+<text x="20" y="58" class="t t-s t-b" text-anchor="start">Una moneda justa, con un código hecho para p(cara) = 3/4</text>
+<rect x="30" y="70" width="105" height="48" rx="4" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5"/>
+<text x="82.5" y="90" class="t t-s t-b" text-anchor="middle">H(p)</text>
+<text x="82.5" y="108" class="t t-xs t-m" text-anchor="middle">1 bit</text>
+<rect x="135" y="70" width="21.8" height="48" rx="4" class="caja" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1.5"/>
+<text x="145.9" y="138" class="t t-xs t-b" text-anchor="middle" style="fill:var(--warm)">D = 0,2075 (bits de más)</text>
+<text x="168.8" y="90" class="t t-s t-b" text-anchor="start">H(p, q)</text>
+<text x="168.8" y="108" class="t t-s" text-anchor="start">1,2075 bits por lanzamiento</text>
+<text x="20" y="188" class="t t-s t-b" text-anchor="start">El Quijote, con un código hecho para el inglés (Orgullo y prejuicio)</text>
+<rect x="30" y="200" width="475.3" height="48" rx="4" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5"/>
+<text x="267.7" y="220" class="t t-s t-b" text-anchor="middle">H(p)</text>
+<text x="267.7" y="238" class="t t-xs t-m" text-anchor="middle">4,5271 bits por byte</text>
+<rect x="505.3" y="200" width="62.1" height="48" rx="4" class="caja" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1.5"/>
+<text x="536.4" y="220" class="t t-s t-b" text-anchor="middle">D</text>
+<text x="536.4" y="238" class="t t-xs t-m" text-anchor="middle">0,5913</text>
+<text x="579.4" y="220" class="t t-s t-b" text-anchor="start">H(p, q)</text>
+<text x="579.4" y="238" class="t t-s" text-anchor="start">5,1183 bits por byte</text>
+<text x="536.4" y="190" class="t t-xs t-b" text-anchor="middle" style="fill:var(--warm)">bits de más</text>
+<rect x="30" y="292" width="840" height="60" rx="6" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+<text x="450" y="318" class="t t-s t-b" text-anchor="middle">Los bits de más son exactamente la divergencia, y nunca son negativos: usar el modelo equivocado nunca ayuda.</text>
+<text x="450" y="338" class="t t-s t-m" text-anchor="middle">En el segundo ejemplo, en un archivo de 2.225.777 bytes sobran unos 164.500 bytes (kl.py).</text>
+</svg></div><figcaption><b>Entropía cruzada = entropía + divergencia.</b> Arriba, una moneda justa codificada con un código hecho para una con <span class="math">3/4</span> de cara: <span class="math">1 + 0{,}2075 = 1{,}2075</span> bits por lanzamiento. Abajo, el Quijote codificado con las frecuencias de bytes de <i>Orgullo y prejuicio</i> (un libro en inglés): <span class="math">4{,}5271 + 0{,}5913 = 5{,}1183</span> bits por byte. Los bits de más son la divergencia, nunca son negativos y son <span class="math">0{,}59</span> por cada byte: unos 164.500 bytes sobre un archivo de 2.225.777.</figcaption></figure><div class="prose"><p>Esto responde la pregunta práctica: ¿cuánto cuesta equivocarse de idioma? Con el párrafo del curso (541 letras en un alfabeto de 27 símbolos), un código hecho para el inglés gasta unos 0,2 bits de más por <b>letra</b>; uno hecho para el alemán, casi 0,4; y uno que supone letras uniformes (sin saber nada), 0,8 bits. Son cifras de ese párrafo, un texto corto, y no valores para el español en general. El laboratorio lo calcula con ese mismo texto.</p></div><div class="lab" id="03-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Codifica un texto con la distribución de letras de otro idioma: mira los bits de más, que son exactamente la divergencia KL</h3></div><p class="hint">Pega un texto (por omisión, el párrafo del curso, de 541 letras tras normalizar) y elige con qué idioma se construye el código: español, inglés, francés, italiano, portugués, alemán, uniforme o tu propio texto. El laboratorio dibuja, para las 27 letras, la frecuencia real y la que el código esperaba, y debajo cuánto aporta cada letra a los bits de más. Con el español, <span class="math">D = 0{,}041</span> bits por letra; con el portugués, <span class="math">0{,}104</span>; con el francés, <span class="math">0{,}136</span>; con el italiano, <span class="math">0{,}165</span>; con el inglés, <span class="math">0{,}208</span>; con el alemán, <span class="math">0{,}374</span>; con la uniforme, <span class="math">0{,}793</span>. Verás que algunas letras aportan negativo y que la suma nunca baja de cero.</p><style>
+[id="03-lab-2"] .t3l2-caja{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px;min-width:0;margin-top:12px}
+[id="03-lab-2"] .t3l2-rot{font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:block;margin:0 0 6px}
+[id="03-lab-2"] svg{width:100%;height:auto;display:block;max-width:680px}
+[id="03-lab-2"] textarea{width:100%;box-sizing:border-box;font:500 .9rem var(--f-body);padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);resize:vertical}
+</style>
+<div class="t3l2-caja">
+  <span class="t3l2-rot">El texto que se va a codificar (por omisión, el párrafo del curso). No sale de tu navegador.</span>
+  <textarea id="t3l2-txt" rows="4" spellcheck="false" aria-label="Texto a codificar"></textarea>
+  <div class="btns" role="group" aria-label="Texto" style="margin-top:8px"><button type="button" id="t3l2-par">Volver al párrafo</button></div>
+</div>
+<div class="opciones">
+  <label>Código hecho con las letras de:
+    <select id="t3l2-ref">
+      <option value="es">español (el Quijote)</option><option value="en">inglés (Orgullo y prejuicio)</option><option value="fr">francés (Los miserables)</option>
+      <option value="it">italiano (la Divina comedia)</option><option value="pt">portugués (Dom Casmurro)</option><option value="de">alemán (Werther)</option>
+      <option value="uni">todas las letras igual de probables</option><option value="mio">mi propio texto de referencia</option>
+    </select>
+  </label>
+</div>
+<div class="t3l2-caja" id="t3l2-mio-c" hidden>
+  <span class="t3l2-rot">Tu texto de referencia</span>
+  <textarea id="t3l2-mio" rows="3" spellcheck="false" aria-label="Texto de referencia">The quick brown fox jumps over the lazy dog, and then the dog wakes up and the fox runs away.</textarea>
+</div>
+<div class="t3l2-caja"><span class="t3l2-rot">Las 27 letras (a–z y espacio): lo que se usa (azul), lo que el código esperaba (rojo) y lo que cada letra aporta a los bits de más</span>
+  <svg id="t3l2-svg" viewBox="0 0 680 330" role="img" aria-label="Para cada letra, una barra azul con su frecuencia en el texto, una barra roja con la que supone el código, y debajo su aporte a la divergencia"></svg></div>
+<div class="readout texto" id="t3l2-out" aria-live="polite"><span>Cargando…</span></div>
+<p class="hint">Solo se cuentan las letras a–z sin tilde (ñ, á… pasan a n, a…) y los espacios; todo lo demás cuenta como espacio. p es la distribución de ese texto y q la del código. Cada letra aporta p · log₂(p/q) bits de más: positivo si el texto usa la letra más de lo que el código esperaba, negativo si menos. La suma nunca es negativa (desigualdad de Gibbs): esa suma es D(p‖q), los bits de más por letra. Las frecuencias de cada idioma salen de un libro del Proyecto Gutenberg, y las letras que el libro no usa tienen un piso de una en un millón.</p></div><div class="prose"><p>El tercer script del compresor, <code>kl.py</code>, hace lo mismo con <b>bytes</b> y con libros enteros. Guárdalo como <code>kl.py</code> en la carpeta <code>informacion</code>:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">"""kl.py: cuánto cuesta codificar un texto con la distribución de otro.</span>
+<span class="ln"></span>
+<span class="ln">Uso: python kl.py quijote.txt ingles.txt</span>
+<span class="ln">p = frecuencias de bytes del primer archivo (la fuente real); q = las del segundo (el modelo equivocado).</span>
+<span class="ln">Para que ningún byte tenga probabilidad cero, al que hace de modelo se le suma 1 a cada uno de los 256 conteos.</span>
+<span class="ln">"""</span>
+<span class="ln">import math</span>
+<span class="ln">import sys</span>
+<span class="ln"></span>
+<span class="ln">from contar import frecuencias</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def distribucion(datos: bytes, suavizar: bool = False) -&gt; list:</span>
+<span class="ln">    """Probabilidad de cada uno de los 256 bytes. Con suavizar=True, +1 a cada conteo."""</span>
+<span class="ln">    c = frecuencias(datos)</span>
+<span class="ln">    extra = 1 if suavizar else 0</span>
+<span class="ln">    total = len(datos) + 256 * extra</span>
+<span class="ln">    return [(c.get(b, 0) + extra) / total for b in range(256)]</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def entropia_de(p: list) -&gt; float:</span>
+<span class="ln">    return -sum(x * math.log2(x) for x in p if x &gt; 0)</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def entropia_cruzada(p: list, q: list) -&gt; float:</span>
+<span class="ln">    """H(p, q): bits por símbolo si los datos vienen de p y el código se hizo para q."""</span>
+<span class="ln">    return -sum(x * math.log2(y) for x, y in zip(p, q) if x &gt; 0)</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def kl(p: list, q: list) -&gt; float:</span>
+<span class="ln">    """D(p || q) = H(p, q) - H(p), en bits por símbolo."""</span>
+<span class="ln">    return entropia_cruzada(p, q) - entropia_de(p)</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def principal(real: str, equivocado: str) -&gt; None:</span>
+<span class="ln">    a, b = open(real, "rb").read(), open(equivocado, "rb").read()</span>
+<span class="ln">    p, q = distribucion(a), distribucion(b, True)</span>
+<span class="ln">    p_modelo = distribucion(a, True)</span>
+<span class="ln">    print(f"fuente real p: {real} ({len(a)} bytes)   modelo q: {equivocado} ({len(b)} bytes)")</span>
+<span class="ln">    print(f"H(p)     = {entropia_de(p):.4f} bits por byte  (codificar con el código hecho para p)")</span>
+<span class="ln">    print(f"H(p, q)  = {entropia_cruzada(p, q):.4f} bits por byte  (codificar con el código hecho para q)")</span>
+<span class="ln">    print(f"D(p||q)  = {kl(p, q):.4f} bits de más por byte")</span>
+<span class="ln">    print(f"D(q||p)  = {kl(distribucion(b), p_modelo):.4f} bits de más por byte  (al revés: no es simétrica)")</span>
+<span class="ln">    print(f"archivo de {len(a)} bytes: sobran {len(a) * kl(p, q) / 8:.0f} bytes por usar el modelo equivocado")</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">if __name__ == "__main__":</span>
+<span class="ln">    principal(sys.argv[1], sys.argv[2])</span></code></pre><button type="button" class="ver-todo" aria-expanded="false">Ver las 48 líneas</button><button type="button" class="copiar copiar-todo">Copiar</button></div></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Codifica el Quijote con las frecuencias de <i>Orgullo y prejuicio</i> y mide el sobrecosto con <code>kl.py</code></h3></div><p>Usa la carpeta <code>informacion</code> de los capítulos anteriores (con <code>quijote.txt</code> y <code>contar.py</code>). Descarga el libro en inglés de Proyecto Gutenberg (unos 770 KB), guarda el programa como <code>kl.py</code> y corre la comparación en los dos sentidos.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>Set-Location $HOME\informacion</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>curl.exe -L -o ingles.txt https://www.gutenberg.org/cache/epub/1342/pg1342.txt</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>py kl.py quijote.txt ingles.txt</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>py kl.py ingles.txt quijote.txt</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>cd ~/informacion</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>curl -L -o ingles.txt https://www.gutenberg.org/cache/epub/1342/pg1342.txt</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 kl.py quijote.txt ingles.txt</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 kl.py ingles.txt quijote.txt</code><button type="button" class="copiar">Copiar</button></div></div></div><p><b>Qué observar:</b> la primera línea de la salida dice que los datos reales son el Quijote y el modelo es el libro en inglés:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">H(p)     = 4.5271 bits por byte  (codificar con el código hecho para p)</span>
+<span class="ln">H(p, q)  = 5.1183 bits por byte  (codificar con el código hecho para q)</span>
+<span class="ln">D(p||q)  = 0.5913 bits de más por byte</span>
+<span class="ln">D(q||p)  = 0.4295 bits de más por byte  (al revés: no es simétrica)</span>
+<span class="ln">archivo de 2225777 bytes: sobran 164504 bytes por usar el modelo equivocado</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Comprueba la identidad del capítulo: <span class="math">4{,}5271 + 0{,}5913 = 5{,}1183</span>. Fíjate en que <span class="math">D(p\|q) \ne D(q\|p)</span> (<span class="math">0{,}5913</span> contra <span class="math">0{,}4295</span>): la divergencia no es simétrica, y en el segundo comando los papeles se invierten (el inglés es el real). El <b>suavizado</b> (<i>smoothing</i>: sumar 1 a cada conteo del modelo) evita que un byte que el modelo nunca vio, como la «ñ» en inglés, cueste infinito: es la razón por la que los modelos adaptativos del capítulo 6 empiezan con todos los símbolos en 1.</p></div></section>
+<section><h2>La desigualdad del procesamiento de datos: procesar no crea información</h2><div class="prose"><p>Una intuición que casi todos compartimos: si se procesa un dato (se comprime, se filtra, se redondea, se pasa por una red neuronal), no se obtiene más información sobre su origen, solo se puede perder. Alicia manda <span class="math">X</span>; un canal ruidoso entrega <span class="math">Y</span>; Beto calcula <span class="math">Z</span> a partir de <span class="math">Y</span> (aplica una función, un filtro, un modelo, cualquier procedimiento aleatorio que <b>no mira <span class="math">X</span></b>). Entonces <span class="math">X \to Y \to Z</span> es una <b>cadena de Markov</b> (<i>Markov chain</i>: cada paso depende solo del anterior): dado <span class="math">Y</span>, <span class="math">Z</span> no depende de <span class="math">X</span>. El resultado se llama <b>desigualdad del procesamiento de datos</b> (<i>data processing inequality</i>).</p></div><div class="enunciado enunciado-teorema" id="c3-dpi"><p class="enunciado-t"><b>Teorema 3.2</b> <span class="nombre">(desigualdad del procesamiento de datos)</span></p><p>Si <span class="math">X \to Y \to Z</span> es una cadena de Markov, entonces <span class="math">I(X; Z) \le I(X; Y)</span>.</p></div><details class="demostracion" open><summary>Demostración · <a class="ref" href="#c3-dpi">Teorema 3.2</a></summary><p>Se usa la <b>regla de la cadena de la información mutua</b>, que sale de la de entropía: <span class="math">I(X; Y, Z) = H(X) - H(X \mid Y, Z)</span> se puede partir de dos maneras,</p><div class="math-display">I(X; Y, Z) = I(X; Z) + I(X; Y \mid Z) \qquad\text{y}\qquad I(X; Y, Z) = I(X; Y) + I(X; Z \mid Y).</div><p>(La primera: <span class="math">[H(X) - H(X \mid Z)] + [H(X \mid Z) - H(X \mid Y, Z)]</span>, que se telescopa; la segunda es igual con los papeles de <span class="math">Y</span> y <span class="math">Z</span> intercambiados.) Igualando,</p><div class="math-display">I(X; Z) + I(X; Y \mid Z) = I(X; Y) + I(X; Z \mid Y).</div><p>Ahora dos hechos. Primero, por ser cadena de Markov, dado <span class="math">Y</span> las variables <span class="math">X</span> y <span class="math">Z</span> son independientes, así que <span class="math">I(X; Z \mid Y) = 0</span>. Segundo, la información mutua condicional es un promedio, sobre los valores de <span class="math">Z</span>, de informaciones mutuas, y cada una es una divergencia KL, luego <span class="math">I(X; Y \mid Z) \ge 0</span> por Gibbs. Sustituyendo,</p><div class="math-display">I(X; Z) = I(X; Y) - I(X; Y \mid Z) \;\le\; I(X; Y).</div><p class="qed" aria-hidden="true">∎</p></details><div class="prose"><p>Dos consecuencias inmediatas. Si <span class="math">Z = g(Y)</span> para cualquier función <span class="math">g</span> (sumar, redondear, quedarse con un trozo), entonces <span class="math">I(X; g(Y)) \le I(X; Y)</span>: <b>ninguna función del dato revela más sobre la fuente que el dato mismo.</b> Y la igualdad se da justo cuando <span class="math">g(Y)</span> conserva todo lo que <span class="math">Y</span> decía sobre <span class="math">X</span>; a un resumen así los estadísticos lo llaman <b>estadístico suficiente</b> (<i>sufficient statistic</i>).</p></div><figure class="fig fig-flujo" id="03-diagrama-5"><div class="lienzo"><svg viewBox="0 0 900 400" style="min-width:760px" role="img" aria-label="La desigualdad del procesamiento de datos con una cadena de canales binarios simétricos de probabilidad de error 0,1. X es un bit uniforme. Después de un canal, la información sobre X es 0,531 bits; después de dos, 0,320; después de tres, 0,198. Cada procesamiento solo puede perder información sobre X, nunca crearla." xmlns="http://www.w3.org/2000/svg"><defs><marker id="i3e-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="i3e-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="i3e-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker><marker id="i3e-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">PROCESAR NO CREA INFORMACIÓN: X → Y → Z → W, CADA FLECHA UN CANAL CON 10 % DE ERROR</text>
+<rect x="40" y="50" width="130" height="50" rx="6" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5"/>
+<text x="105" y="80" class="t t-s t-b" text-anchor="middle">X</text>
+<text x="105" y="118" class="t t-xs t-m" text-anchor="middle">el bit original</text>
+<line x1="170" y1="75" x2="251" y2="75" style="stroke:var(--muted);stroke-width:1.8" marker-end="url(#i3e-m)"/>
+<text x="212" y="66" class="t t-xs t-b" text-anchor="middle">BSC 0,1</text>
+<text x="105" y="156" class="t t-s t-b" text-anchor="middle">H(X)</text>
+<rect x="60" y="176" width="90" height="130" style="fill:var(--paper);stroke:var(--line);stroke-width:1"/>
+<rect x="60" y="176" width="90" height="130" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5"/>
+<text x="105" y="196" class="t t-s t-b" text-anchor="middle">1,000</text>
+<rect x="255" y="50" width="130" height="50" rx="6" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+<text x="320" y="80" class="t t-s t-b" text-anchor="middle">Y</text>
+<text x="320" y="118" class="t t-xs t-m" text-anchor="middle">después de 1 canal</text>
+<line x1="385" y1="75" x2="466" y2="75" style="stroke:var(--muted);stroke-width:1.8" marker-end="url(#i3e-m)"/>
+<text x="427" y="66" class="t t-xs t-b" text-anchor="middle">BSC 0,1</text>
+<text x="320" y="156" class="t t-s t-b" text-anchor="middle">I(X ; Y)</text>
+<rect x="275" y="176" width="90" height="130" style="fill:var(--paper);stroke:var(--line);stroke-width:1"/>
+<rect x="275" y="237" width="90" height="69" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+<text x="320" y="229" class="t t-s t-b" text-anchor="middle">0,531</text>
+<rect x="470" y="50" width="130" height="50" rx="6" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+<text x="535" y="80" class="t t-s t-b" text-anchor="middle">Z</text>
+<text x="535" y="118" class="t t-xs t-m" text-anchor="middle">después de 2 canales</text>
+<line x1="600" y1="75" x2="681" y2="75" style="stroke:var(--muted);stroke-width:1.8" marker-end="url(#i3e-m)"/>
+<text x="642" y="66" class="t t-xs t-b" text-anchor="middle">BSC 0,1</text>
+<text x="535" y="156" class="t t-s t-b" text-anchor="middle">I(X ; Z)</text>
+<rect x="490" y="176" width="90" height="130" style="fill:var(--paper);stroke:var(--line);stroke-width:1"/>
+<rect x="490" y="264.4" width="90" height="41.6" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+<text x="535" y="256.4" class="t t-s t-b" text-anchor="middle">0,320</text>
+<rect x="685" y="50" width="130" height="50" rx="6" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+<text x="750" y="80" class="t t-s t-b" text-anchor="middle">W</text>
+<text x="750" y="118" class="t t-xs t-m" text-anchor="middle">después de 3 canales</text>
+<text x="750" y="156" class="t t-s t-b" text-anchor="middle">I(X ; W)</text>
+<rect x="705" y="176" width="90" height="130" style="fill:var(--paper);stroke:var(--line);stroke-width:1"/>
+<rect x="705" y="280.2" width="90" height="25.8" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+<text x="750" y="272.2" class="t t-s t-b" text-anchor="middle">0,198</text>
+<text x="450" y="338" class="t t-s t-b" text-anchor="middle">I(X ; Y) ≥ I(X ; Z) ≥ I(X ; W):  cada etapa solo puede quitar información sobre X.</text>
+<text x="450" y="360" class="t t-s t-m" text-anchor="middle">Dos canales de 10 % equivalen a uno de 18 % (0,9 · 0,1 + 0,1 · 0,9) y tres, a uno de 24,4 %.</text>
+<text x="450" y="382" class="t t-xs t-m" text-anchor="middle">Las barras son bits de información sobre X (altura 130 px = 1 bit).</text>
+</svg></div><figcaption><b>Cada etapa de procesamiento solo pierde.</b> <span class="math">X</span> es un bit uniforme que pasa por tres canales binarios simétricos (BSC, el de la primera sección) seguidos, cada uno con 10 % de error. Después de uno, la información sobre <span class="math">X</span> es <span class="math">0{,}531</span> bits; después de dos, <span class="math">0{,}320</span> (dos canales de 10 % equivalen a uno de 18 %); después de tres, <span class="math">0{,}198</span> (24,4 %). Nunca sube.</figcaption></figure><div class="prose"><p>Es lo que ocurre en una cadena de repetidores analógicos que amplifican el ruido junto a la señal, y es por qué la información que pierde una cadena de procesos no se recupera después: se puede <b>comprimir</b> sin pérdida y recuperar, pero lo que se descarta se descarta. En el capítulo 9 la desigualdad reaparece como el cuello de botella de la información: comprimir una variable para que conserve lo que importa sobre otra.</p></div></section>
+<section><h2>Su uso como función de pérdida para entrenar modelos está en Aprendizaje automático</h2><div class="prose"><p>La entropía cruzada <span class="math">H(p, q_\theta)</span> es, quizás, la fórmula de este curso que más se ejecuta cada día: es la <b>función de pérdida</b> (<i>loss function</i>, el número que el entrenamiento intenta bajar) con que se entrenan casi todos los clasificadores. Aquí <span class="math">p</span> es la distribución de las etiquetas de los datos y <span class="math">q_\theta</span> la que predice el modelo con sus parámetros <span class="math">\theta</span>. Como <span class="math">H(p, q_\theta) = H(p) + D(p \| q_\theta)</span> y <span class="math">H(p)</span> no depende de <span class="math">\theta</span>, <b>minimizar la entropía cruzada es lo mismo que minimizar la divergencia KL entre los datos y el modelo</b>, y por eso equivale a la <b>máxima verosimilitud</b> (<i>maximum likelihood</i>: elegir los parámetros que hacen más probables los datos observados). Se usa el logaritmo natural (se mide en nats), con la conversión de 1,4427 bits por nat del capítulo 1. Cómo se calcula, cómo se combina con la función <b>softmax</b> (que convierte las puntuaciones del modelo en probabilidades que suman 1) y por qué los árboles de decisión usan la <b>ganancia de información</b> (<i>information gain</i>, una reducción de entropía, igual que la información mutua de este capítulo) se explica en Aprendizaje automático, <a href="https://aaramirez.github.io/aprendizaje-estadistico/03-clasificacion.html" target="_blank" rel="noopener">clasificación</a> y <a href="https://aaramirez.github.io/aprendizaje-estadistico/07-arboles-y-ensambles.html" target="_blank" rel="noopener">árboles y ensambles</a>, y en Aprendizaje profundo, <a href="https://aaramirez.github.io/aprendizaje-profundo/02-perdidas-y-salidas.html" target="_blank" rel="noopener">pérdidas y salidas</a>. Aquí solo hace falta quedarse con la lectura de información: una pérdida de 0,5 nats por ejemplo es medio nat de sorpresa media del modelo ante las etiquetas verdaderas.</p></div><div class="ml"><b>En la práctica</b><p>En un sistema real de compresión, la divergencia explica por qué los compresores traen <b>diccionarios</b> o modelos preentrenados para tipos de datos concretos. Un compresor de propósito general parte de un modelo uniforme y gasta bits «aprendiendo» las frecuencias de cada archivo; si se le entrega un modelo cercano al tipo de dato (por ejemplo, un diccionario entrenado con cientos de respuestas <b>JSON</b>, <i>JavaScript Object Notation</i>, notación de objetos de JavaScript, de un servicio), el sobrecosto <span class="math">D(p\|q)</span> baja desde el primer byte, y los archivos pequeños se comprimen mucho mejor. Es la misma idea de este capítulo, aplicada a ahorrar los bits del aprendizaje inicial.</p></div></section>
+<section><h2>La idea clave</h2><div class="prose"><p>La información mutua <span class="math">I(X;Y) = H(X) - H(X \mid Y)</span> mide cuánto dice una variable de otra y es la divergencia entre la conjunta y el producto de las marginales; la desigualdad de Gibbs, demostrada con la concavidad del logaritmo (Jensen), asegura que toda divergencia <span class="math">D(p\|q)</span> es no negativa y de ahí salen <span class="math">I \ge 0</span>, <span class="math">H(X\mid Y) \le H(X)</span> y <span class="math">H \le \log n</span>. La entropía cruzada <span class="math">H(p,q) = H(p) + D(p\|q)</span> es lo que cuesta codificar con el modelo <span class="math">q</span> datos que vienen de <span class="math">p</span>, y la desigualdad del procesamiento de datos dice que ningún cálculo crea información. <b>Usar la distribución equivocada cuesta <span class="math">D(p\|q)</span> bits de más por símbolo; la divergencia KL es ese sobrecosto.</b> El capítulo 4 usa la entropía para fijar el primer límite: ningún código sin pérdida baja de ella.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>Si <span class="math">X</span> e <span class="math">Y</span> son independientes, ¿cuánto vale <span class="math">I(X;Y)</span> y por qué?</summary><p>Vale 0. Si son independientes, <span class="math">p(x,y) = p(x)\,p(y)</span>, así que el cociente dentro del logaritmo es 1 en todas las celdas y todos los aportes son <span class="math">\log_2 1 = 0</span>. Equivale a <span class="math">H(X \mid Y) = H(X)</span>: conocer <span class="math">Y</span> no reduce la incertidumbre.</p></details><details><summary>¿Cuánto vale <span class="math">I(X;X)</span>?</summary><p><span class="math">I(X;X) = H(X) - H(X \mid X) = H(X) - 0 = H(X)</span>. La información que una variable tiene sobre sí misma es su propia entropía; por eso la entropía a veces se llama «autoinformación».</p></details><details><summary>Calcula <span class="math">D(p\|q)</span> y <span class="math">D(q\|p)</span> para <span class="math">p = (\tfrac12,\tfrac12)</span> y <span class="math">q = (0{,}9;\, 0{,}1)</span>. ¿Son iguales?</summary><p><span class="math">D(p\|q) = \tfrac12\log_2\tfrac{0{,}5}{0{,}9} + \tfrac12\log_2\tfrac{0{,}5}{0{,}1} = 0{,}737</span> bits, y <span class="math">D(q\|p) = 0{,}9\log_2 1{,}8 + 0{,}1\log_2 0{,}2 = 0{,}531</span> bits. No son iguales: la divergencia no es simétrica.</p></details><details><summary>Una moneda justa se codifica con un código hecho para una moneda con 90 % de caras. ¿Cuántos bits por lanzamiento gasta?</summary><p><span class="math">H(p,q) = -\tfrac12\log_2 0{,}9 - \tfrac12\log_2 0{,}1 = 1{,}737</span> bits, contra <span class="math">H(p) = 1</span>. Sobran <span class="math">D(p\|q) = 0{,}737</span> bits.</p></details><details><summary>En el ejemplo del XOR, ¿por qué <span class="math">I(X;Y) = 0</span> pero <span class="math">I(X;Y \mid Z) = 1</span>?</summary><p>Sin <span class="math">Z</span>, <span class="math">X</span> e <span class="math">Y</span> son independientes. Pero sabiendo <span class="math">Z = X \oplus Y</span>, el valor de <span class="math">X</span> determina el de <span class="math">Y</span> (<span class="math">Y = X \oplus Z</span>), así que la información mutua condicional es de 1 bit.</p></details><details><summary>Un bit uniforme pasa por dos canales seguidos que lo voltean con 10 % cada uno. ¿Qué dice la desigualdad del procesamiento de datos sobre <span class="math">I(X;Z)</span>? ¿Cuánto vale?</summary><p><span class="math">I(X;Z) \le I(X;Y)</span>. Dos canales de 10 % equivalen a uno de <span class="math">2\cdot0{,}1\cdot0{,}9 = 18</span> %, así que <span class="math">I(X;Z) = 1 - h(0{,}18) = 0{,}320 &lt; 0{,}531 = I(X;Y)</span>.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué es la divergencia de Jensen-Shannon y por qué, a diferencia de la KL, es simétrica y siempre finita?<small>Pista: busca «Jensen-Shannon divergence mixture distribution».</small></li><li>¿Qué es la información mutua puntual (<i>pointwise mutual information</i>, PMI) y cómo se usa en lingüística computacional para encontrar palabras que van juntas?<small>Pista: busca «pointwise mutual information collocations».</small></li><li>¿Cómo se estima la información mutua entre variables continuas cuando no se conoce su densidad?<small>Pista: busca «Kraskov Stögbauer Grassberger mutual information nearest neighbors».</small></li><li>¿Qué es una <span class="math">f</span>-divergencia y qué otras divergencias conocidas (variación total, <span class="math">\chi^2</span>) son casos particulares?<small>Pista: busca «Csiszár f-divergence».</small></li><li>¿Qué relación hay entre la divergencia KL y el estadístico G de las pruebas de bondad de ajuste?<small>Pista: busca «G-test log-likelihood ratio mutual information contingency table».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://projecteuclid.org/journals/annals-of-mathematical-statistics/volume-22/issue-1/On-Information-and-Sufficiency/10.1214/aoms/1177729694.full" target="_blank" rel="noopener">Kullback y Leibler, «On Information and Sufficiency» (1951) <small>el artículo donde nace la divergencia, en inglés</small></a><a class="vid" href="http://www.inference.org.uk/mackay/itila/" target="_blank" rel="noopener">MacKay, <i>Information Theory, Inference, and Learning Algorithms</i> <small>los capítulos 2 y 8 tratan la entropía, la información mutua (§8.1), la desigualdad de Gibbs y la de Jensen, con ejercicios, en inglés</small></a><a class="vid" href="https://aaramirez.github.io/aprendizaje-estadistico/03-clasificacion.html" target="_blank" rel="noopener">Entropía y clasificación, en Aprendizaje automático <small>la entropía cruzada como pérdida</small></a><a class="vid" href="https://aaramirez.github.io/aprendizaje-profundo/02-perdidas-y-salidas.html" target="_blank" rel="noopener">Pérdidas y salidas, en Aprendizaje profundo <small>la misma pérdida con redes neuronales</small></a><a class="vid" href="https://aaramirez.github.io/criptografia/02-seguridad-demostrable.html" target="_blank" rel="noopener">Seguridad demostrable, en Criptografía <small>el secreto perfecto de Shannon dicho con información mutua</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+var raiz=document.querySelector('[id="03-lab-1"]');
+function $(s){return raiz.querySelector(s);}
+function azar(sem){var a=sem>>>0;return function(){a=(a+0x6D2B79F5)>>>0;var t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
+function log2(x){return Math.log(x)/Math.LN2;}
+function fmt(x,d){return x.toFixed(d===undefined?3:d).replace('.',',');}
+function H(ps){var h=0;ps.forEach(function(p){if(p>0)h-=p*log2(p);});return h;}
+function lente(r1,r2,d){if(d>=r1+r2)return 0;if(d<=Math.abs(r1-r2))return Math.PI*Math.min(r1,r2)*Math.min(r1,r2);
+  var a=r1*r1*Math.acos((d*d+r1*r1-r2*r2)/(2*d*r1)),b=r2*r2*Math.acos((d*d+r2*r2-r1*r1)/(2*d*r2)),c=.5*Math.sqrt((-d+r1+r2)*(d+r1-r2)*(d-r1+r2)*(d+r1+r2));return a+b-c;}
+var W=[[60,10,0],[5,25,0],[0,0,0]],semilla=42,celdas=[];
+function arma(){
+  var t=$('#t3l1-tab');t.textContent='';var tr=document.createElement('tr'),th;
+  th=document.createElement('th');th.textContent='X \\ Y';tr.appendChild(th);
+  for(var j=0;j<3;j++){th=document.createElement('th');th.textContent='Y'+(j+1);tr.appendChild(th);}
+  th=document.createElement('th');th.textContent='p(x)';tr.appendChild(th);t.appendChild(tr);
+  celdas=[];
+  for(var i=0;i<3;i++){
+    tr=document.createElement('tr');th=document.createElement('th');th.textContent='X'+(i+1);tr.appendChild(th);celdas.push([]);
+    for(var j=0;j<3;j++){
+      var td=document.createElement('td'),inp=document.createElement('input'),sp=document.createElement('span');
+      inp.type='number';inp.min=0;inp.step=1;inp.value=W[i][j];inp.setAttribute('aria-label','Peso de X'+(i+1)+' y Y'+(j+1));
+      sp.className='p';td.appendChild(inp);td.appendChild(sp);tr.appendChild(td);celdas[i].push({inp:inp,sp:sp});
+      inp.addEventListener('input',(function(i,j,inp){return function(){W[i][j]=Math.max(0,+inp.value||0);pinta();};})(i,j,inp));
+    }
+    td=document.createElement('td');td.className='marg';td.id='t3l1-mx'+i;tr.appendChild(td);t.appendChild(tr);
+  }
+  tr=document.createElement('tr');th=document.createElement('th');th.textContent='p(y)';tr.appendChild(th);
+  for(var j=0;j<3;j++){var td=document.createElement('td');td.className='marg';td.id='t3l1-my'+j;tr.appendChild(td);}
+  td=document.createElement('td');td.className='marg';td.textContent='1';tr.appendChild(td);t.appendChild(tr);
+}
+function pon(M){W=M.map(function(f){return f.slice();});for(var i=0;i<3;i++)for(var j=0;j<3;j++)celdas[i][j].inp.value=W[i][j];pinta();}
+function calcula(){
+  var S=0,i,j;for(i=0;i<3;i++)for(j=0;j<3;j++)S+=W[i][j];
+  if(S<=0)return null;
+  var p=W.map(function(f){return f.map(function(w){return w/S;});});
+  var px=p.map(function(f){return f[0]+f[1]+f[2];}),py=[0,1,2].map(function(j){return p[0][j]+p[1][j]+p[2][j];});
+  var hx=H(px),hy=H(py),hxy=H([].concat(p[0],p[1],p[2]));
+  return{p:p,px:px,py:py,hx:hx,hy:hy,hxy:hxy,i:Math.max(0,hx+hy-hxy)};
+}
+function pinta(){
+  var c=calcula(),NS='http://www.w3.org/2000/svg';
+  var v=$('#t3l1-venn'),b=$('#t3l1-bar');v.textContent='';b.textContent='';
+  function el(sv,n,a,t){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;sv.appendChild(e);return e;}
+  var o=$('#t3l1-out');o.textContent='';var sp=document.createElement('span');o.appendChild(sp);
+  if(!c){for(var i=0;i<3;i++)for(var j=0;j<3;j++)celdas[i][j].sp.textContent='';sp.textContent='Pon al menos un peso mayor que cero.';return;}
+  for(var i=0;i<3;i++){
+    for(var j=0;j<3;j++){var q=c.p[i][j];celdas[i][j].sp.textContent=fmt(q,3);celdas[i][j].sp.style.background='color-mix(in srgb, var(--accent) '+Math.round(60*Math.min(1,q*3))+'%, transparent)';}
+    $('#t3l1-mx'+i).textContent=fmt(c.px[i],3);
+  }
+  for(var j=0;j<3;j++)$('#t3l1-my'+j).textContent=fmt(c.py[j],3);
+  var hxgy=c.hxy-c.hy,hygx=c.hxy-c.hx,K=Math.PI*100*100/Math.log2(3);
+  var r1=Math.sqrt(K*c.hx/Math.PI),r2=Math.sqrt(K*c.hy/Math.PI),cy=130,d;
+  var cap=r1+r2;
+  if(c.i<=1e-9)d=cap+14;else{var lo=Math.abs(r1-r2),hi=cap;for(var k=0;k<50;k++){var m=(lo+hi)/2;if(lente(r1,r2,m)>K*c.i)lo=m;else hi=m;}d=(lo+hi)/2;}
+  var tot=r1+d+r2,x1=(400-tot)/2+r1,x2=x1+d;
+  if(r1>0.5)el(v,'circle',{cx:x1,cy:cy,r:r1,fill:'var(--accent)','fill-opacity':.2,stroke:'var(--accent)','stroke-width':2});
+  if(r2>0.5)el(v,'circle',{cx:x2,cy:cy,r:r2,fill:'var(--warm)','fill-opacity':.2,stroke:'var(--warm)','stroke-width':2});
+  var xl=((x1-r1)+(x2-r2))/2,xr=((x1+r1)+(x2+r2))/2,xm=((x2-r2)+(x1+r1))/2;
+  function etq(x,tt,val,min){if(min<14)return;el(v,'text',{x:x,y:cy-3,'font-size':12,'font-weight':700,fill:'var(--ink)','text-anchor':'middle'},tt);el(v,'text',{x:x,y:cy+12,'font-size':12,fill:'var(--ink)','text-anchor':'middle'},fmt(val,2));}
+  etq(xl,'H(X|Y)',hxgy,(x2-r2)-(x1-r1));etq(xr,'H(Y|X)',hygx,(x2+r2)-(x1+r1));
+  if(c.i>0.02)etq(xm,'I',c.i,(x1+r1)-(x2-r2));
+  el(v,'text',{x:x1,y:cy-r1-8,'font-size':13,'font-weight':700,fill:'var(--accent)','text-anchor':'middle'},'H(X) = '+fmt(c.hx,2));
+  el(v,'text',{x:x2,y:cy+r2+20,'font-size':13,'font-weight':700,fill:'var(--warm)','text-anchor':'middle'},'H(Y) = '+fmt(c.hy,2));
+  var barras=[['H(X)',c.hx,'accent'],['H(Y)',c.hy,'warm'],['H(X|Y)',hxgy,'accent'],['H(Y|X)',hygx,'warm'],['I(X;Y)',c.i,'good'],['H(X,Y)',c.hxy,'ink']];
+  var X0=96,sc=440/3.2;
+  barras.forEach(function(r,i){var y=14+i*35;
+    el(b,'text',{x:X0-8,y:y+16,'font-size':13,'font-weight':700,fill:'var(--ink)','text-anchor':'end'},r[0]);
+    el(b,'rect',{x:X0,y:y,width:Math.max(1,r[1]*sc),height:22,rx:3,fill:'var(--'+r[2]+')','fill-opacity':r[2]==='ink'?.55:.85});
+    el(b,'text',{x:X0+r[1]*sc+8,y:y+16,'font-size':13,fill:'var(--ink)'},fmt(r[1],3)+' bits');
+  });
+  var tx;
+  if(c.i<0.0005)tx='Las dos variables son independientes: conocer Y no dice nada de X. I(X;Y) = 0 y H(X,Y) = H(X) + H(Y).';
+  else if(Math.abs(c.i-c.hx)<0.0005&&Math.abs(c.i-c.hy)<0.0005)tx='Y es una copia exacta de X: I(X;Y) = H(X) = H(Y) = '+fmt(c.hx,3)+' bits.';
+  else tx='Conocer Y rebaja la incertidumbre de X de '+fmt(c.hx,3)+' a '+fmt(hxgy,3)+' bits: I(X;Y) = '+fmt(c.i,3)+' bits ('+fmt(c.hx>0?100*c.i/c.hx:0,1)+' % de H(X)).';
+  sp.textContent='H(X) = '+fmt(c.hx,3)+', H(Y) = '+fmt(c.hy,3)+', H(X,Y) = '+fmt(c.hxy,3)+'. Por la regla de la cadena H(X|Y) = H(X,Y) − H(Y) = '+fmt(hxgy,3)+' y H(Y|X) = '+fmt(hygx,3)+'. '+tx;
+}
+$('#t3l1-p1').addEventListener('click',function(){pon([[60,10,0],[5,25,0],[0,0,0]]);});
+$('#t3l1-p2').addEventListener('click',function(){pon([[6,4,2],[3,2,1],[3,2,1]]);});
+$('#t3l1-p3').addEventListener('click',function(){pon([[10,0,0],[0,10,0],[0,0,10]]);});
+$('#t3l1-p4').addEventListener('click',function(){pon([[16,2,2],[2,16,2],[2,2,16]]);});
+$('#t3l1-p5').addEventListener('click',function(){var r=azar(semilla++),M=[];for(var i=0;i<3;i++){M.push([]);for(var j=0;j<3;j++)M[i].push(Math.round(r()*r()*30));}pon(M);});
+arma();pinta();
+})();
+</script>
+<script>
+(function(){
+var raiz=document.querySelector('[id="03-lab-2"]');
+function $(s){return raiz.querySelector(s);}
+var TEXTO_CURSO="En un lugar de la Mancha, de cuyo nombre no quiero acordarme, no ha mucho tiempo que vivía un hidalgo de los de lanza en astillero, adarga antigua, rocín flaco y galgo corredor. Una olla de algo más vaca que carnero, salpicón las más noches, duelos y quebrantos los sábados, lentejas los viernes, algún palomino de añadidura los domingos, consumían las tres partes de su hacienda. El resto della concluían sayo de velarte, calzas de velludo para las fiestas con sus pantuflos de lo mismo, los días de entresemana se honraba con su vellori de lo más fino.";
+var ALF=' abcdefghijklmnopqrstuvwxyz';
+var DIST={es:[0.188522,0.099165,0.01193,0.029443,0.043218,0.113328,0.003747,0.008525,0.009834,0.044515,0.005217,0,0.044079,0.022034,0.055771,0.080416,0.017495,0.016074,0.049895,0.062182,0.030589,0.039386,0.008843,0.000001,0.000187,0.01239,0.003215],en:[0.185646,0.063292,0.013705,0.020547,0.033477,0.104827,0.018219,0.01529,0.051454,0.057902,0.001327,0.004848,0.033219,0.022206,0.057256,0.060687,0.012576,0.000937,0.049066,0.050459,0.071242,0.022796,0.008673,0.018377,0.00145,0.019121,0.001401],fr:[0.188986,0.071309,0.007851,0.025151,0.028046,0.140496,0.009263,0.007108,0.008071,0.062662,0.004559,0.000024,0.047751,0.024401,0.054851,0.041527,0.021095,0.010478,0.050314,0.0595,0.061279,0.051649,0.016082,0.000021,0.00328,0.002729,0.001521],it:[0.201213,0.085882,0.005874,0.041425,0.029645,0.095833,0.010173,0.014495,0.014014,0.082312,0.000004,0,0.046308,0.023819,0.052735,0.076694,0.022331,0.006607,0.051358,0.044664,0.045318,0.02881,0.016278,0,0.00055,0.000002,0.003655],pt:[0.186561,0.119205,0.006961,0.030837,0.037359,0.106708,0.00802,0.008965,0.011648,0.050812,0.002661,0.000011,0.024843,0.042851,0.038637,0.083844,0.022276,0.011709,0.048919,0.062699,0.033825,0.039178,0.01409,0.000008,0.002897,0.000274,0.0042],de:[0.169442,0.047557,0.014709,0.029485,0.041117,0.138757,0.011804,0.024322,0.04791,0.072422,0.001343,0.009098,0.030152,0.025884,0.088132,0.017548,0.003334,0.000133,0.052321,0.057799,0.046395,0.037859,0.006535,0.01631,0.000057,0.000076,0.009498]};
+function log2(x){return Math.log(x)/Math.LN2;}
+function fmt(x,d){return x.toFixed(d===undefined?3:d).replace('.',',');}
+function miles(x){return String(Math.round(x)).replace(/\B(?=(\d{3})+(?!\d))/g,'.');}
+function norm(t){return t.toLowerCase().replace(/ß/g,'ss').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z]+/g,' ');}
+function distDe(t){var s=norm(t),c=new Array(27).fill(0),n=0;for(var i=0;i<s.length;i++){var k=ALF.indexOf(s[i]);if(k>=0){c[k]++;n++;}}return{n:n,p:c.map(function(x){return n?x/n:0;})};}
+function piso(p){return p.map(function(x){return Math.max(x,1e-6);});}
+function H(p){var h=0;p.forEach(function(x){if(x>0)h-=x*log2(x);});return h;}
+function CE(p,q){var h=0;p.forEach(function(x,i){if(x>0)h-=x*log2(q[i]);});return h;}
+function KL(p,q){return CE(p,q)-H(p);}
+function ref(){
+  var r=$('#t3l2-ref').value;
+  if(r==='uni')return{q:new Array(27).fill(1/27),nom:'la uniforme de 27 letras'};
+  if(r==='mio'){var d=distDe($('#t3l2-mio').value);return{q:d.n?piso(d.p):null,nom:'tu texto de referencia'};}
+  var nom={es:'el español',en:'el inglés',fr:'el francés',it:'el italiano',pt:'el portugués',de:'el alemán'}[r];
+  return{q:piso(DIST[r]),nom:nom};
+}
+function pinta(){
+  $('#t3l2-mio-c').hidden=($('#t3l2-ref').value!=='mio');
+  var d=distDe($('#t3l2-txt').value),R=ref(),NS='http://www.w3.org/2000/svg';
+  var s=$('#t3l2-svg');s.textContent='';
+  function el(n,a,t){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;s.appendChild(e);return e;}
+  var o=$('#t3l2-out');o.textContent='';var sp=document.createElement('span');o.appendChild(sp);
+  if(!d.n){sp.textContent='Escribe un texto con letras.';return;}
+  if(!R.q){sp.textContent='Escribe un texto de referencia con letras.';return;}
+  var p=d.p,q=R.q,sq=q.reduce(function(a,b){return a+b;},0);q=q.map(function(x){return x/sq;});
+  var hp=H(p),ce=CE(p,q),dk=ce-hp,rev=KL(q,piso(p));
+  var idx=p.map(function(x,i){return i;}).sort(function(a,b){return p[b]-p[a]||a-b;});
+  var X0=34,cw=(680-X0-10)/27,Y0=140,HH=110,maxv=Math.max.apply(null,p.concat(q));
+  el('text',{x:X0,y:12,'font-size':13,'font-weight':700,fill:'var(--accent)'},'azul: texto (p)');el('text',{x:130,y:12,'font-size':13,'font-weight':700,fill:'var(--warm)'},'rojo: código (q)');
+  el('line',{x1:X0,x2:680,y1:Y0,y2:Y0,stroke:'var(--line)'});
+  el('text',{x:X0-4,y:Y0-HH+4,'font-size':12,fill:'var(--muted)','text-anchor':'end'},fmt(maxv*100,0)+' %');
+  var contrib=idx.map(function(i){return p[i]>0?p[i]*log2(p[i]/q[i]):0;});
+  var mc=Math.max(0.02,Math.max.apply(null,contrib.map(Math.abs))),YC=262,HC=52;
+  el('line',{x1:X0,x2:680,y1:YC,y2:YC,stroke:'var(--line)'});
+  el('text',{x:X0-4,y:YC+4,'font-size':12,fill:'var(--muted)','text-anchor':'end'},'0');
+  el('text',{x:X0,y:YC-HC-8,'font-size':13,'font-weight':700,fill:'var(--ink)'},'aporte p·log₂(p/q) de cada letra (rojo: bits de más, verde: bits de menos)');
+  idx.forEach(function(i,k){
+    var x=X0+k*cw,w=cw/2-2,c=ALF[i]===' '?'␣':ALF[i];
+    el('rect',{x:x+1,y:Y0-HH*p[i]/maxv,width:w,height:HH*p[i]/maxv,fill:'var(--accent)'});
+    el('rect',{x:x+1+w+1,y:Y0-HH*q[i]/maxv,width:w,height:HH*q[i]/maxv,fill:'var(--warm)'});
+    el('text',{x:x+cw/2,y:Y0+13,'font-size':13,'font-weight':700,fill:'var(--ink)','text-anchor':'middle','font-family':'var(--f-mono)'},c);
+    var v=contrib[k],h=HC*Math.abs(v)/mc;
+    el('rect',{x:x+3,y:v>=0?YC-h:YC,width:cw-6,height:Math.max(h,0.5),fill:v>=0?'var(--warm)':'var(--good)'});
+  });
+  var extra=d.n*dk;
+  sp.textContent=miles(d.n)+' letras. Con el código ideal para este texto cada letra cuesta H(p) = '+fmt(hp,3)+' bits ('+miles(Math.ceil(d.n*hp))+' bits en total). Con el código hecho para '+R.nom+' cuesta H(p, q) = '+fmt(ce,3)+' bits ('+miles(Math.ceil(d.n*ce))+' bits). Sobran D(p‖q) = '+fmt(dk,3)+' bits por letra, '+miles(Math.ceil(extra))+' bits en total ('+fmt(100*dk/hp,1)+' % más). Al revés, D(q‖p) = '+fmt(rev,3)+': la divergencia no es simétrica. Un código uniforme de 27 letras costaría log₂ 27 = '+fmt(log2(27),3)+' bits por letra.';
+}
+$('#t3l2-txt').value=TEXTO_CURSO;
+$('#t3l2-txt').addEventListener('input',pinta);
+$('#t3l2-mio').addEventListener('input',pinta);
+$('#t3l2-ref').addEventListener('change',pinta);
+$('#t3l2-par').addEventListener('click',function(){$('#t3l2-txt').value=TEXTO_CURSO;pinta();});
+pinta();
+})();
+</script>
+</body>
+</html>

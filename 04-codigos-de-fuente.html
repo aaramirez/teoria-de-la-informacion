@@ -1,0 +1,698 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Códigos de fuente · Teoría de la información · Teoría de la información</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="La medida de Shannon y lo que permite: entropía, información mutua, compresión con Huffman, codificación aritmética y LZ, compresión con pérdida, capacidad de canal y códigos correctores de Hamming a LDPC, con un compresor que se construye en el curso.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous" referrerpolicy="no-referrer">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="codigos-de-fuente">
+<header class="topbar"><a class="brand" href="index.html">Teoría de la <b>información</b></a><span class="eyebrow">Curso visual e interactivo · Computación</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 04 DE 12</span><h1>Códigos de fuente y el primer teorema de Shannon</h1><p class="lede">El compresor del capítulo 1 solo contaba letras, y el del capítulo 2 midió cuántos bits pide cada una en promedio: la entropía. Falta la pregunta del ingeniero: ¿existe un código que de verdad gaste esa cantidad, y se puede gastar menos? Este capítulo no agrega código al compresor, le fija las reglas del juego: qué es un código que se pueda leer sin ambigüedad, cuánto «presupuesto de palabras cortas» hay (la desigualdad de Kraft), por qué ningún código baja de la entropía y cómo, codificando por bloques, se llega tan cerca como se quiera. Los capítulos 5 y 6 construyen los códigos que apuntan ahí.</p></header>
+<p class="aviso-curado" role="note">El material de Computación está en proceso de curado: puede tener errores.</p>
+<section><h2>Códigos de longitud fija y variable: el Morse como ejemplo</h2><div class="prose"><p>Un <b>código de fuente</b> (<i>source code</i>) asigna a cada símbolo de una fuente una cadena de bits, su <b>palabra de código</b> (<i>codeword</i>). Dicho con precisión: si la fuente emite símbolos de un alfabeto <span class="math">\mathcal{X}</span> con probabilidades <span class="math">p(x)</span>, un código es una función <span class="math">C</span> que a cada <span class="math">x</span> le da una cadena binaria <span class="math">C(x)</span> de largo <span class="math">\ell(x)</span>, y su <b>longitud media</b> (<i>expected length</i>) es</p><div class="math-display">L(C) = \sum_{x \in \mathcal{X}} p(x)\,\ell(x).</div><p><span class="math">L</span> se mide en bits por símbolo, la misma unidad que la entropía <span class="math">H</span> del <a href="02-entropia.html">capítulo 2</a>, y por eso se pueden comparar: el curso entero gira alrededor de esa comparación.</p><p>El código más simple es el de <b>longitud fija</b>: con <span class="math">K</span> símbolos distintos, cada uno recibe <span class="math">\lceil \log_2 K \rceil</span> bits. Los 34 caracteres del párrafo del curso (el comienzo del Quijote) caben en 6 bits cada uno; los 256 valores de un byte, en 8. Es fácil de leer (se corta cada 6 bits) pero ignora cuánto se usa cada símbolo, y el párrafo tiene una entropía de orden 0 de 4,198 bits por carácter, mucho menos que 6.</p></div><div class="analogia"><b>Imagínalo así</b><p>En un chat escribes «xq» o «tqm» para lo que dices todos los días y deletreas completa la palabra rara. Las lenguas hacen lo mismo sin que nadie lo decida: «y», «de» y «la» son cortísimas y «electroencefalograma» es larguísima porque casi nunca se dice. Un código de <b>longitud variable</b> (<i>variable-length code</i>) aplica esa economía a los bits: lo frecuente se acorta, lo raro se alarga, y el promedio baja.</p></div><div class="prose"><p>El ejemplo histórico es el código Morse. Alfred Vail, que trabajó con Samuel Morse en el telégrafo, lo diseñó hacia 1840 de modo que las letras más usadas del inglés tuvieran las señales más cortas: la <code>E</code> es un solo punto (<code>·</code>), la <code>T</code> una sola raya (<code>−</code>), y la <code>Q</code> (<code>− − · −</code>) o la <code>Z</code> (<code>− − · ·</code>) cuestan cuatro señales. Sobre las 1,67 millones de letras de <code>quijote.txt</code> (sin tildes y con la ñ como n), el Morse gasta <b>2,57 señales por letra</b> en promedio, contra las 5 que exigiría un código de longitud fija con puntos y rayas (porque <span class="math">2^5 = 32 \ge 26</span>). El Morse también delata que se pensó para otro idioma: en el Quijote la <code>q</code> (1,96 % de las letras, por «que») es unas cinco veces más frecuente que la <code>z</code> (0,39 %), y las dos cuestan cuatro señales.</p><p>Veamos la idea en pequeño, con una fuente de cuatro símbolos de probabilidades <span class="math">\tfrac12, \tfrac14, \tfrac18, \tfrac18</span>.</p></div><figure class="fig fig-comparacion" id="04-diagrama-1"><div class="lienzo"><svg viewBox="0 0 900 340" style="min-width:760px" role="img" aria-label="Una misma fuente de cuatro símbolos A, B, C y D con probabilidades 1/2, 1/4, 1/8 y 1/8, codificada de dos maneras. El código de longitud fija usa dos bits para cada símbolo y su longitud media es 2 bits. El código de longitud variable usa 0, 10, 110 y 111, con longitud media 1,75 bits, que es exactamente la entropía de la fuente." xmlns="http://www.w3.org/2000/svg"><defs><marker id="f41-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="f41-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="f41-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker><marker id="f41-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">LONGITUD FIJA CONTRA LONGITUD VARIABLE: LOS SÍMBOLOS FRECUENTES SE ACORTAN</text>
+<text x="60" y="56" class="t t-xs t-b t-m" text-anchor="middle">símbolo</text>
+<text x="150" y="56" class="t t-xs t-b t-m" text-anchor="middle">probabilidad</text>
+<text x="270" y="56" class="t t-xs t-b t-m" text-anchor="middle">longitud fija</text>
+<text x="420" y="56" class="t t-xs t-b t-m" text-anchor="middle">longitud variable</text>
+<text x="560" y="56" class="t t-xs t-b t-m" text-anchor="middle">p × largo</text>
+<rect x="30" y="68" width="580" height="38" rx="6" class="caja" style=""/>
+<text x="60" y="93" class="t t-b" text-anchor="middle">A</text>
+<text x="150" y="93" class="t t-mono" text-anchor="middle">1/2</text>
+<rect x="234" y="74" width="72" height="26" rx="6" class="caja" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1.5"/>
+<text x="270" y="92" class="t t-mono t-b" text-anchor="middle">00</text>
+<rect x="384" y="74" width="72" height="26" rx="6" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5"/>
+<text x="420" y="92" class="t t-mono t-b" text-anchor="middle">0</text>
+<text x="560" y="93" class="t t-s t-mono" text-anchor="middle">1/2 × 1 = 0,5</text>
+<rect x="30" y="114" width="580" height="38" rx="6" class="caja" style=""/>
+<text x="60" y="139" class="t t-b" text-anchor="middle">B</text>
+<text x="150" y="139" class="t t-mono" text-anchor="middle">1/4</text>
+<rect x="234" y="120" width="72" height="26" rx="6" class="caja" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1.5"/>
+<text x="270" y="138" class="t t-mono t-b" text-anchor="middle">01</text>
+<rect x="384" y="120" width="72" height="26" rx="6" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5"/>
+<text x="420" y="138" class="t t-mono t-b" text-anchor="middle">10</text>
+<text x="560" y="139" class="t t-s t-mono" text-anchor="middle">1/4 × 2 = 0,5</text>
+<rect x="30" y="160" width="580" height="38" rx="6" class="caja" style=""/>
+<text x="60" y="185" class="t t-b" text-anchor="middle">C</text>
+<text x="150" y="185" class="t t-mono" text-anchor="middle">1/8</text>
+<rect x="234" y="166" width="72" height="26" rx="6" class="caja" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1.5"/>
+<text x="270" y="184" class="t t-mono t-b" text-anchor="middle">10</text>
+<rect x="384" y="166" width="72" height="26" rx="6" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5"/>
+<text x="420" y="184" class="t t-mono t-b" text-anchor="middle">110</text>
+<text x="560" y="185" class="t t-s t-mono" text-anchor="middle">1/8 × 3 = 0,375</text>
+<rect x="30" y="206" width="580" height="38" rx="6" class="caja" style=""/>
+<text x="60" y="231" class="t t-b" text-anchor="middle">D</text>
+<text x="150" y="231" class="t t-mono" text-anchor="middle">1/8</text>
+<rect x="234" y="212" width="72" height="26" rx="6" class="caja" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1.5"/>
+<text x="270" y="230" class="t t-mono t-b" text-anchor="middle">11</text>
+<rect x="384" y="212" width="72" height="26" rx="6" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5"/>
+<text x="420" y="230" class="t t-mono t-b" text-anchor="middle">111</text>
+<text x="560" y="231" class="t t-s t-mono" text-anchor="middle">1/8 × 3 = 0,375</text>
+<text x="270" y="268" class="t t-s t-b" text-anchor="middle" style="fill:var(--warm)">media: 2 bits</text>
+<text x="420" y="268" class="t t-s t-b" text-anchor="middle" style="fill:var(--accent)">media: 1,75 bits</text>
+<text x="560" y="268" class="t t-s t-mono t-b" text-anchor="middle">suma = 1,75</text>
+<text x="660" y="56" class="t t-xs t-b t-m" text-anchor="start">BITS POR SÍMBOLO</text>
+<rect x="660" y="82" width="200" height="34" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1.2"/>
+<text x="760" y="104" class="t t-s t-b" text-anchor="middle">fijo: 2</text>
+<rect x="660" y="134" width="175" height="34" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.2"/>
+<text x="747" y="156" class="t t-s t-b" text-anchor="middle">variable: 1,75</text>
+<line x1="835" y1="74" x2="835" y2="184" style="stroke:var(--good);stroke-width:2;stroke-dasharray:5 4"/>
+<text x="835" y="200" class="t t-s t-b" text-anchor="middle" style="fill:var(--good)">H = 1,75</text>
+<line x1="660" y1="176" x2="660" y2="70" style="stroke:var(--muted);stroke-width:1"/>
+<rect x="30" y="290" width="840" height="38" rx="6" class="caja" style=""/>
+<text x="450" y="314" class="t t-s" text-anchor="middle">Cada símbolo paga −log₂ p bits: 1, 2, 3 y 3. Aquí esos números son enteros, y por eso el código llega justo a la entropía.</text>
+</svg></div><figcaption><b>Longitud fija contra longitud variable.</b> El código de dos bits gasta 2 bits por símbolo. El de longitud variable (<code>0</code>, <code>10</code>, <code>110</code>, <code>111</code>) le da a la <code>A</code>, que sale la mitad de las veces, una sola cifra, y gasta en promedio <span class="math">\tfrac12 \cdot 1 + \tfrac14 \cdot 2 + \tfrac18 \cdot 3 + \tfrac18 \cdot 3 = 1{,}75</span> bits. Es exactamente la entropía de la fuente: no hay manera de bajar más.</figcaption></figure><div class="prose"><p>El precio de la longitud variable es un problema que la longitud fija no tiene: ¿cómo sabe el receptor dónde termina una palabra y empieza la siguiente? El Morse lo resuelve con <b>silencios</b> entre letras, es decir, con un tercer símbolo además del punto y la raya, y por eso no es un código binario puro. En un archivo no hay silencios: solo ceros y unos. La siguiente sección dice qué hay que exigirle a un código para poder leerlo sin ellos.</p></div></section>
+<section><h2>Códigos unívocamente decodificables y códigos prefijo</h2><div class="prose"><p>Una <b>secuencia de símbolos</b> se codifica pegando las palabras una tras otra. Un código es <b>unívocamente decodificable</b> (<i>uniquely decodable</i>, UD) si dos secuencias distintas de símbolos nunca producen la misma cadena de bits: de la cadena se puede recuperar el mensaje, sin separadores. Algunos códigos fallan en eso, y otros cumplen pero con una incomodidad:</p><ul><li><span class="math">\{0,\ 01,\ 10\}</span> <b>no</b> es UD. Si <code>A = 0</code>, <code>B = 01</code> y <code>C = 10</code>, la cadena <code>010</code> puede ser <code>AC</code> (<code>0</code>, <code>10</code>) o <code>BA</code> (<code>01</code>, <code>0</code>).</li><li><span class="math">\{0,\ 01,\ 011\}</span> <b>sí</b> es UD: cada palabra empieza en <code>0</code> y los unos que siguen pertenecen a ella, así que se corta justo antes de cada <code>0</code> nuevo. Pero para saber que <code>0</code> era una <code>A</code> hay que mirar el bit siguiente: el decodificador tiene que esperar.</li><li><span class="math">\{0,\ 10,\ 110,\ 111\}</span> es un <b>código prefijo</b> (<i>prefix code</i>): ninguna palabra es el comienzo de otra. En cuanto llegan los bits de una palabra, se sabe que terminó, sin mirar adelante. Por eso también se llaman <b>instantáneos</b> (<i>instantaneous codes</i>).</li></ul></div><figure class="fig fig-esquema" id="04-diagrama-2"><div class="lienzo"><svg viewBox="0 0 900 350" style="min-width:760px" role="img" aria-label="Cuatro familias de códigos anidadas, de la más grande a la más pequeña. Todos los códigos contienen a los códigos no singulares, que contienen a los unívocamente decodificables, que contienen a los códigos prefijo. Ejemplos: {0, 0, 1} es singular; {0, 01, 10} no es decodificable porque 010 es AC o BA; {0, 01, 011} sí lo es pero obliga a mirar adelante; {0, 10, 110, 111} es prefijo y se decodifica al instante." xmlns="http://www.w3.org/2000/svg"><defs><marker id="f42-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="f42-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="f42-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker><marker id="f42-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">CUATRO FAMILIAS ANIDADAS DE CÓDIGOS</text>
+<rect x="20" y="36" width="860" height="300" rx="14" class="caja" style=""/>
+<text x="36" y="60" class="t t-s t-b" text-anchor="start">Todos los códigos</text>
+<text x="864" y="60" class="t t-s t-mono" text-anchor="end">{0, 0, 1}: A y B comparten palabra, no se distinguen ni solos</text>
+<rect x="44" y="92" width="812" height="226" rx="14" class="caja" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1.8"/>
+<text x="60" y="116" class="t t-s t-b" text-anchor="start">No singulares: cada símbolo, una palabra distinta</text>
+<text x="840" y="116" class="t t-s t-mono" text-anchor="end">{0, 01, 10}: «010» puede ser AC o BA</text>
+<rect x="68" y="148" width="764" height="152" rx="14" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.8"/>
+<text x="84" y="172" class="t t-s t-b" text-anchor="start">Unívocamente decodificables (UD)</text>
+<text x="816" y="172" class="t t-s t-mono" text-anchor="end">{0, 01, 011}: sí, pero hay que mirar adelante</text>
+<rect x="92" y="204" width="716" height="84" rx="14" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.8"/>
+<text x="108" y="228" class="t t-s t-b" text-anchor="start">Códigos prefijo (instantáneos)</text>
+<text x="792" y="228" class="t t-s t-mono" text-anchor="end">{0, 10, 110, 111}: se decodifica al llegar la última cifra</text>
+<text x="450" y="250" class="t t-s" text-anchor="middle">Kraft: un código prefijo con esos largos existe si y solo si Σ 2^(−l) ≤ 1.</text>
+<text x="450" y="270" class="t t-s" text-anchor="middle">McMillan: todo código UD también cumple Σ 2^(−l) ≤ 1, así que no gana nada sobre los prefijo.</text>
+<text x="450" y="330" class="t t-xs t-m" text-anchor="middle">los anidados son cada vez más exigentes, y cada uno cumple todo lo del anterior</text>
+</svg></div><figcaption><b>Cuatro familias anidadas.</b> Un código puede ser tan malo que dos símbolos compartan palabra (un código <b>singular</b>, <i>singular code</i>; los demás son <b>no singulares</b>, <i>non-singular</i>); puede dar palabras distintas pero ser ambiguo al pegarlas; puede ser decodificable pero con espera; o puede ser prefijo. Cada familia es más exigente que la anterior y las contiene dentro. Los ejemplos de cada anillo son los del texto.</figcaption></figure><div class="prose"><p>La decodificación de un código prefijo es mecánica: se recorre un árbol desde la raíz, bit por bit, y al llegar a una hoja se emite el símbolo y se vuelve a la raíz. Esa sencillez cuesta, en principio, algo: ¿no habrá códigos UD con longitudes medias mejores que cualquier prefijo? La próxima sección responde que no, y lo demuestra: <b>para todo lo que importa en este curso basta con los códigos prefijo</b>.</p></div></section>
+<section><h2>Los árboles de código y la desigualdad de Kraft-McMillan</h2><div class="prose"><p>Todo código binario se dibuja en un árbol binario: de cada nodo salen dos ramas, <code>0</code> y <code>1</code>, y cada palabra es el camino de la raíz a un nodo. Un código es prefijo exactamente cuando todas sus palabras son <b>hojas</b>: si una palabra estuviera en un nodo interno, sería el comienzo de las palabras que cuelgan de él. Una palabra de largo <span class="math">\ell</span> «consume» el subárbol que cuelga de ella, y ese subárbol es mayor cuanto más corta es la palabra. La <b>desigualdad de Kraft</b> (<i>Kraft inequality</i>) pone la contabilidad exacta de esa competencia.</p></div><div class="enunciado enunciado-teorema" id="c4-kraft"><p class="enunciado-t"><b>Teorema 4.1</b> <span class="nombre">(desigualdad de Kraft (1949))</span></p><p>Dados largos enteros positivos <span class="math">\ell_1, \dots, \ell_m</span>, existe un código binario prefijo con esos largos si y solo si</p><div class="math-display">\sum_{i=1}^{m} 2^{-\ell_i} \le 1.</div></div><details class="demostracion" open><summary>Demostración · <a class="ref" href="#c4-kraft">Teorema 4.1</a></summary><p>La idea es leer cada palabra como un intervalo. A una palabra <span class="math">c = c_1 c_2 \cdots c_\ell</span> le corresponde el intervalo de <span class="math">[0, 1)</span> de números cuya expansión binaria empieza por <span class="math">0{,}c_1 c_2 \cdots c_\ell</span>, es decir,</p><div class="math-display">I(c) = \bigl[\,0{,}c_1\cdots c_\ell,\ 0{,}c_1\cdots c_\ell + 2^{-\ell}\bigr),</div><p>un intervalo de longitud <span class="math">2^{-\ell}</span>. La palabra <span class="math">c'</span> extiende a <span class="math">c</span> si y solo si <span class="math">I(c') \subseteq I(c)</span>, y dos de estos intervalos o están uno dentro del otro o son disjuntos. Por lo tanto: <i>un conjunto de palabras es prefijo si y solo si sus intervalos son disjuntos.</i></p><p>(<span class="math">\Rightarrow</span>) Si el código es prefijo, los intervalos <span class="math">I(c_1), \dots, I(c_m)</span> son disjuntos y caben dentro de <span class="math">[0, 1)</span>, que mide 1. La suma de sus longitudes no puede pasar de 1: <span class="math">\sum 2^{-\ell_i} \le 1</span>.</p><p>(<span class="math">\Leftarrow</span>) Supón <span class="math">\sum 2^{-\ell_i} \le 1</span> y ordena los largos de menor a mayor: <span class="math">\ell_1 \le \ell_2 \le \dots \le \ell_m</span>. Coloca los intervalos uno a continuación del otro, de izquierda a derecha, empezando en 0: el <span class="math">i</span>-ésimo comienza en <span class="math">a_i = \sum_{j&lt;i} 2^{-\ell_j}</span> y mide <span class="math">2^{-\ell_i}</span>. Todos caben porque la suma total es <span class="math">\le 1</span>, y son disjuntos por construcción. Falta ver que cada uno es un intervalo de la forma <span class="math">I(c)</span> para alguna palabra <span class="math">c</span> de largo <span class="math">\ell_i</span>, y eso pasa cuando <span class="math">a_i</span> es múltiplo de <span class="math">2^{-\ell_i}</span>. Lo es: cada sumando <span class="math">2^{-\ell_j}</span> con <span class="math">j &lt; i</span> es múltiplo de <span class="math">2^{-\ell_i}</span> porque <span class="math">\ell_j \le \ell_i</span>. La palabra <span class="math">c_i</span> son los primeros <span class="math">\ell_i</span> dígitos binarios de <span class="math">a_i</span>. Como los intervalos son disjuntos, el código es prefijo. <span class="math">\blacksquare</span></p><p class="qed" aria-hidden="true">∎</p></details><div class="prose"><p>La demostración es también un <b>algoritmo</b>: ordenar los largos y escribir <span class="math">a_i</span> en binario da el código. Es exactamente lo que hace la función <code>codigo_prefijo</code> de la práctica de este capítulo, y la asignación «canónica» del capítulo 5. Y la imagen de los intervalos, repartir <span class="math">[0,1)</span> en trozos de longitud <span class="math">2^{-\ell}</span>, reaparecerá en el capítulo 6, donde ya no serán las palabras sino mensajes enteros los que se reparten el intervalo.</p></div><figure class="fig fig-flujo" id="04-diagrama-6"><div class="lienzo"><svg viewBox="0 0 900 400" style="min-width:780px" role="img" aria-label="Construcción de un código prefijo a partir de largos, la demostración de Kraft como algoritmo. Se ordenan los largos de menor a mayor y se empieza con a igual a cero. Para cada largo, la palabra son los primeros dígitos binarios de a, y luego a aumenta en 2 elevado a menos el largo. Se repite mientras queden largos. Para los largos 1, 2, 3 y 3 salen las palabras 0, 10, 110 y 111, y a termina en 1." xmlns="http://www.w3.org/2000/svg"><defs><marker id="f46-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="f46-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">LA DEMOSTRACIÓN DE KRAFT COMO ALGORITMO: DE LOS LARGOS AL CÓDIGO</text>
+<rect x="30" y="44" width="350" height="44" rx="8" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.8"/><text x="205" y="71" class="t t-s" text-anchor="middle">1. Ordena los largos de menor a mayor</text>
+<line x1="205" y1="88" x2="205" y2="112" style="stroke:var(--muted);stroke-width:1.8" marker-end="url(#f46-m)"/>
+<rect x="30" y="112" width="350" height="44" rx="8" class="caja" style=""/><text x="205" y="139" class="t t-s" text-anchor="middle">2. Empieza con a = 0</text>
+<line x1="205" y1="156" x2="205" y2="180" style="stroke:var(--muted);stroke-width:1.8" marker-end="url(#f46-m)"/>
+<rect x="30" y="180" width="350" height="44" rx="8" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.8"/><text x="205" y="207" class="t t-s" text-anchor="middle">3. Palabra = primeros ℓ dígitos binarios de a</text>
+<line x1="205" y1="224" x2="205" y2="248" style="stroke:var(--muted);stroke-width:1.8" marker-end="url(#f46-m)"/>
+<rect x="30" y="248" width="350" height="44" rx="8" class="caja" style=""/><text x="205" y="275" class="t t-s" text-anchor="middle">4. Avanza: a = a + 2^(−ℓ)</text>
+<line x1="205" y1="292" x2="205" y2="314" style="stroke:var(--muted);stroke-width:1.8" marker-end="url(#f46-m)"/>
+<polygon points="205,314 335,342 205,370 75,342" class="caja" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1.6"/><text x="205" y="346" class="t t-s" text-anchor="middle">¿quedan largos?</text>
+<path d="M75 342 L16 342 L16 202 L30 202" fill="none" style="stroke:var(--accent);stroke-width:1.8" marker-end="url(#f46-a)"/><text x="46" y="334" class="t t-xs t-b" text-anchor="middle" style="fill:var(--accent)">sí</text>
+<line x1="335" y1="342" x2="400" y2="342" style="stroke:var(--muted);stroke-width:1.8" marker-end="url(#f46-m)"/><text x="368" y="334" class="t t-xs t-b t-m" text-anchor="middle">no</text>
+<text x="406" y="346" class="t t-xs t-m" text-anchor="start">listo</text>
+<text x="650" y="62" class="t t-xs t-b t-m" text-anchor="middle">EJEMPLO CON LOS LARGOS 1, 2, 3, 3</text>
+<text x="470" y="96" class="t t-xs t-b t-m" text-anchor="middle">largo ℓ</text>
+<text x="560" y="96" class="t t-xs t-b t-m" text-anchor="middle">a</text>
+<text x="680" y="96" class="t t-xs t-b t-m" text-anchor="middle">palabra</text>
+<text x="800" y="96" class="t t-xs t-b t-m" text-anchor="middle">a nuevo</text>
+<rect x="420" y="108" width="440" height="40" rx="6" class="caja" style=""/>
+<text x="470" y="133" class="t t-mono" text-anchor="middle">1</text>
+<text x="560" y="133" class="t t-s t-mono" text-anchor="middle">0</text>
+<rect x="640" y="114" width="80" height="28" rx="6" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.8"/><text x="680" y="133" class="t t-mono t-b" text-anchor="middle">0</text>
+<text x="800" y="133" class="t t-s t-mono" text-anchor="middle">1/2</text>
+<rect x="420" y="160" width="440" height="40" rx="6" class="caja" style=""/>
+<text x="470" y="185" class="t t-mono" text-anchor="middle">2</text>
+<text x="560" y="185" class="t t-s t-mono" text-anchor="middle">1/2 = 0,10</text>
+<rect x="640" y="166" width="80" height="28" rx="6" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.8"/><text x="680" y="185" class="t t-mono t-b" text-anchor="middle">10</text>
+<text x="800" y="185" class="t t-s t-mono" text-anchor="middle">3/4</text>
+<rect x="420" y="212" width="440" height="40" rx="6" class="caja" style=""/>
+<text x="470" y="237" class="t t-mono" text-anchor="middle">3</text>
+<text x="560" y="237" class="t t-s t-mono" text-anchor="middle">3/4 = 0,110</text>
+<rect x="640" y="218" width="80" height="28" rx="6" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.8"/><text x="680" y="237" class="t t-mono t-b" text-anchor="middle">110</text>
+<text x="800" y="237" class="t t-s t-mono" text-anchor="middle">7/8</text>
+<rect x="420" y="264" width="440" height="40" rx="6" class="caja" style=""/>
+<text x="470" y="289" class="t t-mono" text-anchor="middle">3</text>
+<text x="560" y="289" class="t t-s t-mono" text-anchor="middle">7/8 = 0,111</text>
+<rect x="640" y="270" width="80" height="28" rx="6" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.8"/><text x="680" y="289" class="t t-mono t-b" text-anchor="middle">111</text>
+<text x="800" y="289" class="t t-s t-mono" text-anchor="middle">1</text>
+<text x="660" y="330" class="t t-s" text-anchor="middle">Cada paso pega la palabra justo después de la anterior en [0, 1):</text>
+<text x="660" y="350" class="t t-s" text-anchor="middle">a es dónde empieza su intervalo y 2^(−ℓ) cuánto mide.</text><text x="660" y="372" class="t t-s" text-anchor="middle">Si a llegara a pasar de 1, la suma de Kraft era mayor que 1.</text>
+</svg></div><figcaption><b>La construcción como algoritmo.</b> A la izquierda, los cuatro pasos: ordenar los largos, empezar con <span class="math">a = 0</span>, escribir como palabra los primeros <span class="math">\ell</span> dígitos binarios de <span class="math">a</span> y avanzar <span class="math">a</span> en <span class="math">2^{-\ell}</span>, mientras queden largos (la flecha azul vuelve al paso 3). A la derecha, la corrida con los largos 1, 2, 3 y 3: <span class="math">a</span> pasa por <span class="math">0</span>, <span class="math">\tfrac12</span>, <span class="math">\tfrac34</span> y <span class="math">\tfrac78</span> y las palabras salen <code>0</code>, <code>10</code>, <code>110</code> y <code>111</code>. Para leerlo, sigue una fila de la tabla: es una vuelta de los pasos 3 y 4.</figcaption></figure><figure class="fig fig-esquema" id="04-diagrama-3"><div class="lienzo"><svg viewBox="0 0 900 440" style="min-width:760px" role="img" aria-label="Árbol binario de profundidad 3 con el código prefijo A=0, B=10, C=110, D=111. Cada hoja del código es una palabra y sus descendientes quedan prohibidos. Debajo, el intervalo [0, 1) dividido en ocho partes iguales: A ocupa la mitad (1/2), B la cuarta parte (1/4), C y D la octava parte (1/8 cada una). Las longitudes suman 1: el presupuesto de Kraft se gasta entero." xmlns="http://www.w3.org/2000/svg"><defs><marker id="f43-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="f43-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="f43-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker><marker id="f43-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">UN CÓDIGO PREFIJO ES UN CONJUNTO DE HOJAS DEL ÁRBOL, Y CADA HOJA GASTA 2^(−l) DEL PRESUPUESTO 1</text>
+<line x1="450" y1="70" x2="250" y2="116" style="stroke:var(--muted);stroke-width:1.4"/>
+<text x="341" y="93" class="t t-xs t-mono t-b t-m" text-anchor="middle">0</text>
+<line x1="450" y1="70" x2="650" y2="116" style="stroke:var(--muted);stroke-width:1.4"/>
+<text x="559" y="93" class="t t-xs t-mono t-b t-m" text-anchor="middle">1</text>
+<line x1="250" y1="140" x2="150" y2="186" style="stroke:var(--muted);stroke-width:1.4;stroke-dasharray:5 4;opacity:0.35"/>
+<text x="191" y="163" class="t t-xs t-mono t-b t-m" text-anchor="middle">0</text>
+<line x1="250" y1="140" x2="350" y2="186" style="stroke:var(--muted);stroke-width:1.4;stroke-dasharray:5 4;opacity:0.35"/>
+<text x="309" y="163" class="t t-xs t-mono t-b t-m" text-anchor="middle">1</text>
+<line x1="650" y1="140" x2="550" y2="186" style="stroke:var(--muted);stroke-width:1.4"/>
+<text x="591" y="163" class="t t-xs t-mono t-b t-m" text-anchor="middle">0</text>
+<line x1="650" y1="140" x2="750" y2="186" style="stroke:var(--muted);stroke-width:1.4"/>
+<text x="709" y="163" class="t t-xs t-mono t-b t-m" text-anchor="middle">1</text>
+<line x1="150" y1="210" x2="100" y2="256" style="stroke:var(--muted);stroke-width:1.4;stroke-dasharray:5 4;opacity:0.35"/>
+<text x="116" y="233" class="t t-xs t-mono t-b t-m" text-anchor="middle">0</text>
+<line x1="150" y1="210" x2="200" y2="256" style="stroke:var(--muted);stroke-width:1.4;stroke-dasharray:5 4;opacity:0.35"/>
+<text x="184" y="233" class="t t-xs t-mono t-b t-m" text-anchor="middle">1</text>
+<line x1="350" y1="210" x2="300" y2="256" style="stroke:var(--muted);stroke-width:1.4;stroke-dasharray:5 4;opacity:0.35"/>
+<text x="316" y="233" class="t t-xs t-mono t-b t-m" text-anchor="middle">0</text>
+<line x1="350" y1="210" x2="400" y2="256" style="stroke:var(--muted);stroke-width:1.4;stroke-dasharray:5 4;opacity:0.35"/>
+<text x="384" y="233" class="t t-xs t-mono t-b t-m" text-anchor="middle">1</text>
+<line x1="550" y1="210" x2="500" y2="256" style="stroke:var(--muted);stroke-width:1.4;stroke-dasharray:5 4;opacity:0.35"/>
+<text x="516" y="233" class="t t-xs t-mono t-b t-m" text-anchor="middle">0</text>
+<line x1="550" y1="210" x2="600" y2="256" style="stroke:var(--muted);stroke-width:1.4;stroke-dasharray:5 4;opacity:0.35"/>
+<text x="584" y="233" class="t t-xs t-mono t-b t-m" text-anchor="middle">1</text>
+<line x1="750" y1="210" x2="700" y2="256" style="stroke:var(--muted);stroke-width:1.4"/>
+<text x="716" y="233" class="t t-xs t-mono t-b t-m" text-anchor="middle">0</text>
+<line x1="750" y1="210" x2="800" y2="256" style="stroke:var(--muted);stroke-width:1.4"/>
+<text x="784" y="233" class="t t-xs t-mono t-b t-m" text-anchor="middle">1</text>
+<circle cx="450" cy="58" r="12" class="caja" style=""/>
+<rect x="233" y="113" width="34" height="30" rx="7" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:2"/>
+<text x="250" y="133" class="t t-b" text-anchor="middle">A</text>
+<circle cx="650" cy="128" r="12" class="caja" style=""/>
+<circle cx="150" cy="198" r="12" class="caja" style=""/>
+<circle cx="350" cy="198" r="12" class="caja" style=""/>
+<rect x="533" y="183" width="34" height="30" rx="7" class="caja" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:2"/>
+<text x="550" y="203" class="t t-b" text-anchor="middle">B</text>
+<circle cx="750" cy="198" r="12" class="caja" style=""/>
+<circle cx="100" cy="268" r="12" class="caja" style=""/>
+<circle cx="200" cy="268" r="12" class="caja" style=""/>
+<circle cx="300" cy="268" r="12" class="caja" style=""/>
+<circle cx="400" cy="268" r="12" class="caja" style=""/>
+<circle cx="500" cy="268" r="12" class="caja" style=""/>
+<circle cx="600" cy="268" r="12" class="caja" style=""/>
+<rect x="683" y="253" width="34" height="30" rx="7" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:2"/>
+<text x="700" y="273" class="t t-b" text-anchor="middle">C</text>
+<rect x="783" y="253" width="34" height="30" rx="7" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:2"/>
+<text x="800" y="273" class="t t-b" text-anchor="middle">D</text>
+<text x="70" y="198" class="t t-xs t-m" text-anchor="middle">prohibidos:</text>
+<text x="70" y="212" class="t t-xs t-m" text-anchor="middle">bajo una hoja</text>
+<line x1="250" y1="144" x2="250" y2="306" style="stroke:var(--muted);stroke-width:1;stroke-dasharray:5 4;opacity:0.7"/>
+<rect x="50" y="306" width="400" height="40" rx="4" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.6"/>
+<text x="250" y="331" class="t t-s t-mono t-b" text-anchor="middle">A = 0</text>
+<text x="250" y="364" class="t t-s t-mono" text-anchor="middle">[0, 1/2)</text>
+<text x="250" y="382" class="t t-s t-m" text-anchor="middle">2⁻¹ = 1/2</text>
+<line x1="550" y1="214" x2="550" y2="306" style="stroke:var(--muted);stroke-width:1;stroke-dasharray:5 4;opacity:0.7"/>
+<rect x="450" y="306" width="200" height="40" rx="4" class="caja" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1.6"/>
+<text x="550" y="331" class="t t-s t-mono t-b" text-anchor="middle">B = 10</text>
+<text x="550" y="364" class="t t-s t-mono" text-anchor="middle">[1/2, 3/4)</text>
+<text x="550" y="382" class="t t-s t-m" text-anchor="middle">2⁻² = 1/4</text>
+<line x1="700" y1="284" x2="700" y2="306" style="stroke:var(--muted);stroke-width:1;stroke-dasharray:5 4;opacity:0.7"/>
+<rect x="650" y="306" width="100" height="40" rx="4" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.6"/>
+<text x="700" y="331" class="t t-s t-mono t-b" text-anchor="middle">C = 110</text>
+<text x="700" y="364" class="t t-s t-mono" text-anchor="middle">[3/4, 7/8)</text>
+<text x="700" y="382" class="t t-s t-m" text-anchor="middle">2⁻³ = 1/8</text>
+<line x1="800" y1="284" x2="800" y2="306" style="stroke:var(--muted);stroke-width:1;stroke-dasharray:5 4;opacity:0.7"/>
+<rect x="750" y="306" width="100" height="40" rx="4" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.6"/>
+<text x="800" y="331" class="t t-s t-mono t-b" text-anchor="middle">D = 111</text>
+<text x="800" y="364" class="t t-s t-mono" text-anchor="middle">[7/8, 1)</text>
+<text x="800" y="382" class="t t-s t-m" text-anchor="middle">2⁻³ = 1/8</text>
+<rect x="50" y="396" width="800" height="34" rx="6" class="caja" style=""/>
+<text x="450" y="418" class="t t-s" text-anchor="middle">1/2 + 1/4 + 1/8 + 1/8 = 1: las cuatro palabras reparten el intervalo [0, 1) sin encimarse. Una quinta ya no cabría.</text>
+</svg></div><figcaption><b>Kraft en el árbol y en el intervalo.</b> Arriba, el código <code>A = 0</code>, <code>B = 10</code>, <code>C = 110</code>, <code>D = 111</code> como hojas de un árbol de profundidad 3; lo que cuelga de una hoja queda prohibido. Abajo, las mismas palabras como trozos de <span class="math">[0, 1)</span>: una palabra de largo <span class="math">\ell</span> gasta <span class="math">2^{-\ell}</span> del presupuesto de 1. Aquí se gasta entero (<span class="math">\tfrac12 + \tfrac14 + \tfrac18 + \tfrac18 = 1</span>): el código es <b>completo</b> (<i>complete code</i>: no sobra presupuesto).</figcaption></figure><div class="lab" id="04-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Arma un código prefijo sobre un árbol: coloca cada símbolo en un nodo y mira la suma de Kraft, la longitud media y la entropía</h3></div><p class="hint">Elige una fuente, toca un símbolo y toca (o arrastra el símbolo a) un nodo del árbol de profundidad 5. El laboratorio no te deja poner una palabra bajo otra ya colocada ni sobre ella: así el código sale siempre prefijo. Debajo ves el intervalo <span class="math">[0,1)</span> con lo que gastaste, la suma <span class="math">\sum 2^{-\ell}</span> y la longitud media contra la entropía. Prueba con <span class="math">\tfrac12, \tfrac14, \tfrac18, \tfrac18</span>: se puede llegar a <span class="math">L = H = 1{,}75</span>. Prueba con cuatro símbolos iguales y mira por qué dos bits para todos es lo mejor posible. Con ABRACADABRA el árbol se llena (Kraft = 1) y aun así <span class="math">L = 2{,}09 &gt; H = 2{,}04</span>: las probabilidades no son potencias de <span class="math">\tfrac12</span>.</p><style>
+[id="04-lab-1"] .t4l1-caja{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px;min-width:0}
+[id="04-lab-1"] .t4l1-rot{font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:block;margin:0 0 6px}
+[id="04-lab-1"] .t4l1-chips{display:flex;flex-wrap:wrap;gap:6px}
+[id="04-lab-1"] .t4l1-chip{cursor:grab;user-select:none;min-width:2.6rem;text-align:center}
+[id="04-lab-1"] .t4l1-chip.pon{background:var(--warm-soft);border-color:var(--warm);color:var(--warm)}
+[id="04-lab-1"] .t4l1-chip.puesto{background:var(--accent-soft);border-color:var(--accent)}
+[id="04-lab-1"] .t4l1-chip.pon.puesto{background:var(--warm-soft);border-color:var(--warm)}
+[id="04-lab-1"] svg.t4l1-svg{width:100%;max-width:680px;height:auto;display:block;margin:0 auto}
+[id="04-lab-1"] .t4l1-nodo{cursor:pointer}
+[id="04-lab-1"] .t4l1-nodo.libre:hover .t4l1-c{stroke:var(--warm);stroke-width:2.4}
+[id="04-lab-1"] .t4l1-nodo.bloq{cursor:not-allowed}
+[id="04-lab-1"] .t4l1-nodo.sobre{opacity:.28}
+[id="04-lab-1"] .t4l1-tbl{border-collapse:collapse;font:500 .78rem var(--f-mono);width:100%}
+[id="04-lab-1"] .t4l1-tbl th,[id="04-lab-1"] .t4l1-tbl td{border:1px solid var(--line);padding:3px 6px;text-align:right}
+[id="04-lab-1"] .t4l1-tbl th{font:600 .66rem var(--f-display);color:var(--muted);background:var(--paper)}
+[id="04-lab-1"] .t4l1-tbl td:first-child,[id="04-lab-1"] .t4l1-tbl th:first-child{text-align:center}
+[id="04-lab-1"] .t4l1-barra{height:12px;border-radius:6px;background:var(--paper);border:1px solid var(--line);overflow:hidden;margin:4px 0}
+[id="04-lab-1"] .t4l1-barra i{display:block;height:100%;background:var(--accent);width:0}
+[id="04-lab-1"] .t4l1-barra i.ok{background:var(--good)}
+[id="04-lab-1"] .t4l1-pan{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;align-items:start}
+</style>
+<div class="opciones">
+  <label>Fuente
+    <select id="t4l1-fuente">
+      <option value="a" selected>A, B, C, D con 1/2, 1/4, 1/8 y 1/8</option>
+      <option value="b">ABRACADABRA: A 5, B 2, C 1, D 1, R 2 (de 11)</option>
+      <option value="c">Cuatro símbolos iguales, 1/4 cada uno</option>
+      <option value="d">Seis símbolos: 0,30 0,25 0,20 0,10 0,10 0,05</option>
+    </select>
+  </label>
+</div>
+<div class="t4l1-caja"><span class="t4l1-rot">Paso 1: elige un símbolo (o arrástralo). Paso 2: pulsa o suelta sobre un nodo del árbol</span>
+  <div class="t4l1-chips" id="t4l1-chips" role="group" aria-label="Símbolos de la fuente"></div>
+</div>
+<div class="btns" role="group" aria-label="Acciones">
+  <button type="button" class="primary" id="t4l1-shannon">Asignar con la construcción de Kraft</button>
+  <button type="button" id="t4l1-borrar">Borrar todo</button>
+</div>
+<div class="t4l1-caja"><span class="t4l1-rot">Árbol binario de profundidad 5 (arriba) y el intervalo [0, 1) con lo que gastaste (abajo)</span>
+  <svg class="t4l1-svg" id="t4l1-svg" viewBox="0 0 640 362" role="img" aria-label="Árbol binario de profundidad 5 donde se colocan las palabras del código, con el intervalo unidad debajo que muestra cuánto del presupuesto de Kraft se ha gastado"></svg>
+</div>
+<div class="t4l1-pan">
+  <div class="t4l1-caja"><span class="t4l1-rot">Tu código</span>
+    <table class="t4l1-tbl" id="t4l1-tbl" aria-label="Código asignado a cada símbolo"></table></div>
+  <div class="t4l1-caja"><span class="t4l1-rot">Presupuesto de Kraft: Σ 2<sup>−l</sup></span>
+    <div class="t4l1-barra" aria-hidden="true"><i id="t4l1-bk"></i></div>
+    <div class="readout texto" id="t4l1-out" aria-live="polite"><span>Cargando…</span></div></div>
+</div>
+<p class="hint">Un nodo se puede usar como palabra si ninguna palabra ya puesta es su prefijo ni él es prefijo de una de ellas: así el código queda siempre «prefijo». Los nodos apagados cuelgan de una palabra y ya no sirven. Cada palabra de largo <i>l</i> gasta 2<sup>−<i>l</i></sup> del intervalo [0, 1): cuando la suma llega a 1 no cabe nada más. Con el botón «Asignar con la construcción de Kraft» el laboratorio pone, de los largos más cortos a los más largos, las palabras ⌈−log₂ <i>p</i>⌉ de la demostración.</p></div><div class="prose"><p>Hasta aquí, solo se ha hablado de códigos prefijo. ¿Y los UD que no son prefijo, como <span class="math">\{0, 01, 011\}</span>? McMillan (1956) probó que no abren más posibilidades: cumplen la misma desigualdad.</p></div><div class="enunciado enunciado-teorema" id="c4-mcmillan"><p class="enunciado-t"><b>Teorema 4.2</b> <span class="nombre">(McMillan (1956))</span></p><p>Todo código binario unívocamente decodificable, con largos <span class="math">\ell_1, \dots, \ell_m</span>, cumple <span class="math">\sum_{i} 2^{-\ell_i} \le 1</span>.</p></div><details class="demostracion" open><summary>Demostración · <a class="ref" href="#c4-mcmillan">Teorema 4.2</a></summary><p>Sea <span class="math">S = \sum_i 2^{-\ell_i}</span> y <span class="math">\ell_{\max}</span> el mayor largo. Elevemos <span class="math">S</span> a una potencia <span class="math">k</span> y desarrollemos el producto: cada término corresponde a elegir <span class="math">k</span> palabras (con repetición, en orden), <span class="math">x_1, \dots, x_k</span>, y vale <span class="math">2^{-(\ell(x_1) + \cdots + \ell(x_k))}</span>:</p><div class="math-display">S^k = \sum_{x_1, \dots, x_k} 2^{-(\ell(x_1) + \cdots + \ell(x_k))} = \sum_{m = k}^{k\,\ell_{\max}} A_k(m)\, 2^{-m},</div><p>donde <span class="math">A_k(m)</span> cuenta las <span class="math">k</span>-tuplas de palabras cuyo largo total es <span class="math">m</span>. Cada tupla, al pegar sus palabras, da una cadena de exactamente <span class="math">m</span> bits; como el código es UD, <b>dos tuplas distintas dan cadenas distintas</b>. Pero solo hay <span class="math">2^m</span> cadenas de <span class="math">m</span> bits, así que <span class="math">A_k(m) \le 2^m</span>. Entonces cada término vale a lo sumo 1, y hay a lo sumo <span class="math">k\,\ell_{\max}</span> términos:</p><div class="math-display">S^k \le k\,\ell_{\max} \quad\Longrightarrow\quad S \le (k\,\ell_{\max})^{1/k}.</div><p>Esto vale para <b>todo</b> <span class="math">k</span>. Cuando <span class="math">k \to \infty</span>, <span class="math">(k\,\ell_{\max})^{1/k} = e^{\ln(k\ell_{\max})/k} \to 1</span>. Luego <span class="math">S \le 1</span>. <span class="math">\blacksquare</span></p><p class="qed" aria-hidden="true">∎</p></details><div class="prose"><p>La consecuencia práctica es limpia. Si un código UD tiene ciertos largos, esos largos cumplen Kraft, y por el teorema de Kraft existe un código <b>prefijo</b> con los mismos largos y por lo tanto la misma longitud media. No se pierde nada pidiendo que sea prefijo, y se gana decodificación instantánea. De aquí en adelante, «código» quiere decir código prefijo.</p></div></section>
+<section><h2>La cota inferior: la longitud media nunca es menor que la entropía, con la demostración</h2><div class="prose"><p>Ahora sí la pregunta central: ¿cuánto puede bajar <span class="math">L</span>? La respuesta es la entropía, y ocupa unas pocas líneas.</p></div><div class="enunciado enunciado-teorema" id="c4-cota"><p class="enunciado-t"><b>Teorema 4.3</b> <span class="nombre">(cota inferior de la longitud media)</span></p><p>Todo código binario UD para una fuente con probabilidades <span class="math">p_1, \dots, p_m</span> cumple <span class="math">L \ge H(p)</span>. La igualdad vale si y solo si <span class="math">p_i = 2^{-\ell_i}</span> para todo <span class="math">i</span>.</p></div><details class="demostracion" open><summary>Demostración · <a class="ref" href="#c4-cota">Teorema 4.3</a></summary><p>Sea <span class="math">S = \sum_i 2^{-\ell_i}</span>, que por McMillan cumple <span class="math">S \le 1</span>, y defínase una distribución <span class="math">r_i = 2^{-\ell_i}/S</span> (suma 1). Entonces <span class="math">\ell_i = -\log_2 (r_i S)</span> y</p><div class="math-display">L - H = \sum_i p_i \ell_i + \sum_i p_i \log_2 p_i = \sum_i p_i \log_2 \frac{p_i}{r_i} + \log_2 \frac{1}{S} = D(p \,\|\, r) + \log_2 \frac{1}{S}.</div><p>El primer sumando es la <b>divergencia de Kullback-Leibler</b> (<i>Kullback-Leibler divergence</i>, la «distancia» asimétrica entre dos distribuciones), que no es negativa por la desigualdad de Gibbs del <a href="03-informacion-mutua-y-divergencia.html">capítulo 3</a>. (Una prueba directa: con <span class="math">\ln x \le x - 1</span>, <span class="math">-D(p\|r) = \sum p_i \log_2 \tfrac{r_i}{p_i} \le \log_2 e \sum p_i\bigl(\tfrac{r_i}{p_i} - 1\bigr) = \log_2 e\,(\sum r_i - 1) \le 0</span>.) El segundo es no negativo porque <span class="math">S \le 1</span>. Por tanto <span class="math">L - H \ge 0</span>.</p><p>La igualdad exige <span class="math">D(p\|r) = 0</span>, o sea <span class="math">p = r</span>, y <span class="math">S = 1</span>; juntas dan <span class="math">p_i = r_i = 2^{-\ell_i}</span>. <span class="math">\blacksquare</span></p><p class="qed" aria-hidden="true">∎</p></details><div class="prose"><p>Hay que leer lo que dice. Cada símbolo debería pagar su <b>sorpresa</b> (<i>surprisal</i>, la información de un suceso), <span class="math">-\log_2 p_i</span> bits (<a href="01-que-es-la-informacion.html">capítulo 1</a>): ni un bit menos. Un código solo puede pagar bits enteros, y solo paga exactamente la sorpresa cuando es un número entero, es decir, cuando <span class="math">p_i</span> es una potencia de <span class="math">\tfrac12</span>. En el ejemplo de la sección 1, <span class="math">\tfrac12, \tfrac14, \tfrac18, \tfrac18</span> lo son, y el código llega a <span class="math">H = 1{,}75</span>. En cualquier otro caso queda un sobrante, y el siguiente resultado dice que se puede mantener a menos de un bit.</p></div><div class="enunciado enunciado-teorema" id="c4-shannon"><p class="enunciado-t"><b>Teorema 4.4</b> <span class="nombre">(el código de Shannon)</span></p><p>Existe un código prefijo con <span class="math">H \le L &lt; H + 1</span>.</p></div><details class="demostracion" open><summary>Demostración · <a class="ref" href="#c4-shannon">Teorema 4.4</a></summary><p>Redondea cada sorpresa hacia arriba: <span class="math">\ell_i = \lceil -\log_2 p_i \rceil</span>. Entonces <span class="math">2^{-\ell_i} \le p_i</span>, y</p><div class="math-display">\sum_i 2^{-\ell_i} \le \sum_i p_i = 1,</div><p>así que por Kraft existe un código prefijo con esos largos. Como <span class="math">\ell_i &lt; -\log_2 p_i + 1</span>, multiplicando por <span class="math">p_i</span> y sumando, <span class="math">L &lt; H + 1</span>. La cota inferior es el teorema anterior. <span class="math">\blacksquare</span></p><p class="qed" aria-hidden="true">∎</p></details><div class="prose"><p>Al código con largos <span class="math">\lceil -\log_2 p \rceil</span> se le llama <b>código de Shannon</b>, y aparece en su artículo de 1948. Con ABRACADABRA (A 5, B 2, R 2, C 1, D 1, de 11), los largos son 2, 3, 3, 4 y 4: la media es 2,73 bits, dentro de <span class="math">[H, H+1) = [2{,}04;\ 3{,}04)</span> pero lejos de lo posible, como verás en el capítulo 5, donde Huffman logra 2,09. Con los bytes de <code>quijote.txt</code>, el de Shannon gasta 4,995 bits por byte contra <span class="math">H_0 = 4{,}527</span>: sobra casi medio bit por símbolo. Es una cota, no una receta: sirve para saber que el óptimo vive en <span class="math">[H, H+1)</span>, y por eso, al final, el óptimo se acerca a <span class="math">H</span> por la derecha y nunca por la izquierda.</p></div></section>
+<section><h2>El teorema de codificación de fuente: codificar por bloques para acercarse a H</h2><div class="prose"><p>Un bit de sobrante por símbolo es mucho cuando la entropía es pequeña. Una moneda que cae cara el 90 % de las veces tiene <span class="math">H = 0{,}469</span> bits, y cualquier código símbolo a símbolo gasta al menos <b>1 bit</b> (no se puede dar una palabra de menos de un bit). Es más del doble. La salida de Shannon es no codificar símbolos sino <b>bloques</b> de <span class="math">n</span> símbolos como si fueran uno solo.</p><p>Si la fuente es sin memoria (<span class="math">X_1, X_2, \dots</span> independientes con la misma distribución, el caso de este capítulo), la entropía del bloque <span class="math">X^n = (X_1, \dots, X_n)</span> es <span class="math">H(X^n) = nH</span> por la aditividad del <a href="02-entropia.html">capítulo 2</a>. Un código óptimo para los bloques, con largo medio <span class="math">L_n</span> bits <b>por bloque</b>, cumple por las dos cotas anteriores <span class="math">nH \le L_n &lt; nH + 1</span>, y dividiendo entre <span class="math">n</span>:</p><div class="math-display">H \;\le\; \frac{L_n}{n} \;&lt;\; H + \frac{1}{n}.</div><p>El sobrante de un bit se reparte entre los <span class="math">n</span> símbolos del bloque y se hace tan pequeño como se quiera. Eso es el teorema de Shannon de 1948, el <b>primer teorema de Shannon</b> o teorema de codificación de fuente sin ruido (<i>source coding theorem</i>).</p></div><div class="enunciado enunciado-teorema" id="c4-fuente"><p class="enunciado-t"><b>Teorema 4.5</b> <span class="nombre">(primer teorema de Shannon (codificación de fuente))</span></p><p>Sea una fuente sin memoria con entropía <span class="math">H</span>. (1) Para todo <span class="math">n</span> y todo código UD sobre bloques de <span class="math">n</span> símbolos, <span class="math">L_n / n \ge H</span>. (2) Para todo <span class="math">\varepsilon &gt; 0</span> existe <span class="math">n</span> y un código prefijo sobre bloques de <span class="math">n</span> símbolos con <span class="math">L_n / n &lt; H + \varepsilon</span>: basta <span class="math">n &gt; 1/\varepsilon</span>. En palabras: <b>la entropía es la tasa mínima de compresión sin pérdida, y se puede alcanzar tanto como se quiera.</b></p></div><div class="prose"><p>La demostración es lo que acabas de leer: (1) es la cota inferior aplicada a <span class="math">X^n</span>, y (2) es el código de Shannon para <span class="math">X^n</span> con <span class="math">n &gt; 1/\varepsilon</span>. Para una fuente con memoria vale lo mismo con la <b>tasa de entropía</b> (<i>entropy rate</i>, la entropía por símbolo a largo plazo) del capítulo 2, el límite de <span class="math">H(X^n)/n</span>.</p></div><figure class="fig fig-esquema" id="04-diagrama-4"><div class="lienzo"><svg viewBox="0 0 900 400" style="min-width:760px" role="img" aria-label="Recta de bits por símbolo para una fuente binaria con probabilidades 0,9 y 0,1, cuya entropía es 0,469. A la izquierda de la entropía ningún código cabe. Para cada tamaño de bloque n = 1, 2, 3, 4, 8 y 12 se muestra la franja entre H y H + 1/n donde cae la longitud media por símbolo y el valor que logra Huffman por bloques: 1,000; 0,645; 0,533; 0,493; 0,476 y 0,470." xmlns="http://www.w3.org/2000/svg"><defs><marker id="f44-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="f44-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="f44-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker><marker id="f44-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">CODIFICAR POR BLOQUES: LA FRANJA ENTRE H Y H + 1/n SE ESTRECHA (FUENTE BINARIA, p = 0,9)</text>
+<rect x="100" y="48" width="80.6769" height="286" style="fill:var(--warm-soft);stroke:none;opacity:0.55"/>
+<text x="140.338" y="84" class="t t-s t-b" text-anchor="middle" style="fill:var(--warm)">L &lt; H:</text>
+<text x="140.338" y="100" class="t t-s t-b" text-anchor="middle" style="fill:var(--warm)">imposible</text>
+<rect x="180.677" y="62" width="679.323" height="26" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="80" y="80" class="t t-s t-mono t-b" text-anchor="end">n = 1</text>
+<circle cx="801.538" cy="75" r="6" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:2"/>
+<text x="789.538" y="79" class="t t-s t-mono t-b" text-anchor="end" style="fill:var(--good)">1,000</text>
+<text x="192.677" y="80" class="t t-xs t-m" text-anchor="start">la franja llega hasta H + 1/n = 1,47 →</text>
+<rect x="180.677" y="106" width="584.615" height="26" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="80" y="124" class="t t-s t-mono t-b" text-anchor="end">n = 2</text>
+<circle cx="386.462" cy="119" r="6" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:2"/>
+<text x="398.462" y="123" class="t t-s t-mono t-b" text-anchor="start" style="fill:var(--good)">0,645</text>
+<rect x="180.677" y="150" width="389.744" height="26" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="80" y="168" class="t t-s t-mono t-b" text-anchor="end">n = 3</text>
+<circle cx="255.157" cy="163" r="6" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:2"/>
+<text x="267.157" y="167" class="t t-s t-mono t-b" text-anchor="start" style="fill:var(--good)">0,533</text>
+<rect x="180.677" y="194" width="292.308" height="26" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="80" y="212" class="t t-s t-mono t-b" text-anchor="end">n = 4</text>
+<circle cx="208.212" cy="207" r="6" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:2"/>
+<text x="220.212" y="211" class="t t-s t-mono t-b" text-anchor="start" style="fill:var(--good)">0,493</text>
+<rect x="180.677" y="238" width="146.154" height="26" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="80" y="256" class="t t-s t-mono t-b" text-anchor="end">n = 8</text>
+<circle cx="188.628" cy="251" r="6" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:2"/>
+<text x="200.628" y="255" class="t t-s t-mono t-b" text-anchor="start" style="fill:var(--good)">0,476</text>
+<rect x="180.677" y="282" width="97.4359" height="26" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="80" y="300" class="t t-s t-mono t-b" text-anchor="end">n = 12</text>
+<circle cx="181.823" cy="295" r="6" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:2"/>
+<text x="193.823" y="299" class="t t-s t-mono t-b" text-anchor="start" style="fill:var(--good)">0,470</text>
+<line x1="180.677" y1="50" x2="180.677" y2="334" style="stroke:var(--ink);stroke-width:2.4"/>
+<text x="180.677" y="350" class="t t-s t-b" text-anchor="middle">H = 0,469</text>
+<line x1="100" y1="334" x2="100" y2="340" style="stroke:var(--muted);stroke-width:1"/>
+<text x="100" y="366" class="t t-xs t-m" text-anchor="middle">0,4</text>
+<line x1="216.923" y1="334" x2="216.923" y2="340" style="stroke:var(--muted);stroke-width:1"/>
+<text x="216.923" y="366" class="t t-xs t-m" text-anchor="middle">0,5</text>
+<line x1="333.846" y1="334" x2="333.846" y2="340" style="stroke:var(--muted);stroke-width:1"/>
+<text x="333.846" y="366" class="t t-xs t-m" text-anchor="middle">0,6</text>
+<line x1="450.769" y1="334" x2="450.769" y2="340" style="stroke:var(--muted);stroke-width:1"/>
+<text x="450.769" y="366" class="t t-xs t-m" text-anchor="middle">0,7</text>
+<line x1="567.692" y1="334" x2="567.692" y2="340" style="stroke:var(--muted);stroke-width:1"/>
+<text x="567.692" y="366" class="t t-xs t-m" text-anchor="middle">0,8</text>
+<line x1="684.615" y1="334" x2="684.615" y2="340" style="stroke:var(--muted);stroke-width:1"/>
+<text x="684.615" y="366" class="t t-xs t-m" text-anchor="middle">0,9</text>
+<line x1="801.538" y1="334" x2="801.538" y2="340" style="stroke:var(--muted);stroke-width:1"/>
+<text x="801.538" y="366" class="t t-xs t-m" text-anchor="middle">1,0</text>
+<text x="870" y="384" class="t t-xs t-m" text-anchor="end">bits por símbolo</text>
+<text x="100" y="384" class="t t-xs t-m" text-anchor="start">franja azul: lo que garantiza H ≤ L &lt; H + 1/n · punto verde: lo que logra Huffman sobre bloques de n símbolos</text>
+</svg></div><figcaption><b>La franja se estrecha.</b> Para una moneda con <span class="math">p = 0{,}9</span>, la entropía es 0,469 bits. Codificar de a un símbolo gasta 1 bit, más del doble. Con bloques de <span class="math">n</span> símbolos el largo medio por símbolo cae en la franja entre <span class="math">H</span> y <span class="math">H + 1/n</span> (en azul); los puntos verdes son lo que logra de verdad el código de Huffman del capítulo 5 sobre bloques. Con <span class="math">n = 12</span> ya está a 0,001 bits de la entropía. Nunca cruza la línea de <span class="math">H</span> hacia la izquierda.</figcaption></figure><div class="prose"><p>La cuenta tiene su trampa práctica. Con bloques de <span class="math">n</span> símbolos hay <span class="math">|\mathcal{X}|^n</span> palabras: para 256 bytes y <span class="math">n = 4</span>, cuatro mil millones de entradas. Y hay que esperar a que se completen <span class="math">n</span> símbolos antes de emitir nada. El teorema dice que se puede; no dice que sea barato. Por eso el <a href="06-codificacion-aritmetica.html">capítulo 6</a> es tan importante: un codificador aritmético se comporta como un código de bloque de longitud <span class="math">n</span> = todo el mensaje, sin construir nunca una tabla de bloques.</p></div></section>
+<section><h2>Secuencias típicas y la propiedad de equipartición asintótica</h2><div class="prose"><p>Hay otra manera de ver por qué la entropía es el límite, y es la que se generaliza al canal con ruido en el <a href="10-capacidad-de-canal.html">capítulo 10</a>: contar cuántas secuencias importan de verdad. Imagina una moneda cargada, <span class="math">p(1) = 0{,}11</span>, lanzada <span class="math">n = 1000</span> veces. Hay <span class="math">2^{1000}</span> secuencias posibles, pero una que esté llena de unos, o una llena de ceros, casi nunca sale. Lo que sale es una secuencia con <b>aproximadamente 110 unos</b>, y de esas hay muchísimas menos. Se llaman <i>típicas</i>.</p><p>Para decirlo con precisión se usa una observación sencilla. La probabilidad de la secuencia <span class="math">x^n = (x_1, \dots, x_n)</span> es el producto <span class="math">p(x^n) = \prod_i p(x_i)</span>, así que su sorpresa por símbolo es un promedio:</p><div class="math-display">-\frac{1}{n}\log_2 p(x^n) = \frac{1}{n}\sum_{i=1}^{n} \bigl(-\log_2 p(x_i)\bigr).</div><p>Cada <span class="math">Y_i = -\log_2 p(X_i)</span> es una variable aleatoria, independiente y con la misma distribución, de media <span class="math">E[Y_i] = H</span> (esa es la definición de entropía) y acotada, porque el alfabeto es finito. Por la <b>ley de los grandes números</b> (<i>law of large numbers</i>: el promedio de muchas repeticiones se acerca a la media; <a href="https://aaramirez.github.io/matematicas-discretas/14-probabilidad-discreta.html" target="_blank" rel="noopener">probabilidad discreta</a>), el promedio converge a la media. A ese resultado, aplicado a la sorpresa de una secuencia, se le llama <b>AEP</b> (<i>Asymptotic Equipartition Property</i>, propiedad de equipartición asintótica).</p></div><div class="enunciado enunciado-teorema" id="c4-aep"><p class="enunciado-t"><b>Teorema 4.6</b> <span class="nombre">(propiedad de equipartición asintótica (AEP))</span></p><p>Si <span class="math">X_1, X_2, \dots</span> son independientes con la misma distribución y entropía <span class="math">H</span>, entonces <span class="math">-\frac{1}{n}\log_2 p(X_1, \dots, X_n) \to H</span> en probabilidad.</p></div><div class="prose"><p>Con eso se define el <b>conjunto típico</b> (<i>typical set</i>) <span class="math">A_\varepsilon^{(n)}</span>: las secuencias cuya sorpresa por símbolo está a menos de <span class="math">\varepsilon</span> de <span class="math">H</span>,</p><div class="math-display">A_\varepsilon^{(n)} = \Bigl\{\,x^n :\ \bigl|-\tfrac{1}{n}\log_2 p(x^n) - H\bigr| \le \varepsilon \Bigr\}, \qquad\text{es decir}\qquad 2^{-n(H+\varepsilon)} \le p(x^n) \le 2^{-n(H-\varepsilon)}.</div><p>Todas las típicas son (casi) <b>equiprobables</b>, de ahí el nombre. Y el conjunto cumple cuatro cosas:</p></div><div class="enunciado enunciado-teorema" id="c4-tipico"><p class="enunciado-t"><b>Teorema 4.7</b> <span class="nombre">(propiedades del conjunto típico)</span></p><p>Para todo <span class="math">\varepsilon &gt; 0</span>: (a) <span class="math">P\bigl(A_\varepsilon^{(n)}\bigr) &gt; 1 - \varepsilon</span> si <span class="math">n</span> es suficientemente grande; (b) <span class="math">\bigl|A_\varepsilon^{(n)}\bigr| \le 2^{n(H+\varepsilon)}</span>; (c) <span class="math">\bigl|A_\varepsilon^{(n)}\bigr| \ge (1-\varepsilon)\,2^{n(H-\varepsilon)}</span> si <span class="math">n</span> es suficientemente grande.</p></div><details class="demostracion" open><summary>Demostración · <a class="ref" href="#c4-tipico">Teorema 4.7</a></summary><p>(a) Es el AEP: la probabilidad de que el promedio se aleje de <span class="math">H</span> en más de <span class="math">\varepsilon</span> tiende a 0, así que la del conjunto típico tiende a 1. (Con la desigualdad de Chebyshev (<i>Chebyshev's inequality</i>) se ve cuánto: si <span class="math">\sigma^2</span> es la varianza de <span class="math">Y_i</span>, la probabilidad de salir de <span class="math">A_\varepsilon^{(n)}</span> es a lo sumo <span class="math">\sigma^2/(n\varepsilon^2)</span>.)</p><p>(b) Cada secuencia típica pesa al menos <span class="math">2^{-n(H+\varepsilon)}</span> y todas juntas pesan a lo sumo 1:</p><div class="math-display">1 \ge \sum_{x^n \in A} p(x^n) \ge |A|\,2^{-n(H+\varepsilon)}.</div><p>(c) Cada típica pesa a lo sumo <span class="math">2^{-n(H-\varepsilon)}</span> y, por (a), todas juntas pesan más de <span class="math">1-\varepsilon</span> para <span class="math">n</span> grande:</p><div class="math-display">1 - \varepsilon &lt; P(A) \le |A|\,2^{-n(H-\varepsilon)}. \qquad\blacksquare</div><p class="qed" aria-hidden="true">∎</p></details><div class="prose"><p>Las cifras para la moneda de <span class="math">p = 0{,}11</span> (cuya entropía es <span class="math">H = 0{,}4999 \approx 0{,}5</span>) y <span class="math">\varepsilon = 0{,}1</span> muestran qué tan rápido ocurre (se calculan exactamente en la práctica):</p><div class="tbl"><table><thead><tr><th><span class="math">n</span></th><th>probabilidad del conjunto típico</th><th><span class="math">\log_2 \lvert A \rvert</span></th><th><span class="math">nH</span></th><th><span class="math">n</span> (las <span class="math">2^n</span> posibles)</th></tr></thead><tbody><tr><td>50</td><td>0,635</td><td>26,8</td><td>25,0</td><td>50</td></tr><tr><td>100</td><td>0,739</td><td>55,5</td><td>50,0</td><td>100</td></tr><tr><td>250</td><td>0,895</td><td>142,5</td><td>125,0</td><td>250</td></tr><tr><td>500</td><td>0,982</td><td>290,7</td><td>250,0</td><td>500</td></tr><tr><td>1.000</td><td>0,9993</td><td>587,5</td><td>499,9</td><td>1.000</td></tr></tbody></table></div><p>Con <span class="math">n = 1000</span> las típicas son <span class="math">2^{587{,}5}</span> de <span class="math">2^{1000}</span> posibles (una parte en <span class="math">2^{412}</span>) y reúnen el 99,93 % de la probabilidad. Chebyshev, que es pesimista, pide <span class="math">n \ge 891</span> para garantizar el 90 % (con <span class="math">\sigma^2 = 0{,}8907</span>, <span class="math">n \ge \sigma^2/(0{,}1 \cdot 0{,}1^2) = 890{,}7</span>); en realidad con <span class="math">n = 250</span> ya se pasa de 0,89.</p></div><figure class="fig fig-esquema" id="04-diagrama-5"><div class="lienzo"><svg viewBox="0 0 900 420" style="min-width:780px" role="img" aria-label="Equipartición asintótica con una moneda cargada que da 1 con probabilidad 0,11. A la izquierda, el conjunto de las 2 elevado a n secuencias de largo n y, dentro, el conjunto típico, que es una fracción minúscula pero concentra casi toda la probabilidad. A la derecha, la distribución de la fracción de unos para n = 10, 100 y 1000: se estrecha alrededor de 0,11 y la franja típica (sorpresa por símbolo entre H menos 0,1 y H más 0,1) cubre cada vez más probabilidad." xmlns="http://www.w3.org/2000/svg"><defs><marker id="f45-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="f45-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="f45-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker><marker id="f45-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">EQUIPARTICIÓN ASINTÓTICA: POCAS SECUENCIAS, CASI TODA LA PROBABILIDAD</text>
+<rect x="30" y="50" width="380" height="270" rx="10" class="caja" style=""/>
+<text x="220" y="74" class="t t-s t-b" text-anchor="middle">las 2ⁿ secuencias de largo n</text>
+<rect x="160" y="150" width="120" height="60" rx="8" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:2.2"/>
+<text x="220" y="176" class="t t-s t-b" text-anchor="middle">típicas: ≈ 2^(nH)</text>
+<text x="220" y="194" class="t t-s" text-anchor="middle">prob. &gt; 1 − ε</text>
+<circle cx="64" cy="300" r="7" class="caja" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:2"/>
+<text x="80" y="304" class="t t-xs t-m" text-anchor="start">todo ceros: la más probable,</text>
+<text x="80" y="316" class="t t-xs t-m" text-anchor="start">pero no es típica</text>
+<text x="220" y="118" class="t t-xs t-m" text-anchor="middle">casi todas las demás, juntas,</text>
+<text x="220" y="132" class="t t-xs t-m" text-anchor="middle">pesan menos de ε</text>
+<rect x="30" y="332" width="380" height="74" rx="6" class="caja" style=""/>
+<text x="220" y="352" class="t t-s" text-anchor="middle">n = 1000, p = 0,11, ε = 0,1: hay 2^587,5 típicas</text>
+<text x="220" y="370" class="t t-s" text-anchor="middle">de 2^1000 posibles (una parte en 2^412),</text>
+<text x="220" y="388" class="t t-s" text-anchor="middle">y reúnen el 99,93 % de la probabilidad</text>
+<rect x="565.629" y="70" width="73.8842" height="230" style="fill:var(--good-soft);stroke:none;opacity:0.55"/>
+<text x="602.571" y="64" class="t t-xs t-b" text-anchor="middle" style="fill:var(--good)">franja típica</text>
+<path d="M480.0 130.1 L591.4 90.0 L702.9 183.2 L814.3 261.5" style="fill:none;stroke:var(--muted);stroke-width:2.2"/>
+<path d="M480.0 300.0 L491.1 299.8 L502.3 298.9 L513.4 295.6 L524.6 286.8 L535.7 268.7 L546.9 238.7 L558.0 198.3 L569.1 153.9 L580.3 115.4 L591.4 92.3 L602.6 90.0 L613.7 107.5 L624.9 138.9 L636.0 176.3 L647.1 212.3 L658.3 242.4 L669.4 264.9 L680.6 280.0 L691.7 289.3 L702.9 294.7 L714.0 297.5 L725.1 298.9 L736.3 299.5 L747.4 299.8 L758.6 299.9 L769.7 300.0 L780.9 300.0 L792.0 300.0 L803.1 300.0 L814.3 300.0 L825.4 300.0 L836.6 300.0 L847.7 300.0 L858.9 300.0 L870.0 300.0" style="fill:none;stroke:var(--warm);stroke-width:2.2"/>
+<path d="M480.0 300.0 L482.2 300.0 L484.5 300.0 L486.7 300.0 L488.9 300.0 L491.1 300.0 L493.4 300.0 L495.6 300.0 L497.8 300.0 L500.1 300.0 L502.3 300.0 L504.5 300.0 L506.7 300.0 L509.0 300.0 L511.2 300.0 L513.4 300.0 L515.7 300.0 L517.9 300.0 L520.1 300.0 L522.3 300.0 L524.6 300.0 L526.8 300.0 L529.0 300.0 L531.3 300.0 L533.5 300.0 L535.7 300.0 L537.9 300.0 L540.2 300.0 L542.4 300.0 L544.6 300.0 L546.9 300.0 L549.1 300.0 L551.3 300.0 L553.5 300.0 L555.8 300.0 L558.0 300.0 L560.2 299.9 L562.5 299.8 L564.7 299.6 L566.9 299.2 L569.1 298.4 L571.4 296.9 L573.6 294.3 L575.8 290.0 L578.1 283.3 L580.3 273.6 L582.5 260.1 L584.7 242.7 L587.0 221.2 L589.2 196.7 L591.4 170.4 L593.7 144.6 L595.9 121.4 L598.1 103.5 L600.3 92.6 L602.6 90.0 L604.8 95.8 L607.0 109.3 L609.3 128.8 L611.5 152.1 L613.7 177.1 L615.9 201.6 L618.2 224.1 L620.4 243.6 L622.6 259.6 L624.9 272.0 L627.1 281.3 L629.3 287.9 L631.5 292.5 L633.8 295.5 L636.0 297.4 L638.2 298.5 L640.5 299.2 L642.7 299.6 L644.9 299.8 L647.1 299.9 L649.4 299.9 L651.6 300.0 L653.8 300.0 L656.1 300.0 L658.3 300.0 L660.5 300.0 L662.7 300.0 L665.0 300.0 L667.2 300.0 L669.4 300.0 L671.7 300.0 L673.9 300.0 L676.1 300.0 L678.3 300.0 L680.6 300.0 L682.8 300.0 L685.0 300.0 L687.3 300.0 L689.5 300.0 L691.7 300.0 L693.9 300.0 L696.2 300.0 L698.4 300.0 L700.6 300.0 L702.9 300.0 L705.1 300.0 L707.3 300.0 L709.5 300.0 L711.8 300.0 L714.0 300.0 L716.2 300.0 L718.5 300.0 L720.7 300.0 L722.9 300.0 L725.1 300.0 L727.4 300.0 L729.6 300.0 L731.8 300.0 L734.1 300.0 L736.3 300.0 L738.5 300.0 L740.7 300.0 L743.0 300.0 L745.2 300.0 L747.4 300.0 L749.7 300.0 L751.9 300.0 L754.1 300.0 L756.3 300.0 L758.6 300.0 L760.8 300.0 L763.0 300.0 L765.3 300.0 L767.5 300.0 L769.7 300.0 L771.9 300.0 L774.2 300.0 L776.4 300.0 L778.6 300.0 L780.9 300.0 L783.1 300.0 L785.3 300.0 L787.5 300.0 L789.8 300.0 L792.0 300.0 L794.2 300.0 L796.5 300.0 L798.7 300.0 L800.9 300.0 L803.1 300.0 L805.4 300.0 L807.6 300.0 L809.8 300.0 L812.1 300.0 L814.3 300.0 L816.5 300.0 L818.7 300.0 L821.0 300.0 L823.2 300.0 L825.4 300.0 L827.7 300.0 L829.9 300.0 L832.1 300.0 L834.3 300.0 L836.6 300.0 L838.8 300.0 L841.0 300.0 L843.3 300.0 L845.5 300.0 L847.7 300.0 L849.9 300.0 L852.2 300.0 L854.4 300.0 L856.6 300.0 L858.9 300.0 L861.1 300.0 L863.3 300.0 L865.5 300.0 L867.8 300.0 L870.0 300.0" style="fill:none;stroke:var(--accent);stroke-width:2.2"/>
+<line x1="480" y1="300" x2="480" y2="306" style="stroke:var(--muted);stroke-width:1"/>
+<text x="480" y="320" class="t t-xs t-m" text-anchor="middle">0,0</text>
+<line x1="591.429" y1="300" x2="591.429" y2="306" style="stroke:var(--muted);stroke-width:1"/>
+<text x="591.429" y="320" class="t t-xs t-m" text-anchor="middle">0,1</text>
+<line x1="702.857" y1="300" x2="702.857" y2="306" style="stroke:var(--muted);stroke-width:1"/>
+<text x="702.857" y="320" class="t t-xs t-m" text-anchor="middle">0,2</text>
+<line x1="814.286" y1="300" x2="814.286" y2="306" style="stroke:var(--muted);stroke-width:1"/>
+<text x="814.286" y="320" class="t t-xs t-m" text-anchor="middle">0,3</text>
+<line x1="480" y1="300" x2="870" y2="300" style="stroke:var(--muted);stroke-width:1.4"/>
+<line x1="602.571" y1="70" x2="602.571" y2="300" style="stroke:var(--ink);stroke-width:1.2;stroke-dasharray:5 4"/>
+<text x="602.571" y="338" class="t t-xs t-b" text-anchor="middle">p = 0,11</text>
+<text x="870" y="338" class="t t-xs t-m" text-anchor="end">fracción de unos en la secuencia</text>
+<text x="764.143" y="130" class="t t-s t-b" text-anchor="start" style="fill:var(--muted)">n = 10</text>
+<text x="764.143" y="150" class="t t-s t-b" text-anchor="start" style="fill:var(--warm)">n = 100</text>
+<text x="764.143" y="170" class="t t-s t-b" text-anchor="start" style="fill:var(--accent)">n = 1000</text>
+<rect x="470" y="352" width="410" height="54" rx="6" class="caja" style=""/>
+<text x="675" y="374" class="t t-xs" text-anchor="middle">Cada curva tiene su altura ajustada al máximo. Con n creciente la masa se</text>
+<text x="675" y="390" class="t t-xs" text-anchor="middle">apila dentro de la franja: ahí viven las secuencias típicas.</text>
+</svg></div><figcaption><b>El conjunto típico.</b> A la izquierda, de todas las secuencias posibles, el conjunto típico es una fracción minúscula, pero tiene casi toda la probabilidad; la secuencia individual más probable (todo ceros) ni siquiera está dentro. A la derecha, la fracción de unos que sale al lanzar <span class="math">n = 10, 100</span> y <span class="math">1000</span> veces una moneda con <span class="math">p = 0{,}11</span> se concentra alrededor de <span class="math">p</span>, y la franja verde (sorpresa a menos de <span class="math">\varepsilon = 0{,}1</span> de <span class="math">H</span>) recoge cada vez más masa.</figcaption></figure><div class="lab" id="04-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Secuencias típicas: lanza monedas cargadas de largo creciente y mira cómo casi toda la probabilidad se concentra en unas 2^(nH) secuencias</h3></div><p class="hint">Mueve <span class="math">p</span>, el largo <span class="math">n</span> y la tolerancia <span class="math">\varepsilon</span>. El laboratorio dibuja, con binomiales exactos, cómo se reparte la probabilidad según la sorpresa por símbolo de la secuencia, marca la franja típica alrededor de <span class="math">H</span> y la compara con 300 secuencias que lanza de verdad. Con <span class="math">p = 0{,}11</span> y <span class="math">n</span> de 10 a 2.000 la masa se aprieta contra la entropía. Con <span class="math">p = 0{,}5</span> todas las secuencias valen lo mismo: no hay nada que comprimir. Lee en la lectura cuántas secuencias típicas hay, qué fracción del total son y cuánto costaría codificar solo esas.</p><style>
+[id="04-lab-2"] .t4l2-caja{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px;min-width:0}
+[id="04-lab-2"] .t4l2-rot{font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:block;margin:0 0 6px}
+[id="04-lab-2"] svg.t4l2-svg{width:100%;max-width:700px;height:auto;display:block;margin:0 auto}
+[id="04-lab-2"] .t4l2-seq{display:flex;flex-wrap:wrap;gap:1px;margin:2px 0 6px}
+[id="04-lab-2"] .t4l2-seq span{display:inline-block;width:.7rem;text-align:center;font:600 .66rem var(--f-mono);border-radius:2px;background:var(--paper);color:var(--muted)}
+[id="04-lab-2"] .t4l2-seq span.u{background:var(--warm-soft);color:var(--warm)}
+[id="04-lab-2"] .t4l2-nota{font:500 .8rem var(--f-mono);margin:2px 0;overflow-wrap:anywhere}
+[id="04-lab-2"] .t4l2-nota b{color:var(--accent)}
+</style>
+<div class="ctls">
+  <div class="ctl"><label for="t4l2-p">Probabilidad de un 1 (p)</label><output id="t4l2-po">0,11</output>
+    <input type="range" id="t4l2-p" min="2" max="50" step="1" value="11"></div>
+  <div class="ctl"><label for="t4l2-n">Largo de la secuencia (n)</label><output id="t4l2-no">1.000</output>
+    <input type="range" id="t4l2-n" min="0" max="7" step="1" value="6"></div>
+  <div class="ctl"><label for="t4l2-e">Tolerancia ε (en bits por símbolo)</label><output id="t4l2-eo">0,10</output>
+    <input type="range" id="t4l2-e" min="2" max="30" step="1" value="10"></div>
+</div>
+<div class="btns" role="group" aria-label="Lanzamientos">
+  <button type="button" class="primary" id="t4l2-lanzar">Lanzar 300 secuencias</button>
+  <button type="button" id="t4l2-semilla">Otra semilla</button>
+</div>
+<div class="t4l2-caja"><span class="t4l2-rot">Sorpresa por símbolo, −(1/n) log₂ P(secuencia), de las secuencias posibles (azul) y de las que lanzaste (naranja)</span>
+  <svg class="t4l2-svg" id="t4l2-svg" viewBox="0 0 640 260" role="img" aria-label="Distribución de la sorpresa por símbolo de las secuencias de una moneda cargada, con la franja típica alrededor de la entropía"></svg>
+</div>
+<div class="t4l2-caja"><span class="t4l2-rot">La última secuencia lanzada (los unos, resaltados)</span>
+  <div class="t4l2-seq" id="t4l2-seq" aria-label="Primeros símbolos de la última secuencia lanzada"></div>
+  <p class="t4l2-nota" id="t4l2-nota"></p>
+</div>
+<div class="readout texto" id="t4l2-out" aria-live="polite"><span>Cargando…</span></div>
+<p class="hint">Cada secuencia de largo <i>n</i> tiene probabilidad <i>p</i><sup>k</sup>(1−<i>p</i>)<sup>n−k</sup> si trae <i>k</i> unos, así que su sorpresa por símbolo solo depende de <i>k</i>. «Típica» quiere decir que esa sorpresa cae a menos de ε de la entropía <i>H</i>. Los conteos y las probabilidades del conjunto típico son exactos (se suman los binomiales); el naranja sale de lanzar monedas con el generador <code>mulberry32</code> y la semilla 42 por omisión. Prueba <i>p</i> = 0,50: todas las secuencias son típicas y no se puede comprimir nada.</p></div><div class="prose"><p>El AEP da una segunda demostración del teorema de codificación de fuente, y más intuitiva. Se numeran las secuencias típicas, que son a lo sumo <span class="math">2^{n(H+\varepsilon)}</span>, y cada una se escribe con <span class="math">\lceil n(H+\varepsilon) \rceil \le n(H+\varepsilon) + 1</span> bits más una marca <code>0</code> («típica»). Las demás, que son pocas y raras, se escriben tal cual con <span class="math">\lceil n \log_2 |\mathcal{X}| \rceil</span> bits más una marca <code>1</code>. El largo medio es</p><div class="math-display">E[\ell] \le P(A)\bigl(n(H+\varepsilon) + 2\bigr) + P(A^c)\bigl(n\log_2|\mathcal{X}| + 2\bigr) \le n(H+\varepsilon) + \varepsilon\, n\log_2|\mathcal{X}| + 2,</div><p>o sea <span class="math">E[\ell]/n \le H + \varepsilon'</span> con <span class="math">\varepsilon' = \varepsilon + \varepsilon\log_2|\mathcal{X}| + 2/n</span>, tan pequeño como se quiera. Es un código horrible para usar (hay que numerar <span class="math">2^{500}</span> secuencias) y una prueba hermosa: <b>la entropía es el logaritmo de cuántas secuencias importan, dividido entre <span class="math">n</span>.</b> Esa lectura, contar mensajes en vez de promediar largos, es la que en el capítulo 10 convierte la capacidad de un canal en cuántas palabras distinguibles caben en él.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Comprueba Kraft, el código de Shannon y las secuencias típicas con kraft.py</h3></div><p>Vas a comprobar en tu computador tres cosas del capítulo: la suma de Kraft, el código de Shannon sobre los bytes de <code>quijote.txt</code> y el tamaño exacto del conjunto típico. Usa la carpeta <code>informacion</code> y el <code>quijote.txt</code> del capítulo 1; el script solo usa la biblioteca estándar de Python e importa <code>frecuencias</code> y <code>entropia</code> del <code>contar.py</code> del capítulo 1.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>Set-Location $HOME\informacion</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>cd ~/informacion</code><button type="button" class="copiar">Copiar</button></div></div></div><p>Guarda este programa como <code>kraft.py</code> en esa carpeta:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">"""Capítulo 4: la desigualdad de Kraft, el código de Shannon y las secuencias típicas.</span>
+<span class="ln"></span>
+<span class="ln">Uso: python kraft.py quijote.txt</span>
+<span class="ln">"""</span>
+<span class="ln">import math</span>
+<span class="ln">import sys</span>
+<span class="ln"></span>
+<span class="ln">from contar import entropia, frecuencias</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def suma_kraft(largos) -&gt; float:</span>
+<span class="ln">    """Suma de 2^-l. Un código prefijo con esos largos existe si y solo si es &lt;= 1."""</span>
+<span class="ln">    return sum(2.0 ** -l for l in largos)</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def codigo_prefijo(largos):</span>
+<span class="ln">    """La construcción de la demostración de Kraft: de los largos más cortos a los más largos,</span>
+<span class="ln">    cada palabra es el siguiente número binario libre. Devuelve una lista de cadenas de bits</span>
+<span class="ln">    (en el mismo orden que `largos`) o None si la suma de Kraft pasa de 1."""</span>
+<span class="ln">    if suma_kraft(largos) &gt; 1 + 1e-12:</span>
+<span class="ln">        return None</span>
+<span class="ln">    codigos, cod, prev = [None] * len(largos), 0, None</span>
+<span class="ln">    for i in sorted(range(len(largos)), key=lambda i: largos[i]):</span>
+<span class="ln">        l = largos[i]</span>
+<span class="ln">        if prev is not None:</span>
+<span class="ln">            cod = (cod + 1) &lt;&lt; (l - prev)</span>
+<span class="ln">        prev = l</span>
+<span class="ln">        codigos[i] = format(cod, "0%db" % l)</span>
+<span class="ln">    return codigos</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def largos_shannon(probs):</span>
+<span class="ln">    """Código de Shannon: l = ceil(-log2 p). Siempre cumple Kraft y H &lt;= L &lt; H + 1."""</span>
+<span class="ln">    return [math.ceil(-math.log2(p)) for p in probs]</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def conjunto_tipico(p, n, eps):</span>
+<span class="ln">    """Fuente binaria (1 con probabilidad p), secuencias de largo n. Cuenta, sin enumerarlas,</span>
+<span class="ln">    las secuencias con |-(1/n) log2 P(x) - H| &lt;= eps. Devuelve (probabilidad, cantidad, H)."""</span>
+<span class="ln">    h = -p * math.log2(p) - (1 - p) * math.log2(1 - p)</span>
+<span class="ln">    prob, cantidad = 0.0, 0</span>
+<span class="ln">    for k in range(n + 1):  # k unos</span>
+<span class="ln">        sorpresa = -(k * math.log2(p) + (n - k) * math.log2(1 - p)) / n</span>
+<span class="ln">        if abs(sorpresa - h) &lt;= eps:</span>
+<span class="ln">            cantidad += math.comb(n, k)</span>
+<span class="ln">            prob += math.exp(math.lgamma(n + 1) - math.lgamma(k + 1) - math.lgamma(n - k + 1)</span>
+<span class="ln">                             + k * math.log(p) + (n - k) * math.log(1 - p))</span>
+<span class="ln">    return prob, cantidad, h</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">if __name__ == "__main__":</span>
+<span class="ln">    datos = open(sys.argv[1], "rb").read()</span>
+<span class="ln">    frec = frecuencias(datos)</span>
+<span class="ln">    n = len(datos)</span>
+<span class="ln">    probs = {s: c / n for s, c in frec.items()}</span>
+<span class="ln">    H = entropia(frec)</span>
+<span class="ln"></span>
+<span class="ln">    print("1) Código de Shannon sobre los bytes del libro")</span>
+<span class="ln">    largos = {s: l for s, l in zip(probs, largos_shannon(probs.values()))}</span>
+<span class="ln">    media = sum(probs[s] * largos[s] for s in probs)</span>
+<span class="ln">    print(f"   H0 = {H:.4f}  largo medio = {media:.4f}  (debe estar entre H y H + 1)")</span>
+<span class="ln">    print(f"   suma de Kraft = {suma_kraft(largos.values()):.4f}  (&lt;= 1: el código existe)")</span>
+<span class="ln">    print(f"   largos de {min(largos.values())} a {max(largos.values())} bits; un código fijo de 7 bits cubre los {len(frec)} bytes distintos")</span>
+<span class="ln"></span>
+<span class="ln">    print("\n2) Kraft en pequeño")</span>
+<span class="ln">    for ls in ([1, 2, 3, 3], [2, 2, 2, 3], [1, 1, 2]):</span>
+<span class="ln">        print(f"   largos {ls}: suma {suma_kraft(ls)}  código {codigo_prefijo(ls)}")</span>
+<span class="ln"></span>
+<span class="ln">    print("\n3) Secuencias típicas de una moneda cargada (p = 0.11, eps = 0.1)")</span>
+<span class="ln">    print("        n   P(conjunto típico)   log2 |típicas|   n*H   n (los 2^n posibles)")</span>
+<span class="ln">    for m in (10, 50, 100, 250, 500, 1000):</span>
+<span class="ln">        prob, cuantas, h = conjunto_tipico(0.11, m, 0.1)</span>
+<span class="ln">        print(f"   {m:5d}   {prob:18.4f}   {math.log2(cuantas):14.2f}   {m * h:5.1f}   {m}")</span></code></pre><button type="button" class="ver-todo" aria-expanded="false">Ver las 73 líneas</button><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Y ejecútalo:</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><div class="cmd-l"><code>py kraft.py quijote.txt</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>python3 kraft.py quijote.txt</code><button type="button" class="copiar">Copiar</button></div></div></div><p><b>Qué observar:</b> el bloque 1 imprime <span class="math">H_0 = 4{,}5271</span> y un largo medio de 4,9952 bits por byte (entre <span class="math">H</span> y <span class="math">H+1</span>), con suma de Kraft 0,7328 (menor que 1: sobran ramas, el código de Shannon desperdicia presupuesto) y largos de 3 a 22 bits. El bloque 2 muestra que <span class="math">\{1, 2, 3, 3\}</span> suma exactamente 1 y da <code>0</code>, <code>10</code>, <code>110</code>, <code>111</code>, mientras que <span class="math">\{1, 1, 2\}</span> suma 1,25 y no tiene código (<code>None</code>). El bloque 3 reproduce la tabla del capítulo: con <span class="math">n = 1000</span>, <span class="math">\log_2|A| = 587{,}51</span> contra <span class="math">nH = 499{,}9</span> y una probabilidad de 0,9993. Cambia <code>0.11</code> por <code>0.5</code> y verás que todo el espacio es típico: <span class="math">\log_2|A| = n</span>. El código de Shannon de este bloque es el que Huffman va a mejorar en el capítulo 5.</p></div><div class="ml"><b>En la práctica</b><p>Los códigos prefijo están en todas partes aunque no los llames así. <b>UTF-8</b> (<i>Unicode Transformation Format</i> de 8 bits, la codificación de texto de casi toda la web, diseñada en 1992 por Ken Thompson y Rob Pike), es un código prefijo de longitud variable: los caracteres de <b>ASCII</b> (<i>American Standard Code for Information Interchange</i>, el código de 128 caracteres del inglés) usan un byte (<code>0xxxxxxx</code>), las vocales con tilde como la «á» usan dos (<code>110xxxxx 10xxxxxx</code>: <code>C3 A1</code>) y los demás, hasta cuatro. El primer byte dice cuántos siguen, así que se lee sin mirar adelante; por eso las cifras del compresor en bytes y en caracteres difieren en este curso. Los códigos de Huffman de <b>DEFLATE</b> (el método de compresión de gzip, ZIP y PNG, que combina búsqueda de repeticiones con Huffman) y de <b>JPEG</b> (<i>Joint Photographic Experts Group</i>, el formato de fotografías) son prefijo y obedecen Kraft: sus cabeceras solo guardan los largos y el decodificador reconstruye las palabras con la misma construcción de la demostración.</p></div></section>
+<section><h2>La idea clave</h2><div class="prose"><p>Ningún código sin pérdida baja de la entropía, porque cada símbolo debe pagar su sorpresa <span class="math">-\log_2 p</span> y los largos de un código decodificable deben caber en el presupuesto de Kraft, <span class="math">\sum 2^{-\ell} \le 1</span>. Y codificando por bloques (o, mejor, mensajes enteros) el sobrante de un bit se reparte y se puede llegar tan cerca como se quiera. <b>Ningún código sin pérdida baja de la entropía, y codificando por bloques se puede llegar tan cerca como se quiera.</b> El capítulo 5 construye el código óptimo símbolo a símbolo, el de Huffman, y la primera versión real del compresor.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>¿Por qué <span class="math">\{0, 01, 10\}</span> no es unívocamente decodificable y <span class="math">\{0, 01, 011\}</span> sí?</summary><p>En el primero la cadena <code>010</code> se puede leer como <code>0</code>+<code>10</code> o como <code>01</code>+<code>0</code>. En el segundo, cada palabra empieza en <code>0</code> y los unos que siguen son suyos, así que siempre se corta antes del siguiente <code>0</code>; solo que hay que mirar un bit adelante, por eso no es prefijo.</p></details><details><summary>¿Existe un código prefijo binario con palabras de largos 1, 2, 2 y 3?</summary><p>No: <span class="math">\tfrac12 + \tfrac14 + \tfrac14 + \tfrac18 = 1{,}125 &gt; 1</span>. Con <span class="math">\{1, 2, 3, 3\}</span> la suma es 1 y sí existe.</p></details><details><summary>En la demostración de McMillan, ¿por qué se eleva <span class="math">S</span> a la potencia <span class="math">k</span> y se hace crecer <span class="math">k</span>?</summary><p>Porque cada término de <span class="math">S^k</span> cuenta secuencias de <span class="math">k</span> palabras, y unicidad de la decodificación limita a <span class="math">2^m</span> las secuencias de <span class="math">m</span> bits, lo que acota <span class="math">S^k</span> por algo que crece solo linealmente en <span class="math">k</span>. Una cota lineal en <span class="math">k</span> obliga a <span class="math">S \le 1</span>, porque si <span class="math">S &gt; 1</span> la potencia <span class="math">S^k</span> crece exponencialmente.</p></details><details><summary>Una fuente tiene <span class="math">p = (0{,}5;\ 0{,}25;\ 0{,}25)</span>. ¿Qué longitud media alcanza un código prefijo óptimo, y por qué no puede ser menor?</summary><p>Los largos 1, 2, 2 dan <span class="math">L = 1{,}5</span>, que es <span class="math">H</span>: las probabilidades son potencias de <span class="math">\tfrac12</span> y no hay sobrante. Menor es imposible porque <span class="math">L \ge H</span> con igualdad solo ahí.</p></details><details><summary>Una moneda tiene <span class="math">p = 0{,}99</span>. ¿Cuántos bits por lanzamiento gasta un código símbolo a símbolo y cuántos pide la entropía? ¿Cómo se acerca?</summary><p>Un código símbolo a símbolo gasta 1 bit; la entropía es 0,081. Codificando bloques de <span class="math">n</span> lanzamientos el sobrante de un bit se reparte entre los <span class="math">n</span>: <span class="math">L_n/n &lt; H + 1/n</span>.</p></details><details><summary>¿Qué es una secuencia típica y por qué la más probable no lo es?</summary><p>Una cuya sorpresa por símbolo está cerca de <span class="math">H</span>. La más probable (todo ceros si <span class="math">p &lt; \tfrac12</span>) tiene sorpresa <span class="math">-\log_2(1-p)</span>, que suele estar lejos de <span class="math">H</span>; pesa mucho individualmente, pero son pocas secuencias así y su masa total es despreciable frente a la de las típicas.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>La desigualdad de Kraft se enunció para alfabetos de código de <span class="math">D</span> símbolos, no solo binarios. ¿Cómo cambia, y qué pasa con el código de Shannon?<small>Pista: busca «Kraft inequality D-ary» y «ternary Huffman».</small></li><li>Los códigos de Shannon-Fano-Elias asignan a cada símbolo un número dentro de su trozo de <span class="math">[0,1)</span>. ¿En qué se parecen a la demostración de Kraft y cuánto se pierden respecto de <span class="math">H</span>?<small>Pista: busca «Shannon-Fano-Elias coding Cover Thomas».</small></li><li>¿Qué dice el teorema de Shannon-McMillan-Breiman sobre el AEP para fuentes con memoria (ergódicas)?<small>Pista: busca «Shannon-McMillan-Breiman theorem entropy rate».</small></li><li>Un código es <b>autosincronizante</b> si, tras un error o al empezar a leer a la mitad, se recupera solo. ¿Lo son UTF-8 y los códigos de Huffman?<small>Pista: busca «self-synchronizing code UTF-8 continuation bytes» y «Huffman synchronization».</small></li><li>El «método de los tipos» cuenta las secuencias según su histograma, no según cada símbolo. ¿Qué demuestra de manera más corta que el AEP?<small>Pista: busca «method of types Csiszár Körner».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://people.math.harvard.edu/~ctm/home/text/others/shannon/entropy/entropy.pdf" target="_blank" rel="noopener">Shannon, «A Mathematical Theory of Communication» (1948) <small>el artículo original; el teorema de codificación de fuente y el código de Shannon están en la parte I, en inglés</small></a><a class="vid" href="https://www.inference.org.uk/mackay/itila/" target="_blank" rel="noopener">MacKay, Information Theory, Inference, and Learning Algorithms <small>los capítulos 4 y 5 (el teorema de codificación de fuente y los códigos de símbolos), libro gratuito, en inglés</small></a><a class="vid" href="https://en.wikipedia.org/wiki/Kraft%E2%80%93McMillan_inequality" target="_blank" rel="noopener">Desigualdad de Kraft-McMillan (Wikipedia) <small>el enunciado general, la historia (Kraft 1949, McMillan 1956) y las demostraciones, en inglés</small></a><a class="vid" href="https://aaramirez.github.io/telco/02-senales-bits-y-medios.html" target="_blank" rel="noopener">Cómo funciona un telco: señales, bits y medios <small>de dónde vienen los bits que este curso comprime</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+var raiz=document.querySelector('[id="04-lab-1"]');
+function $(s){return raiz.querySelector(s);}
+var NS='http://www.w3.org/2000/svg';
+function f(x,d){return x.toFixed(d).replace('.',',');}
+function log2(x){return Math.log(x)/Math.LN2;}
+var FUENTES={
+  a:{sim:['A','B','C','D'],p:[1/2,1/4,1/8,1/8]},
+  b:{sim:['A','B','C','D','R'],p:[5/11,2/11,1/11,1/11,2/11]},
+  c:{sim:['A','B','C','D'],p:[.25,.25,.25,.25]},
+  d:{sim:['A','B','C','D','E','F'],p:[.30,.25,.20,.10,.10,.05]}
+};
+var PROF=5,fu=FUENTES.a,asig={},sel=0;   // asig: palabra -> índice de símbolo
+function codigoDe(i){for(var c in asig)if(asig[c]===i)return c;return null;}
+function esPrefijo(a,b){return b.indexOf(a)===0;}
+function estado(c){
+  if(c in asig)return 'puesto';
+  var k;for(k in asig){if(esPrefijo(k,c))return 'bajo';}
+  for(k in asig){if(esPrefijo(c,k))return 'sobre';}
+  return 'libre';
+}
+function mensaje(t){var o=$('#t4l1-out');o.textContent='';var s=document.createElement('span');s.textContent=t;o.appendChild(s);}
+var aviso='';
+function colocar(c,i){
+  var viejo=codigoDe(i),previo=viejo;
+  if(c===''){aviso='La raíz no se puede usar: una palabra tiene que tener al menos un bit.';return;}
+  if(viejo!==null)delete asig[viejo];
+  var e=estado(c),k;
+  if(e==='libre'){
+    asig[c]=i;aviso='';
+    for(var j=1;j<=fu.sim.length;j++){k=(i+j)%fu.sim.length;if(codigoDe(k)===null){sel=k;break;}}
+    return;
+  }
+  if(previo!==null)asig[previo]=i;
+  if(e==='puesto')aviso='«'+c+'» ya es la palabra de '+fu.sim[asig[c]]+'. Púlsala para liberarla.';
+  else if(e==='bajo'){var q;for(q in asig)if(esPrefijo(q,c))break;aviso='«'+q+'» (de '+fu.sim[asig[q]]+') sería prefijo de «'+c+'»: al leer '+q+' no se sabría si el símbolo ya terminó.';}
+  else {var q2;for(q2 in asig)if(esPrefijo(c,q2))break;aviso='«'+c+'» sería prefijo de «'+q2+'» (de '+fu.sim[asig[q2]]+'): quedarían dos lecturas posibles.';}
+}
+function pos(c){var d=c.length,i=d?parseInt(c,2):0;return{x:16+608*(i+.5)/Math.pow(2,d),y:22+d*50};}
+function el(n,a,txt){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(txt!==undefined)e.textContent=txt;return e;}
+function dibuja(){
+  var s=$('#t4l1-svg');s.textContent='';
+  var todos=[],d,i,c;
+  for(d=0;d<=PROF;d++)for(i=0;i<Math.pow(2,d);i++){c=d?i.toString(2).padStart(d,'0'):'';todos.push(c);}
+  // aristas
+  todos.forEach(function(c){
+    if(c==='')return;var p=c.slice(0,-1),a=pos(p),b=pos(c),st=estado(c),sp=estado(p);
+    var apagada=(st==='bajo'),acento=(st==='sobre'||st==='puesto')&&sp!=='bajo';
+    s.appendChild(el('line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:acento?'var(--accent)':'var(--muted)','stroke-width':acento?2:1.2,'stroke-dasharray':apagada?'4 3':'0',opacity:apagada?.3:.8}));
+    if(c.length<=2){var m={x:(a.x+b.x)/2,y:(a.y+b.y)/2};s.appendChild(el('text',{x:m.x+(c.slice(-1)==='0'?-9:9),y:m.y,'text-anchor':'middle','font-size':10,fill:'var(--muted)','font-family':'var(--f-mono)'},c.slice(-1)));}
+  });
+  todos.forEach(function(c){
+    var p=pos(c),st=estado(c);
+    var g=el('g',{'class':'t4l1-nodo '+(st==='libre'?'libre':st==='puesto'?'puesto':st==='bajo'?'bloq sobre':'bloq')});
+    var tt=el('title',{},c===''?'raíz':'palabra '+c+' (largo '+c.length+', gasta 2^-'+c.length+')');g.appendChild(tt);
+    if(st==='puesto'){
+      g.appendChild(el('rect',{x:p.x-11,y:p.y-11,width:22,height:22,rx:5,'class':'t4l1-c',fill:'var(--accent-soft)',stroke:'var(--accent)','stroke-width':2}));
+      g.appendChild(el('text',{x:p.x,y:p.y+4,'text-anchor':'middle','font-size':12,'font-weight':700,fill:'var(--ink)'},fu.sim[asig[c]]));
+    }else{
+      g.appendChild(el('circle',{cx:p.x,cy:p.y,r:c.length>=4?6:8,'class':'t4l1-c',fill:st==='sobre'?'var(--accent-soft)':'var(--card)',stroke:st==='sobre'?'var(--accent)':'var(--line)','stroke-width':1.5}));
+    }
+    g.addEventListener('click',function(){
+      if(st==='puesto'){sel=asig[c];delete asig[c];aviso='';}
+      else colocar(c,sel);
+      refresca();
+    });
+    g.addEventListener('dragover',function(ev){if(st==='libre')ev.preventDefault();});
+    g.addEventListener('drop',function(ev){ev.preventDefault();var i=parseInt(ev.dataTransfer.getData('text/plain'),10);if(!isNaN(i)){sel=i;colocar(c,i);refresca();}});
+    s.appendChild(g);
+  });
+  // intervalo [0,1)
+  var y0=304,h=26;
+  s.appendChild(el('rect',{x:16,y:y0,width:608,height:h,fill:'var(--paper)',stroke:'var(--line)','stroke-width':1.2,rx:3}));
+  Object.keys(asig).forEach(function(c){
+    var l=c.length,v=parseInt(c,2)/Math.pow(2,l),w=Math.pow(2,-l);
+    s.appendChild(el('rect',{x:16+608*v,y:y0,width:608*w,height:h,fill:'var(--accent-soft)',stroke:'var(--accent)','stroke-width':1.6,rx:2}));
+    s.appendChild(el('text',{x:16+608*(v+w/2),y:y0+17,'text-anchor':'middle','font-size':12,'font-weight':700,fill:'var(--ink)'},fu.sim[asig[c]]));
+  });
+  s.appendChild(el('text',{x:16,y:y0+44,'font-size':10.5,fill:'var(--muted)'},'0'));
+  s.appendChild(el('text',{x:624,y:y0+44,'text-anchor':'end','font-size':10.5,fill:'var(--muted)'},'1'));
+  s.appendChild(el('text',{x:320,y:y0+44,'text-anchor':'middle','font-size':10.5,fill:'var(--muted)'},'lo que no está pintado es presupuesto sin gastar'));
+}
+function chips(){
+  var c=$('#t4l1-chips');c.textContent='';
+  fu.sim.forEach(function(sy,i){
+    var b=document.createElement('button');b.type='button';b.draggable=true;
+    b.className='t4l1-chip'+(i===sel?' pon':'')+(codigoDe(i)!==null?' puesto':'');
+    b.textContent=sy+' · '+f(fu.p[i],3);
+    b.setAttribute('aria-pressed',i===sel?'true':'false');
+    b.addEventListener('click',function(){sel=i;aviso='';refresca();});
+    b.addEventListener('dragstart',function(ev){ev.dataTransfer.setData('text/plain',String(i));ev.dataTransfer.effectAllowed='move';sel=i;});
+    c.appendChild(b);
+  });
+}
+function tabla(){
+  var t=$('#t4l1-tbl');t.textContent='';
+  var hr=document.createElement('tr');['sím.','p','palabra','l','p·l','2^−l'].forEach(function(x){var th=document.createElement('th');th.textContent=x;hr.appendChild(th);});t.appendChild(hr);
+  fu.sim.forEach(function(sy,i){
+    var c=codigoDe(i),tr=document.createElement('tr');
+    [sy,f(fu.p[i],3),c===null?'—':c,c===null?'—':c.length,c===null?'—':f(fu.p[i]*c.length,3),c===null?'—':'1/'+Math.pow(2,c.length)].forEach(function(x){var td=document.createElement('td');td.textContent=x;tr.appendChild(td);});
+    t.appendChild(tr);
+  });
+}
+function lectura(){
+  var K=0,L=0,n=0,H=0;
+  fu.sim.forEach(function(sy,i){var c=codigoDe(i);H-=fu.p[i]*log2(fu.p[i]);if(c!==null){K+=Math.pow(2,-c.length);L+=fu.p[i]*c.length;n++;}});
+  var b=$('#t4l1-bk');b.style.width=Math.min(100,K*100)+'%';b.className=Math.abs(K-1)<1e-9?'ok':'';
+  var t='Suma de Kraft: '+f(K,4)+(K<1-1e-9?' (te queda '+f(1-K,4)+' sin gastar). ':' (el árbol está lleno). ');
+  if(n<fu.sim.length)t+='Llevas '+n+' de '+fu.sim.length+' símbolos.';
+  else{
+    t+='Largo medio L = '+f(L,4)+' bits; entropía H = '+f(H,4)+' bits; L − H = '+f(L-H,4)+'. ';
+    if(Math.abs(L-H)<1e-9)t+='Código perfecto: cada p es una potencia de 1/2 y l = −log₂ p.';
+    else if(K<1-1e-9)t+='Sobran ramas: con Kraft < 1 se podría acortar alguna palabra y bajar L.';
+    else t+='Árbol lleno, pero L > H: las probabilidades no son potencias de 1/2. Nunca baja de H.';
+  }
+  if(aviso)t=aviso+' '+t;
+  mensaje(t);
+}
+function refresca(){chips();dibuja();tabla();lectura();}
+function kraft(){
+  asig={};aviso='';
+  var ls=fu.p.map(function(p){return Math.ceil(-log2(p)-1e-12);});
+  if(Math.max.apply(null,ls)>PROF){aviso='Con esta fuente el código de Shannon pide largos de más de '+PROF+' bits y no cabe en el árbol del laboratorio.';return;}
+  var orden=ls.map(function(l,i){return i;}).sort(function(a,b){return ls[a]-ls[b]||a-b;});
+  var cod=0,prev=null;
+  orden.forEach(function(i){var l=ls[i];if(prev!==null)cod=(cod+1)*Math.pow(2,l-prev);prev=l;asig[cod.toString(2).padStart(l,'0')]=i;});
+  aviso='Construcción de la demostración de Kraft con l = ⌈−log₂ p⌉: '+ls.join(', ')+'.';
+}
+$('#t4l1-fuente').addEventListener('change',function(){fu=FUENTES[this.value];asig={};sel=0;aviso='';refresca();});
+$('#t4l1-borrar').addEventListener('click',function(){asig={};sel=0;aviso='';refresca();});
+$('#t4l1-shannon').addEventListener('click',function(){kraft();refresca();});
+refresca();
+})();
+</script>
+<script>
+(function(){
+var raiz=document.querySelector('[id="04-lab-2"]');
+function $(s){return raiz.querySelector(s);}
+var NS='http://www.w3.org/2000/svg';
+var NS_N=[10,25,50,100,250,500,1000,2000];
+function f(x,d){return x.toFixed(d).replace('.',',');}
+function miles(x){return String(Math.round(x)).replace(/\B(?=(\d{3})+(?!\d))/g,'.');}
+function azar(semilla){var a=semilla>>>0;return function(){a=(a+0x6D2B79F5)>>>0;var t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
+var LN2=Math.LN2;
+function lg(x){ // log gamma (Lanczos)
+  var c=[76.18009172947146,-86.50532032941677,24.01409824083091,-1.231739572450155,0.1208650973866179e-2,-0.5395239384953e-5];
+  var y=x,t=x+5.5;t-=(x+0.5)*Math.log(t);var s=1.000000000190015;
+  for(var j=0;j<6;j++){y+=1;s+=c[j]/y;}
+  return -t+Math.log(2.5066282746310005*s/x);
+}
+function lnC(n,k){return lg(n+1)-lg(k+1)-lg(n-k+1);}
+var semilla=42,muestra=[],ultima=null,rng=azar(semilla);
+function parametros(){
+  var p=+$('#t4l2-p').value/100,n=NS_N[+$('#t4l2-n').value],e=+$('#t4l2-e').value/100;
+  return{p:p,n:n,e:e,H:-(p*Math.log(p)+(1-p)*Math.log(1-p))/LN2,A:-Math.log(p)/LN2,B:-Math.log(1-p)/LN2};
+}
+function lanzar(){
+  var q=parametros(),i,j,k,cnt,seq;muestra=[];
+  for(i=0;i<300;i++){cnt=0;seq=i===299?[]:null;for(j=0;j<q.n;j++){var u=rng()<q.p?1:0;cnt+=u;if(seq&&j<120)seq.push(u);}
+    muestra.push(cnt);if(seq)ultima={seq:seq,k:cnt};}
+}
+function dibuja(q){
+  var s=$('#t4l2-svg');s.textContent='';
+  function el(n,a,t){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;s.appendChild(e);return e;}
+  var X0=40,X1=620,Y0=216,Y1=24,ext0=Math.min(q.A,q.B),ext1=Math.max(q.A,q.B);
+  var sg=Math.sqrt(Math.max(0,q.p*(1-q.p))*Math.pow(q.A-q.B,2)/q.n),w=Math.max(2.2*q.e,4.2*sg);
+  var lo=Math.max(ext0,q.H-w),hi=Math.min(ext1,q.H+w);
+  var span=hi-lo,xs=function(v){return span<1e-9?(X0+X1)/2:X0+(v-lo)/span*(X1-X0);};
+  var NB=60,ex=new Array(NB).fill(0),mu=new Array(NB).fill(0),k,b;
+  var bin=function(v){return span<1e-9?Math.floor(NB/2):Math.floor((v-lo)/span*NB);};
+  for(k=0;k<=q.n;k++){var sor=(k*q.A+(q.n-k)*q.B)/q.n;var lp=lnC(q.n,k)+k*Math.log(q.p)+(q.n-k)*Math.log(1-q.p);var bb=bin(sor);if(bb>=0&&bb<NB)ex[bb]+=Math.exp(lp);}
+  muestra.forEach(function(kk){var bb=bin((kk*q.A+(q.n-kk)*q.B)/q.n);if(bb>=0&&bb<NB)mu[bb]++;});
+  var mx=Math.max.apply(null,ex),mm=Math.max.apply(null,mu)||1,bw=(X1-X0)/NB;
+  // franja típica
+  var a=Math.max(lo,q.H-q.e),c=Math.min(hi,q.H+q.e);
+  el('rect',{x:xs(a),y:Y1,width:Math.max(1,xs(c)-xs(a)),height:Y0-Y1,fill:'var(--good-soft)',stroke:'var(--good)','stroke-width':1,'stroke-dasharray':'4 3'});
+  el('text',{x:xs(a)+4,y:Y1+12,'text-anchor':'start','font-size':11,'font-weight':700,fill:'var(--good)'},'franja típica');
+  for(b=0;b<NB;b++){
+    if(ex[b]>0)el('rect',{x:X0+b*bw+1,y:Y0-ex[b]/mx*(Y0-Y1-24),width:bw-2,height:ex[b]/mx*(Y0-Y1-24),fill:'var(--accent)',opacity:.55});
+    if(mu[b]>0)el('circle',{cx:X0+b*bw+bw/2,cy:Y0-4-mu[b]/mm*(Y0-Y1-50),r:3.4,fill:'var(--warm)',opacity:.9});
+  }
+  el('line',{x1:X0,y1:Y0,x2:X1,y2:Y0,stroke:'var(--muted)','stroke-width':1.4});
+  el('line',{x1:xs(q.H),y1:Y1,x2:xs(q.H),y2:Y0,stroke:'var(--ink)','stroke-width':1.6,'stroke-dasharray':'5 3'});
+  el('text',{x:xs(q.H),y:Y0+16,'text-anchor':'middle','font-size':11,'font-weight':700,fill:'var(--ink)'},'H = '+f(q.H,3));
+  el('text',{x:X0,y:Y0+34,'font-size':10.5,fill:'var(--muted)'},f(lo,2));
+  el('text',{x:X1,y:Y0+34,'text-anchor':'end','font-size':10.5,fill:'var(--muted)'},f(hi,2)+' bits por símbolo (el eje se acerca a H cuando n crece)');
+}
+function lectura(q){
+  var k,logT=-Infinity,pT=0,cuenta=0,lse=[];
+  for(k=0;k<=q.n;k++){
+    var sor=(k*q.A+(q.n-k)*q.B)/q.n;
+    if(Math.abs(sor-q.H)<=q.e+1e-9){lse.push(lnC(q.n,k));pT+=Math.exp(lnC(q.n,k)+k*Math.log(q.p)+(q.n-k)*Math.log(1-q.p));}
+  }
+  if(lse.length){var m=Math.max.apply(null,lse),sm=0;lse.forEach(function(v){sm+=Math.exp(v-m);});logT=(m+Math.log(sm))/LN2;}
+  var tip=0;muestra.forEach(function(kk){var sor=(kk*q.A+(q.n-kk)*q.B)/q.n;if(Math.abs(sor-q.H)<=q.e+1e-9)tip++;});
+  var medio=0;muestra.forEach(function(kk){medio+=(kk*q.A+(q.n-kk)*q.B)/q.n;});medio/=Math.max(1,muestra.length);
+  var s=raiz.querySelector('#t4l2-out');s.textContent='';var sp=document.createElement('span');
+  var cero=(q.n*Math.log(1-q.p)/LN2);
+  var txt='n = '+miles(q.n)+', p = '+f(q.p,2)+', H = '+f(q.H,4)+' bits. De las 2^'+miles(q.n)+' secuencias posibles, las típicas son 2^'+f(logT,1)+' (la cota es 2^'+f(q.n*(q.H+q.e),1)+', y n·H = '+f(q.n*q.H,1)+'): una fracción de 2^'+f(logT-q.n,1)+' del total, y reúnen el '+f(pT*100,2)+' % de la probabilidad. ';
+  txt+='De tus '+muestra.length+' lanzamientos, '+tip+' fueron típicos ('+f(100*tip/Math.max(1,muestra.length),1)+' %) y la sorpresa media fue '+f(medio,3)+' bits/símbolo. ';
+  txt+='La secuencia más probable (todo ceros, si p < 1/2) tiene probabilidad 2^'+f(cero,1)+' y '+(Math.abs(q.B-q.H)<=q.e?'sí es':'no es')+' típica. ';
+  txt+='Codificar solo las típicas costaría unos '+f(logT+1,1)+' bits en vez de '+miles(q.n)+': '+f((logT+1)/q.n,3)+' bits por símbolo.';
+  sp.textContent=txt;s.appendChild(sp);
+}
+function secuencia(q){
+  var d=$('#t4l2-seq');d.textContent='';
+  if(!ultima){return;}
+  ultima.seq.forEach(function(u){var e=document.createElement('span');e.textContent=u;if(u)e.className='u';d.appendChild(e);});
+  var sor=(ultima.k*q.A+(q.n-ultima.k)*q.B)/q.n;
+  $('#t4l2-nota').textContent='Largo n = '+miles(q.n)+(q.n>120?' (se muestran los primeros 120)':'')+', unos: '+ultima.k+' ('+f(100*ultima.k/q.n,1)+' %), sorpresa '+f(sor,3)+' bits/símbolo, '+(Math.abs(sor-q.H)<=q.e+1e-9?'típica.':'no típica.');
+}
+function todo(nuevo){
+  var q=parametros();
+  $('#t4l2-po').textContent=f(q.p,2);$('#t4l2-no').textContent=miles(q.n);$('#t4l2-eo').textContent=f(q.e,2);
+  if(nuevo)lanzar();
+  dibuja(q);lectura(q);secuencia(q);
+}
+['#t4l2-p','#t4l2-n','#t4l2-e'].forEach(function(id){$(id).addEventListener('input',function(){todo(true);});});
+$('#t4l2-lanzar').addEventListener('click',function(){todo(true);});
+$('#t4l2-semilla').addEventListener('click',function(){semilla=(semilla*1103515245+12345)>>>0;rng=azar(semilla);todo(true);});
+todo(true);
+})();
+</script>
+</body>
+</html>

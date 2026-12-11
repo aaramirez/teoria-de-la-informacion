@@ -1,0 +1,1142 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Diccionarios y contexto · Teoría de la información · Teoría de la información</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="La medida de Shannon y lo que permite: entropía, información mutua, compresión con Huffman, codificación aritmética y LZ, compresión con pérdida, capacidad de canal y códigos correctores de Hamming a LDPC, con un compresor que se construye en el curso.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous" referrerpolicy="no-referrer">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="diccionarios-y-contexto">
+<header class="topbar"><a class="brand" href="index.html">Teoría de la <b>información</b></a><span class="eyebrow">Curso visual e interactivo · Computación</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 07 DE 12</span><h1>Compresión por diccionario y por contexto: LZ, DEFLATE y PPM</h1><p class="lede">El compresor del capítulo 6 ya es casi óptimo en un sentido muy estrecho: cuenta cuántas veces sale cada byte y gasta bits en proporción a su sorpresa, 4,529 bits por byte sobre el Quijote. Pero ese modelo no ve que «de la Mancha» ya apareció, ni que después de «qu» casi siempre viene una «e». Este capítulo le agrega a la v2 dos maneras de mirar atrás: la que copia lo repetido (Lempel-Ziv, DEFLATE, LZW), la que reordena el texto para que los contextos iguales queden juntos (Burrows-Wheeler) y la que predice con el contexto (PPM). Al final, la versión 3 del compresor descompone el libro en ternas de LZ77 y las codifica con el aritmético de la v2.</p></header>
+<p class="aviso-curado" role="note">El material de Computación está en proceso de curado: puede tener errores.</p>
+<section><h2>LZ77: referencias a lo que ya se vio, con ventana deslizante</h2><div class="analogia"><b>Imagínalo así</b><p>Alguien te dicta un texto por teléfono. Cuando una frase ya la dictó antes, no la repite: dice «escribe lo mismo que hace tres renglones, las primeras cinco palabras» y sigue. Cuanto más se repite un texto, más corto es el dictado. Con eso basta para entender LZ77: <b>lo repetido se describe con una referencia a la primera vez</b>.</p></div><div class="prose"><p>En 1977, Abraham Lempel y Jacob Ziv publicaron «A Universal Algorithm for Sequential Data Compression» (<i>IEEE Transactions on Information Theory</i>, 23(3)). La idea se llama hoy <b>LZ77</b> (por Lempel y Ziv, 1977). El compresor lleva una <b>ventana deslizante</b> (<i>sliding window</i>): los últimos <span class="math">W</span> símbolos que ya salieron. Para lo que viene, busca en la ventana la coincidencia más larga con el comienzo del texto restante y escribe una <b>terna</b> (<i>triple</i>)</p><div class="math-display">(d,\ \ell,\ c)</div><p>que significa: «retrocede <span class="math">d</span> posiciones, copia <span class="math">\ell</span> símbolos y escribe después el símbolo nuevo <span class="math">c</span>». Si no hay coincidencia, la terna es <span class="math">(0, 0, c)</span>. El decodificador es casi trivial: copia y pega. La regla del curso es siempre la misma: la coincidencia más larga dentro de la ventana (4.096 por omisión) y, en empate, la más cercana.</p><p>El texto corto del curso, <code>ABRACADABRA</code>, queda en seis ternas: <span class="math">(0,0,\mathrm{A})</span>, <span class="math">(0,0,\mathrm{B})</span>, <span class="math">(0,0,\mathrm{R})</span>, <span class="math">(3,1,\mathrm{C})</span>, <span class="math">(2,1,\mathrm{D})</span> y <span class="math">(7,3,\mathrm{A})</span>. Mira la última: en la posición 7 el texto sigue con <code>ABRA</code>; hacia atrás, a siete posiciones, está <code>ABR</code>, así que se copian tres letras y se agrega la <code>A</code>.</p></div><figure class="fig fig-esquema" id="07-diagrama-1"><div class="lienzo"><svg viewBox="0 0 900 400" style="min-width:760px" role="img" aria-label="La ventana deslizante de LZ77 sobre ABRACADABRA, en el último paso. El texto es A B R A C A D A B R A, posiciones 0 a 10. Las posiciones 0 a 6 ya están codificadas y forman la ventana. La terna (7, 3, A) dice: copia 3 letras desde 7 atrás, A B R, y escribe la letra nueva A. Abajo están las seis ternas que codifican todo el texto." xmlns="http://www.w3.org/2000/svg"><defs><marker id="l7a-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="l7a-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="l7a-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker><marker id="l7a-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker></defs>
+<text x="20.0" y="22.0" class="t t-xs t-b t-m" text-anchor="start">LZ77: EL ÚLTIMO PASO DE ABRACADABRA, (7, 3, A)</text>
+<rect x="102.0" y="54.0" width="436.0" height="100.0" rx="6" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="440.0" y="72.0" class="t t-s t-b" text-anchor="middle" style="fill:var(--accent)">ventana: lo ya codificado (7 letras)</text>
+<rect x="110.0" y="90.0" width="54.0" height="46.0" rx="6" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:2"/>
+<text x="137.0" y="120.0" class="t t-b" text-anchor="middle" style="font-size:20px">A</text>
+<text x="137.0" y="168.0" class="t t-s t-m" text-anchor="middle">0</text>
+<rect x="170.0" y="90.0" width="54.0" height="46.0" rx="6" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:2"/>
+<text x="197.0" y="120.0" class="t t-b" text-anchor="middle" style="font-size:20px">B</text>
+<text x="197.0" y="168.0" class="t t-s t-m" text-anchor="middle">1</text>
+<rect x="230.0" y="90.0" width="54.0" height="46.0" rx="6" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:2"/>
+<text x="257.0" y="120.0" class="t t-b" text-anchor="middle" style="font-size:20px">R</text>
+<text x="257.0" y="168.0" class="t t-s t-m" text-anchor="middle">2</text>
+<rect x="290.0" y="90.0" width="54.0" height="46.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1.2"/>
+<text x="317.0" y="120.0" class="t t-b" text-anchor="middle" style="font-size:20px">A</text>
+<text x="317.0" y="168.0" class="t t-s t-m" text-anchor="middle">3</text>
+<rect x="350.0" y="90.0" width="54.0" height="46.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1.2"/>
+<text x="377.0" y="120.0" class="t t-b" text-anchor="middle" style="font-size:20px">C</text>
+<text x="377.0" y="168.0" class="t t-s t-m" text-anchor="middle">4</text>
+<rect x="410.0" y="90.0" width="54.0" height="46.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1.2"/>
+<text x="437.0" y="120.0" class="t t-b" text-anchor="middle" style="font-size:20px">A</text>
+<text x="437.0" y="168.0" class="t t-s t-m" text-anchor="middle">5</text>
+<rect x="470.0" y="90.0" width="54.0" height="46.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1.2"/>
+<text x="497.0" y="120.0" class="t t-b" text-anchor="middle" style="font-size:20px">D</text>
+<text x="497.0" y="168.0" class="t t-s t-m" text-anchor="middle">6</text>
+<rect x="530.0" y="90.0" width="54.0" height="46.0" rx="6" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:2" stroke-dasharray="4 3"/>
+<text x="557.0" y="120.0" class="t t-b" text-anchor="middle" style="font-size:20px">A</text>
+<text x="557.0" y="168.0" class="t t-s t-m" text-anchor="middle">7</text>
+<rect x="590.0" y="90.0" width="54.0" height="46.0" rx="6" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:2" stroke-dasharray="4 3"/>
+<text x="617.0" y="120.0" class="t t-b" text-anchor="middle" style="font-size:20px">B</text>
+<text x="617.0" y="168.0" class="t t-s t-m" text-anchor="middle">8</text>
+<rect x="650.0" y="90.0" width="54.0" height="46.0" rx="6" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:2" stroke-dasharray="4 3"/>
+<text x="677.0" y="120.0" class="t t-b" text-anchor="middle" style="font-size:20px">R</text>
+<text x="677.0" y="168.0" class="t t-s t-m" text-anchor="middle">9</text>
+<rect x="710.0" y="90.0" width="54.0" height="46.0" rx="6" class="caja" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:2"/>
+<text x="737.0" y="120.0" class="t t-b" text-anchor="middle" style="font-size:20px">A</text>
+<text x="737.0" y="168.0" class="t t-s t-m" text-anchor="middle">10</text>
+<text x="60.0" y="120.0" class="t t-s t-m" text-anchor="middle">texto</text>
+<text x="60.0" y="168.0" class="t t-s t-m" text-anchor="middle">posición</text>
+<path d="M197.0 142 C197.0 240, 617.0 240, 617.0 142" style="fill:none;stroke:var(--good);stroke-width:2.2" marker-end="url(#l7a-g)"/>
+<text x="407.0" y="242.0" class="t t-s t-b" text-anchor="middle" style="fill:var(--good)">copia 3 letras, 7 posiciones atrás</text>
+<text x="737.0" y="78.0" class="t t-s t-b" text-anchor="middle" style="fill:var(--warm)">letra nueva</text>
+<text x="620.0" y="78.0" class="t t-s t-b" text-anchor="middle" style="fill:var(--good)">lo copiado</text>
+<text x="200.0" y="78.0" class="t t-s t-b" text-anchor="middle" style="fill:var(--good)">de dónde</text>
+<text x="450.0" y="268.0" class="t t-s t-b t-m" text-anchor="middle">las seis ternas del texto completo (distancia, largo, siguiente)</text>
+<rect x="62.0" y="282.0" width="125.0" height="62.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1.2"/>
+<text x="124.5" y="308.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">(0, 0, A)</text>
+<text x="124.5" y="330.0" class="t t-s t-m" text-anchor="middle">escribe A</text>
+<rect x="197.0" y="282.0" width="125.0" height="62.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1.2"/>
+<text x="259.5" y="308.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">(0, 0, B)</text>
+<text x="259.5" y="330.0" class="t t-s t-m" text-anchor="middle">escribe B</text>
+<rect x="332.0" y="282.0" width="125.0" height="62.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1.2"/>
+<text x="394.5" y="308.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">(0, 0, R)</text>
+<text x="394.5" y="330.0" class="t t-s t-m" text-anchor="middle">escribe R</text>
+<rect x="467.0" y="282.0" width="125.0" height="62.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1.2"/>
+<text x="529.5" y="308.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">(3, 1, C)</text>
+<text x="529.5" y="330.0" class="t t-s t-m" text-anchor="middle">escribe A + C</text>
+<rect x="602.0" y="282.0" width="125.0" height="62.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1.2"/>
+<text x="664.5" y="308.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">(2, 1, D)</text>
+<text x="664.5" y="330.0" class="t t-s t-m" text-anchor="middle">escribe A + D</text>
+<rect x="737.0" y="282.0" width="125.0" height="62.0" rx="6" class="caja" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:2"/>
+<text x="799.5" y="308.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">(7, 3, A)</text>
+<text x="799.5" y="330.0" class="t t-s t-m" text-anchor="middle">escribe ABR + A</text>
+<text x="450.0" y="374.0" class="t t-s t-m" text-anchor="middle">11 letras en 6 ternas. Las coincidencias de largo 1 casi no pagan: por eso los compresores reales exigen largo mínimo 3.</text>
+</svg></div><figcaption><b>El último paso de LZ77 sobre ABRACADABRA.</b> Lo ya codificado (posiciones 0 a 6) es la ventana. La coincidencia más larga con lo que viene empieza en la posición 0 y mide tres letras; el arco muestra la copia, siete posiciones atrás. La letra nueva, en naranja, es lo único que se escribe literalmente. Abajo, las seis ternas del texto completo.</figcaption></figure><div class="prose"><p>Dos detalles importan. Primero, <b>la coincidencia puede solaparse</b> con lo que se está escribiendo: la cadena <code>AAAAAAAA</code> sale como <span class="math">(0,0,\mathrm{A})</span> y <span class="math">(1,6,\mathrm{A})</span>, porque a un paso de distancia el decodificador va copiando letras que acaba de escribir. Por eso el decodificador copia símbolo a símbolo y no de golpe. Segundo, <b>el tamaño de la ventana es una decisión</b>: una ventana grande encuentra más coincidencias pero hace la distancia más cara (hacen falta <span class="math">\log_2 W</span> bits para decir «hasta dónde») y la búsqueda más lenta. La búsqueda ingenua prueba las <span class="math">W</span> posiciones para cada símbolo; los compresores reales guardan, para cada trío de símbolos, la lista de posiciones donde apareció (una <b>cadena de <i>hash</b></i> —<i>hash chain</i>; un <i>hash</i> es un número que se calcula a partir de unos pocos símbolos y sirve para encontrar enseguida su lista—) y prueban solo unos pocos candidatos. Es el mismo problema que la búsqueda de subcadenas de <a href="https://aaramirez.github.io/algoritmos/13-busqueda-en-cadenas.html" target="_blank" rel="noopener">Algoritmos, cap. 13</a>.</p></div><div class="lab" id="07-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>LZ77 animado: mira la ventana, las coincidencias y las ternas (distancia, largo, siguiente) que salen de tu texto</h3></div><p class="hint">El laboratorio parte tu texto (por omisión, el párrafo del curso) en ternas, un paso a la vez. En azul claro, la ventana; en verde, de dónde se copia y lo copiado; en naranja, la letra nueva. Pulsa «ABRACADABRA» para ver las seis ternas de arriba. Con el párrafo y una ventana de 4.096, salen 184 ternas, 166 con coincidencia y la más larga de 8 caracteres. Baja la ventana a 8 y mira cuántas coincidencias se pierden. Fíjate también en el costo con campos fijos (13 bits de distancia, 8 de largo y 8 de letra, 29 bits por terna): 184 ternas cuestan 5.336 bits, más que los 4.432 del texto sin comprimir. Las ternas solas no bastan con textos cortos; hace falta un codificador de entropía detrás.</p><style>
+[id="07-lab-1"] .t7l1-caja{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px;min-width:0;margin-top:12px}
+[id="07-lab-1"] .t7l1-rot{font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:block;margin:0 0 6px}
+[id="07-lab-1"] textarea{width:100%;box-sizing:border-box;font:500 .85rem var(--f-mono);padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);min-height:70px;resize:vertical}
+[id="07-lab-1"] .t7l1-txt{font:500 .95rem var(--f-mono);line-height:1.9;white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto}
+[id="07-lab-1"] .t7l1-txt span{border-radius:3px;padding:1px 0}
+[id="07-lab-1"] .t7l1-txt .hecho{color:var(--muted)}
+[id="07-lab-1"] .t7l1-txt .ven{background:var(--accent-soft)}
+[id="07-lab-1"] .t7l1-txt .src{background:var(--good-soft);color:var(--good);outline:1.5px solid var(--good)}
+[id="07-lab-1"] .t7l1-txt .dst{background:var(--good-soft);color:var(--ink);outline:1.5px dashed var(--good)}
+[id="07-lab-1"] .t7l1-txt .sig{background:var(--warm-soft);color:var(--warm);outline:1.5px solid var(--warm);font-weight:700}
+[id="07-lab-1"] .t7l1-leyenda{display:flex;flex-wrap:wrap;gap:8px 14px;font:600 .75rem var(--f-display);color:var(--muted);margin-top:8px}
+[id="07-lab-1"] .t7l1-leyenda i{display:inline-block;width:.9em;height:.9em;border-radius:3px;margin-right:4px;vertical-align:-1px}
+[id="07-lab-1"] .t7l1-ter{display:flex;flex-wrap:wrap;gap:4px;font:600 .78rem var(--f-mono)}
+[id="07-lab-1"] .t7l1-ter b{font-weight:600;border:1px solid var(--line);border-radius:5px;padding:1px 6px;background:var(--paper)}
+[id="07-lab-1"] .t7l1-ter b.ult{background:var(--warm-soft);border-color:var(--warm);color:var(--warm)}
+[id="07-lab-1"] .t7l1-ter b.lit{color:var(--muted)}
+</style>
+<div class="opciones">
+  <label>Texto para comprimir (hasta 2.000 caracteres)
+    <textarea id="t7l1-txt" spellcheck="false" aria-label="Texto para comprimir con LZ77"></textarea>
+  </label>
+  <label>Tamaño de la ventana: <output id="t7l1-vo">4096</output> caracteres
+    <select id="t7l1-ven"><option>8</option><option>32</option><option>128</option><option>512</option><option selected>4096</option></select>
+  </label>
+</div>
+<div class="btns" role="group" aria-label="Controles de LZ77">
+  <button type="button" class="primary" id="t7l1-paso">Paso</button>
+  <button type="button" id="t7l1-play">Iniciar</button>
+  <button type="button" id="t7l1-fin">Hasta el final</button>
+  <button type="button" id="t7l1-rs">Reiniciar</button>
+  <button type="button" id="t7l1-abra">ABRACADABRA</button>
+  <button type="button" id="t7l1-par">Volver al párrafo</button>
+</div>
+<div class="t7l1-caja"><span class="t7l1-rot">El texto, con la ventana, la copia y la letra nueva</span>
+  <div class="t7l1-txt" id="t7l1-vista" aria-label="Texto con el avance de LZ77"></div>
+  <div class="t7l1-leyenda"><span><i style="background:var(--accent-soft)"></i>ventana: lo que se puede mirar atrás</span><span><i style="background:var(--good-soft);outline:1.5px solid var(--good)"></i>de dónde se copia</span><span><i style="background:var(--good-soft);outline:1.5px dashed var(--good)"></i>lo copiado</span><span><i style="background:var(--warm-soft);outline:1.5px solid var(--warm)"></i>la letra nueva</span></div>
+</div>
+<div class="t7l1-caja"><span class="t7l1-rot">Las ternas (distancia, largo, siguiente) que van saliendo</span>
+  <div class="t7l1-ter" id="t7l1-ter"></div>
+</div>
+<div class="readout texto" id="t7l1-out" aria-live="polite"><span>Cargando…</span></div>
+<p class="hint">Cada paso busca, en la ventana, la coincidencia más larga con lo que viene (si hay empate, la más cercana; puede solaparse con el texto que se está codificando) y escribe una terna. Sin coincidencia la terna es (0, 0, letra). El costo con campos fijos suma ⌈log₂(ventana + 1)⌉ bits para la distancia, 8 para el largo y 8 para la letra (letras de un byte): con textos cortos las ternas solas no ganan, y por eso la v3 del compresor las pasa por el codificador aritmético. El texto se queda en tu navegador.</p></div><div class="prose"><p>Ese último punto es la clave del capítulo. LZ77 no es un código: es una <b>transformación</b> que convierte el texto en una secuencia de ternas, muchas de ellas con distancias y largos repetidos y con letras sin ningún orden. Lo que decide cuánto se ahorra es el codificador que viene después. DEFLATE le pone Huffman; la versión 3 de nuestro compresor le pone el aritmético.</p></div></section>
+<section><h2>LZ78 y LZW: el diccionario que se construye solo (y la historia de la patente del GIF)</h2><div class="prose"><p>Un año después, Lempel y Ziv propusieron otra familia, <b>LZ78</b> («Compression of Individual Sequences via Variable-Rate Coding», 1978). No hay ventana: el compresor va armando un <b>diccionario</b> (<i>dictionary</i>) de frases. Cada paso lee la frase más larga que ya está en el diccionario y escribe un par (índice de esa frase, símbolo que sigue); la frase más ese símbolo pasa a ser una entrada nueva. Con <code>ABRACADABRA</code> salen las frases A, B, R, AC, AD, AB, RA, es decir, siete pares: <span class="math">(0,\mathrm{A})</span>, <span class="math">(0,\mathrm{B})</span>, <span class="math">(0,\mathrm{R})</span>, <span class="math">(1,\mathrm{C})</span>, <span class="math">(1,\mathrm{D})</span>, <span class="math">(1,\mathrm{B})</span> y <span class="math">(3,\mathrm{A})</span>. El decodificador reconstruye el mismo diccionario sin que nadie se lo envíe.</p><p>Terry Welch simplificó el esquema en 1984 («A Technique for High-Performance Data Compression», <i>IEEE Computer</i>, 17(6)): el diccionario <b>empieza ya lleno con todos los símbolos individuales</b> y el compresor solo escribe el índice, sin el símbolo extra. Es <b>LZW</b> (por Lempel, Ziv y Welch). La figura sigue <code>ABRACADABRA</code> con el diccionario inicial A=0, B=1, C=2, D=3, R=4: salen los nueve códigos <code>0 1 4 0 2 0 3 5 7</code>.</p></div><figure class="fig fig-flujo" id="07-diagrama-2"><div class="lienzo"><svg viewBox="0 0 900 420" style="min-width:760px" role="img" aria-label="LZW sobre ABRACADABRA con el diccionario inicial A=0, B=1, C=2, D=3, R=4. El codificador lee letras mientras la cadena esté en el diccionario; cuando no está, emite el código de la cadena conocida y agrega la nueva. Salen los códigos 0 1 4 0 2 0 3 5 7 y se crean las entradas AB=5, BR=6, RA=7, AC=8, CA=9, AD=10, DA=11, ABR=12." xmlns="http://www.w3.org/2000/svg"><defs><marker id="l7b-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="l7b-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="l7b-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker><marker id="l7b-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker></defs>
+<text x="20.0" y="22.0" class="t t-xs t-b t-m" text-anchor="start">LZW: EL DICCIONARIO SE CONSTRUYE SOLO (ABRACADABRA)</text>
+<rect x="40.0" y="40.0" width="150.0" height="28.0" rx="6" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="115.0" y="59.0" class="t t-s t-b" text-anchor="middle">cadena conocida</text>
+<rect x="190.0" y="40.0" width="130.0" height="28.0" rx="6" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="255.0" y="59.0" class="t t-s t-b" text-anchor="middle">letra siguiente</text>
+<rect x="320.0" y="40.0" width="90.0" height="28.0" rx="6" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="365.0" y="59.0" class="t t-s t-b" text-anchor="middle">emite</text>
+<rect x="410.0" y="40.0" width="190.0" height="28.0" rx="6" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="505.0" y="59.0" class="t t-s t-b" text-anchor="middle">entrada nueva</text>
+<rect x="40.0" y="72.0" width="150.0" height="26.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="115.0" y="90.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="190.0" y="72.0" width="130.0" height="26.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="255.0" y="90.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">B</text>
+<rect x="320.0" y="72.0" width="90.0" height="26.0" rx="6" class="caja" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1"/>
+<text x="365.0" y="90.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">0</text>
+<rect x="410.0" y="72.0" width="190.0" height="26.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="505.0" y="90.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">AB = 5</text>
+<rect x="40.0" y="102.0" width="150.0" height="26.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="115.0" y="120.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">B</text>
+<rect x="190.0" y="102.0" width="130.0" height="26.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="255.0" y="120.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">R</text>
+<rect x="320.0" y="102.0" width="90.0" height="26.0" rx="6" class="caja" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1"/>
+<text x="365.0" y="120.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">1</text>
+<rect x="410.0" y="102.0" width="190.0" height="26.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="505.0" y="120.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">BR = 6</text>
+<rect x="40.0" y="132.0" width="150.0" height="26.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="115.0" y="150.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">R</text>
+<rect x="190.0" y="132.0" width="130.0" height="26.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="255.0" y="150.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="320.0" y="132.0" width="90.0" height="26.0" rx="6" class="caja" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1"/>
+<text x="365.0" y="150.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">4</text>
+<rect x="410.0" y="132.0" width="190.0" height="26.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="505.0" y="150.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">RA = 7</text>
+<rect x="40.0" y="162.0" width="150.0" height="26.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="115.0" y="180.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="190.0" y="162.0" width="130.0" height="26.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="255.0" y="180.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">C</text>
+<rect x="320.0" y="162.0" width="90.0" height="26.0" rx="6" class="caja" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1"/>
+<text x="365.0" y="180.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">0</text>
+<rect x="410.0" y="162.0" width="190.0" height="26.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="505.0" y="180.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">AC = 8</text>
+<rect x="40.0" y="192.0" width="150.0" height="26.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="115.0" y="210.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">C</text>
+<rect x="190.0" y="192.0" width="130.0" height="26.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="255.0" y="210.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="320.0" y="192.0" width="90.0" height="26.0" rx="6" class="caja" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1"/>
+<text x="365.0" y="210.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">2</text>
+<rect x="410.0" y="192.0" width="190.0" height="26.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="505.0" y="210.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">CA = 9</text>
+<rect x="40.0" y="222.0" width="150.0" height="26.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="115.0" y="240.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="190.0" y="222.0" width="130.0" height="26.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="255.0" y="240.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">D</text>
+<rect x="320.0" y="222.0" width="90.0" height="26.0" rx="6" class="caja" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1"/>
+<text x="365.0" y="240.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">0</text>
+<rect x="410.0" y="222.0" width="190.0" height="26.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="505.0" y="240.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">AD = 10</text>
+<rect x="40.0" y="252.0" width="150.0" height="26.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="115.0" y="270.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">D</text>
+<rect x="190.0" y="252.0" width="130.0" height="26.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="255.0" y="270.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="320.0" y="252.0" width="90.0" height="26.0" rx="6" class="caja" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1"/>
+<text x="365.0" y="270.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">3</text>
+<rect x="410.0" y="252.0" width="190.0" height="26.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="505.0" y="270.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">DA = 11</text>
+<rect x="40.0" y="282.0" width="150.0" height="26.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="115.0" y="300.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">AB</text>
+<rect x="190.0" y="282.0" width="130.0" height="26.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="255.0" y="300.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">R</text>
+<rect x="320.0" y="282.0" width="90.0" height="26.0" rx="6" class="caja" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1"/>
+<text x="365.0" y="300.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">5</text>
+<rect x="410.0" y="282.0" width="190.0" height="26.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="505.0" y="300.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">ABR = 12</text>
+<rect x="40.0" y="312.0" width="150.0" height="26.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="115.0" y="330.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">RA</text>
+<rect x="190.0" y="312.0" width="130.0" height="26.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="255.0" y="330.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">(fin)</text>
+<rect x="320.0" y="312.0" width="90.0" height="26.0" rx="6" class="caja" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1"/>
+<text x="365.0" y="330.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">7</text>
+<rect x="410.0" y="312.0" width="190.0" height="26.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="505.0" y="330.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">—</text>
+<rect x="630.0" y="40.0" width="250.0" height="300.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="755.0" y="62.0" class="t t-s t-b" text-anchor="middle">diccionario al final</text>
+<rect x="645.0" y="74.0" width="105.0" height="28.0" rx="6" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="697.5" y="93.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">A=0</text>
+<rect x="760.0" y="74.0" width="105.0" height="28.0" rx="6" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="812.5" y="93.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">B=1</text>
+<rect x="645.0" y="107.0" width="105.0" height="28.0" rx="6" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="697.5" y="126.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">C=2</text>
+<rect x="760.0" y="107.0" width="105.0" height="28.0" rx="6" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="812.5" y="126.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">D=3</text>
+<rect x="645.0" y="140.0" width="105.0" height="28.0" rx="6" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="697.5" y="159.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">R=4</text>
+<rect x="760.0" y="140.0" width="105.0" height="28.0" rx="6" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1"/>
+<text x="812.5" y="159.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">AB=5</text>
+<rect x="645.0" y="173.0" width="105.0" height="28.0" rx="6" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1"/>
+<text x="697.5" y="192.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">BR=6</text>
+<rect x="760.0" y="173.0" width="105.0" height="28.0" rx="6" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1"/>
+<text x="812.5" y="192.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">RA=7</text>
+<rect x="645.0" y="206.0" width="105.0" height="28.0" rx="6" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1"/>
+<text x="697.5" y="225.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">AC=8</text>
+<rect x="760.0" y="206.0" width="105.0" height="28.0" rx="6" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1"/>
+<text x="812.5" y="225.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">CA=9</text>
+<rect x="645.0" y="239.0" width="105.0" height="28.0" rx="6" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1"/>
+<text x="697.5" y="258.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">AD=10</text>
+<rect x="760.0" y="239.0" width="105.0" height="28.0" rx="6" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1"/>
+<text x="812.5" y="258.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">DA=11</text>
+<rect x="645.0" y="272.0" width="105.0" height="28.0" rx="6" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1"/>
+<text x="697.5" y="291.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">ABR=12</text>
+<text x="755.0" y="328.0" class="t t-xs t-m" text-anchor="middle">azul: iniciales · verde: aprendidas</text>
+<rect x="40.0" y="352.0" width="840.0" height="52.0" rx="6" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.2"/>
+<text x="460.0" y="375.0" class="t t-s" text-anchor="middle">Salida: 0 1 4 0 2 0 3 5 7  (9 códigos para 11 letras). El diccionario nunca se envía:</text>
+<text x="460.0" y="394.0" class="t t-s t-m" text-anchor="middle">el decodificador lo reconstruye con la misma regla, una entrada por cada código que lee.</text>
+</svg></div><figcaption><b>LZW sobre ABRACADABRA.</b> Cada fila es un paso: se mantiene la cadena conocida más larga; cuando la letra siguiente la hace desconocida, se emite el código de la cadena y se agrega la cadena más esa letra al diccionario. A la derecha, el diccionario final: 5 entradas iniciales y 8 aprendidas. El decodificador lo reconstruye sin verlo.</figcaption></figure><div class="prose"><p>Hay un caso curioso en el decodificador: puede leer un código que <b>todavía no existe</b> en su diccionario. Con <code>ABABABA</code> salen los códigos <code>0 1 2 4</code>; al leer el 4, el decodificador solo tiene entradas hasta la 3. La entrada 4 es siempre la frase anterior más su propia primera letra (<code>AB</code> + <code>A</code> = <code>ABA</code>), y esa regla lo resuelve.</p></div><div class="caso"><b>Un caso real</b><p><b>La patente del GIF.</b> CompuServe publicó el formato <b>GIF</b> (<i>Graphics Interchange Format</i>, formato de intercambio de gráficos) en 1987, con LZW. Welch trabajaba en Sperry (después Unisys), y su patente de LZW se había solicitado el 20 de junio de 1983 (patente estadounidense 4.558.302). A principios de los años noventa, Unisys empezó a exigir licencias a los programas que producían GIF; la disputa de 1993-1994 con CompuServe fue una de las razones por las que nació <b>PNG</b>, un formato de imágenes (<i>Portable Network Graphics</i>, gráficos de red portátiles) libre de patentes que usa DEFLATE en lugar de LZW (1995-1996). La patente venció el 20 de junio de 2003 en Estados Unidos y en 2004 en el resto del mundo. Un buen ejemplo de que un algoritmo de compresión también es una decisión de licencias: el DEFLATE de la sección siguiente se hizo famoso en parte por no tener ese problema. LZW sigue vivo en el formato <b>TIFF</b> (<i>Tagged Image File Format</i>), en <b>PDF</b> (<i>Portable Document Format</i>, formato de documento portátil) y en la antigua utilidad <code>compress</code> de Unix.</p></div></section>
+<section><h2>DEFLATE: LZ77 más Huffman, en ZIP, gzip y PNG</h2><div class="prose"><p><b>DEFLATE</b> combina las dos ideas del curso hasta aquí: LZ77 saca los repetidos y Huffman (<a href="05-huffman.html">capítulo 5</a>) codifica lo que queda. Phil Katz lo diseñó para <b>PKZIP</b> 2.0 (1993), el programa de compresión de su empresa, PKWARE; se publicó como <a href="https://www.rfc-editor.org/rfc/rfc1951" target="_blank" rel="noopener">RFC 1951</a> en 1996 (las <b>RFC</b>, <i>Request for Comments</i>, son los documentos que estandarizan Internet) y es el compresor que más archivos ha tocado en la historia: lo usan <b>ZIP</b> (el contenedor de PKWARE, y por él los documentos de Office y los APK de Android (<i>Android Package</i>)), <b>gzip</b> (<a href="https://www.rfc-editor.org/rfc/rfc1952" target="_blank" rel="noopener">RFC 1952</a>; Jean-loup Gailly y Mark Adler, 1992), la biblioteca <b>zlib</b> (<a href="https://www.rfc-editor.org/rfc/rfc1950" target="_blank" rel="noopener">RFC 1950</a>), <b>PNG</b> y el <code>Content-Encoding: gzip</code> de <b>HTTP</b> (<i>HyperText Transfer Protocol</i>, protocolo de transferencia de hipertexto).</p><p>Los parámetros de DEFLATE:</p><ul><li>La <b>ventana</b> es de 32 KiB (32.768 bytes): las distancias van de 1 a 32.768.</li><li>Las coincidencias miden de 3 a 258 bytes. Una coincidencia de menos de 3 no se usa: costaría más que los literales.</li><li>Los datos salen en <b>bloques</b>. Cada bloque tiene una cabecera de tres bits que dice si es sin comprimir, con Huffman fijo o con <b>Huffman dinámico</b>.</li><li>En un bloque dinámico hay <b>dos</b> códigos de Huffman: uno para el alfabeto de «literales y largos» (286 símbolos: los 256 bytes, un símbolo de fin de bloque y 29 códigos de largo) y otro para las <b>distancias</b> (30 códigos). Los largos y las distancias se parten en un código más unos bits extra que se escriben tal cual.</li><li>Los códigos de Huffman no viajan completos: viajan sus <b>longitudes</b>, y los dos extremos reconstruyen el código canónico (<a href="05-huffman.html">capítulo 5</a>). Las propias longitudes se comprimen con un tercer código de Huffman.</li></ul></div><figure class="fig fig-flujo" id="07-diagrama-3"><div class="lienzo"><svg viewBox="0 0 900 330" style="min-width:760px" role="img" aria-label="El canal de DEFLATE: el texto pasa por LZ77 con ventana de 32 KiB y largos de 3 a 258, produce una secuencia de literales, largos y distancias, que se codifican con dos árboles de Huffman, uno para literales y largos (286 símbolos) y otro para distancias (30 símbolos). Los árboles viajan como longitudes de código en la cabecera del bloque. El resultado se envuelve en gzip, ZIP o PNG." xmlns="http://www.w3.org/2000/svg"><defs><marker id="l7c-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="l7c-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="l7c-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker><marker id="l7c-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker></defs>
+<text x="20.0" y="22.0" class="t t-xs t-b t-m" text-anchor="start">DEFLATE = LZ77 + HUFFMAN (RFC 1951)</text>
+<rect x="25.0" y="60.0" width="125.0" height="96.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:2"/>
+<text x="87.5" y="88.0" class="t t-s t-b" text-anchor="middle">texto</text>
+<text x="87.5" y="112.0" class="t t-s t-m" text-anchor="middle">bytes</text>
+<line x1="150.0" y1="108.0" x2="150.0" y2="108.0" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#l7c-m)"/>
+<rect x="150.0" y="60.0" width="125.0" height="96.0" rx="6" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:2"/>
+<text x="212.5" y="88.0" class="t t-s t-b" text-anchor="middle">LZ77</text>
+<text x="212.5" y="112.0" class="t t-s t-m" text-anchor="middle">ventana 32 KiB</text>
+<text x="212.5" y="130.0" class="t t-s t-m" text-anchor="middle">largo 3 a 258</text>
+<line x1="275.0" y1="108.0" x2="300.0" y2="108.0" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#l7c-m)"/>
+<rect x="300.0" y="60.0" width="125.0" height="96.0" rx="6" class="caja" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:2"/>
+<text x="362.5" y="88.0" class="t t-s t-b" text-anchor="middle">literales, largos</text>
+<text x="362.5" y="112.0" class="t t-s t-m" text-anchor="middle">y distancias</text>
+<text x="362.5" y="130.0" class="t t-s t-m" text-anchor="middle">como símbolos</text>
+<line x1="425.0" y1="108.0" x2="470.0" y2="108.0" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#l7c-m)"/>
+<rect x="470.0" y="60.0" width="150.0" height="96.0" rx="6" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:2"/>
+<text x="545.0" y="88.0" class="t t-s t-b" text-anchor="middle">dos árboles de Huffman</text>
+<text x="545.0" y="112.0" class="t t-s t-m" text-anchor="middle">literal/largo: 286</text>
+<text x="545.0" y="130.0" class="t t-s t-m" text-anchor="middle">distancia: 30</text>
+<line x1="620.0" y1="108.0" x2="650.0" y2="108.0" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#l7c-m)"/>
+<rect x="650.0" y="60.0" width="125.0" height="96.0" rx="6" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:2"/>
+<text x="712.5" y="88.0" class="t t-s t-b" text-anchor="middle">bloque</text>
+<text x="712.5" y="112.0" class="t t-s t-m" text-anchor="middle">cabecera con las</text>
+<text x="712.5" y="130.0" class="t t-s t-m" text-anchor="middle">longitudes + bits</text>
+<rect x="790.0" y="60.0" width="90.0" height="96.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1.2"/>
+<text x="835.0" y="100.0" class="t t-s t-b" text-anchor="middle">empaque</text>
+<text x="835.0" y="120.0" class="t t-s t-m" text-anchor="middle">gzip, ZIP,</text>
+<text x="835.0" y="138.0" class="t t-s t-m" text-anchor="middle">PNG, HTTP</text>
+<line x1="775.0" y1="108.0" x2="790.0" y2="108.0" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#l7c-m)"/>
+<text x="450.0" y="196.0" class="t t-s t-b t-m" text-anchor="middle">un fragmento, símbolo a símbolo</text>
+<rect x="70.0" y="208.0" width="118.0" height="54.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1.4"/>
+<text x="129.0" y="232.0" class="t t-s t-b" text-anchor="middle">«a»</text>
+<text x="129.0" y="250.0" class="t t-s t-m" text-anchor="middle">literal</text>
+<rect x="198.0" y="208.0" width="118.0" height="54.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1.4"/>
+<text x="257.0" y="232.0" class="t t-s t-b" text-anchor="middle">«l»</text>
+<text x="257.0" y="250.0" class="t t-s t-m" text-anchor="middle">literal</text>
+<rect x="326.0" y="208.0" width="118.0" height="54.0" rx="6" class="caja" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1.4"/>
+<text x="385.0" y="232.0" class="t t-s t-b" text-anchor="middle">largo 5</text>
+<text x="385.0" y="250.0" class="t t-s t-m" text-anchor="middle">dist 40</text>
+<rect x="454.0" y="208.0" width="118.0" height="54.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1.4"/>
+<text x="513.0" y="232.0" class="t t-s t-b" text-anchor="middle">«s»</text>
+<text x="513.0" y="250.0" class="t t-s t-m" text-anchor="middle">literal</text>
+<rect x="582.0" y="208.0" width="118.0" height="54.0" rx="6" class="caja" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1.4"/>
+<text x="641.0" y="232.0" class="t t-s t-b" text-anchor="middle">largo 12</text>
+<text x="641.0" y="250.0" class="t t-s t-m" text-anchor="middle">dist 1</text>
+<rect x="710.0" y="208.0" width="118.0" height="54.0" rx="6" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.4"/>
+<text x="769.0" y="232.0" class="t t-s t-b" text-anchor="middle">fin</text>
+<text x="769.0" y="250.0" class="t t-s t-m" text-anchor="middle">de bloque</text>
+<text x="450.0" y="296.0" class="t t-s t-m" text-anchor="middle">Los largos y las distancias se parten en un código (que lleva Huffman) más unos bits extra sin comprimir.</text>
+<text x="450.0" y="314.0" class="t t-s t-m" text-anchor="middle">Un bloque nuevo puede cambiar de árboles: DEFLATE se adapta al archivo por trozos, no símbolo a símbolo.</text>
+</svg></div><figcaption><b>DEFLATE.</b> El texto pasa por LZ77 (ventana de 32 KiB, largos de 3 a 258) y queda como una secuencia de literales y de pares largo-distancia; esos símbolos se codifican con dos códigos de Huffman, uno para literales y largos y otro para distancias, cuyas longitudes viajan en la cabecera del bloque. El resultado se envuelve en gzip, ZIP, PNG o HTTP. Abajo, un fragmento de ejemplo símbolo a símbolo.</figcaption></figure><div class="prose"><p>Un bloque nuevo puede cambiar de códigos, así que DEFLATE se adapta al archivo por trozos. Lo que <b>no</b> hace es modelar el contexto: los literales se codifican con Huffman de orden 0, como en el capítulo 5. Por eso en texto queda por detrás de bzip2 y de los compresores con aritmético. Lo compensa con una velocidad enorme y con memoria casi nula.</p><p>PNG le agrega un paso antes de DEFLATE: un <b>filtro</b> por línea de píxeles (cada píxel se reemplaza por su diferencia con el vecino de la izquierda, el de arriba, el promedio de ambos o el mejor de los tres, el filtro de Paeth). El filtro no comprime, pero convierte zonas suaves en ceros y números chicos, que DEFLATE entiende bien: es la misma idea de «primero predice, después codifica» que cierra el capítulo 9. Lo que usa cada familia hoy:</p><div class="tbl"><table><thead><tr><th>Formato o programa</th><th>Ventana o bloque</th><th>Qué hace después de buscar repetidos</th></tr></thead><tbody><tr><td>gzip, ZIP, PNG, zlib (DEFLATE)</td><td>32 KiB</td><td>Huffman dinámico</td></tr><tr><td>bzip2</td><td>bloques de 100 a 900 KB</td><td>Burrows-Wheeler, mover al frente, Huffman</td></tr><tr><td>xz y 7-Zip (<b>LZMA</b>, <i>Lempel-Ziv-Markov chain algorithm</i>)</td><td>hasta decenas o cientos de MiB</td><td>modelo de contexto con codificador aritmético por rangos</td></tr><tr><td>Zstandard o zstd (<a href="https://www.rfc-editor.org/rfc/rfc8878" target="_blank" rel="noopener">RFC 8878</a>)</td><td>ajustable, de KiB a cientos de MiB</td><td>ANS (en su variante <b>FSE</b>, <i>Finite State Entropy</i>, entropía de estados finitos) para largos y distancias; los literales siguen con Huffman</td></tr><tr><td>Brotli (<a href="https://www.rfc-editor.org/rfc/rfc7932" target="_blank" rel="noopener">RFC 7932</a>)</td><td>hasta 16 MiB</td><td>Huffman con contexto y un diccionario de palabras web</td></tr></tbody></table></div><p>Observa que el esquema «LZ77 y después un codificador aritmético» de la v3 no es un juguete: es, en lo esencial, lo que hace LZMA (que además modela el contexto de cada bit), y Zstandard usa <b>ANS</b> (<i>Asymmetric Numeral Systems</i>, sistemas numéricos asimétricos; <a href="06-codificacion-aritmetica.html">capítulo 6</a>) para los largos y las distancias, con lo que gana velocidad sin perder la eficiencia del aritmético (los literales siguen con Huffman).</p></div></section>
+<section><h2>Universalidad: por qué Lempel-Ziv alcanza la tasa de entropía de cualquier fuente estacionaria</h2><div class="prose"><p>LZ77 y LZ78 <b>no usan probabilidades</b>. No hay un modelo de la fuente, ni conteos, ni una tabla de frecuencias que Alicia y Beto tengan que acordar. Y sin embargo, Ziv y Lempel demostraron algo notable: para cualquier fuente <b>estacionaria</b> (<i>stationary</i>: sus estadísticas no cambian con el tiempo) y <b>ergódica</b> (<i>ergodic</i>: un solo texto largo basta para estimarlas), la longitud del archivo comprimido por símbolo tiende a la <b>tasa de entropía</b> <span class="math">H</span> del capítulo 2. Un código con esa propiedad se llama <b>universal</b> (<i>universal</i>).</p><p>El enunciado, para LZ78 (el más fácil de analizar): si <span class="math">x_1^n</span> viene de una fuente estacionaria y ergódica con tasa de entropía <span class="math">H</span> y el parseo produce <span class="math">c(n)</span> frases distintas, la longitud del código <span class="math">\ell(x_1^n)</span> cumple, con probabilidad 1,</p><div class="math-display">\lim_{n \to \infty} \frac{\ell(x_1^n)}{n} = H.</div><p>Sin la demostración entera (está en Cover y Thomas, sección 13.5), el camino tiene cuatro pasos, y los dos primeros se pueden hacer completos.</p><p><b>1. Cuánto cuesta cada frase.</b> Cada frase del parseo de LZ78 es una frase anterior (a lo sumo <span class="math">c</span> posibilidades) más un símbolo (de un alfabeto de <span class="math">K</span>): cuesta <span class="math">\log c + \log K</span> bits, y el código completo, <span class="math">\ell \approx c \log c + c \log K</span>. Todo se reduce a contar frases.</p><p><b>2. Hay pocas frases.</b> Las <span class="math">c</span> frases son <b>distintas</b>, y de largo <span class="math">l</span> hay a lo sumo <span class="math">K^l</span>. Entonces las frases de largo a lo sumo <span class="math">L</span> no pasan de <span class="math">\sum_{l \le L} K^l \le 2K^L</span>. Con <span class="math">L = \lfloor \log_K (c/4) \rfloor</span> son a lo sumo <span class="math">c/2</span>, así que <b>al menos la mitad</b> de las frases mide más de <span class="math">L</span>, y el texto cumple <span class="math">n \ge \tfrac{c}{2}(L+1) \ge \tfrac{c}{2}\log_K \tfrac{c}{4}</span>. Despejando, <span class="math">c \log c = O(n)</span> y, en particular, <span class="math">c = O(n / \log n)</span>: el número de frases crece más lento que el texto. (Con más cuidado se llega a <span class="math">c \le \frac{n}{(1-\varepsilon)\log_K n}</span>.) Moraleja: LZ78 nunca expande más que un factor constante, y el costo <span class="math">c \log K</span> de los símbolos nuevos es <span class="math">o(n)</span>.</p><p><b>3. La desigualdad de Ziv.</b> Para cualquier modelo de Markov <span class="math">Q_k</span> de orden <span class="math">k</span> (un modelo que predice cada símbolo con los <span class="math">k</span> anteriores), vale</p><div class="math-display">c \log c \ \le\ -\log Q_k(x_1^n \mid \text{estado inicial}) + n\,\varepsilon_k(n), \qquad \varepsilon_k(n) \to 0.</div><p>Es el paso con el cálculo: se agrupan las frases por su contexto de <span class="math">k</span> símbolos, se usa que son distintas (la suma de las probabilidades de frases distintas bajo un mismo contexto no pasa de 1) y se cierra con la desigualdad de Jensen. <b>Lo que dice</b> es poderoso: LZ78 gasta, a lo sumo, lo mismo que el <i>mejor</i> modelo de Markov de orden <span class="math">k</span> (el que ya sabe la fuente) más un término que desaparece.</p><p><b>4. Cerrar.</b> El teorema ergódico dice que, para el modelo de Markov de orden <span class="math">k</span> que mejor aproxima la fuente, <span class="math">-\frac{1}{n}\log Q_k(x_1^n) \to H_k</span>, la entropía condicional de orden <span class="math">k</span> del capítulo 2, y que <span class="math">H_k \downarrow H</span> al subir <span class="math">k</span>. Como <span class="math">c = o(n)</span> y el resto de los términos también, <span class="math">\limsup \ell/n \le H_k</span> para todo <span class="math">k</span>, luego <span class="math">\le H</span>. La otra desigualdad, <span class="math">\ell/n \ge H</span>, es el teorema de codificación de fuente (<a href="04-codigos-de-fuente.html">capítulo 4</a>).</p><p>La advertencia: la convergencia es lentísima, del orden de <span class="math">\log\log n/\log n</span> en la redundancia. Por eso, en el texto real, <b>LZ no llega ni cerca de la entropía condicional</b>: el libro tiene <span class="math">H_3 \approx 2{,}17</span> bits por byte y nuestra v3 gasta 3,63. LZ77 solo ve repeticiones exactas; no aprende que después de «qu» viene casi siempre una «e».</p></div></section>
+<section><h2>La transformada de Burrows-Wheeler y bzip2</h2><div class="prose"><p>Michael Burrows y David Wheeler, en un informe del laboratorio SRC (<i>Systems Research Center</i>) de DEC (<i>Digital Equipment Corporation</i>) de 1994 («A Block-Sorting Lossless Data Compression Algorithm»), propusieron algo que parece magia: <b>reordenar</b> el texto, sin perder nada, para que quede mucho más fácil de comprimir. La <b>transformada de Burrows-Wheeler</b> (<i>Burrows-Wheeler transform</i>, BWT) hace tres cosas:</p><ol class="steps"><li><span>Se agrega al final un <b>centinela</b> (<i>sentinel</i>, una marca de fin que no aparece en el texto) <code>$</code>, menor que cualquier letra, para marcar dónde acaba el texto.</span></li><li><span>Se escriben <b>todas las rotaciones</b> del texto (la palabra con la primera letra pasada al final, una y otra vez) y se <b>ordenan</b> alfabéticamente.</span></li><li><span>Se guarda solo la <b>última columna</b> de esa tabla (más un número: en qué fila quedó el texto original).</span></li></ol><p>La figura lo hace con <code>ABRACADABRA$</code>: la transformada es <code>ARD$RCAAAABB</code>.</p></div><figure class="fig fig-esquema" id="07-diagrama-4"><div class="lienzo"><svg viewBox="0 0 900 460" style="min-width:760px" role="img" aria-label="La transformada de Burrows-Wheeler de ABRACADABRA con centinela $. Se escriben las 12 rotaciones, se ordenan alfabéticamente con $ como la menor, y se toma la última columna: ARD$RCAAAABB. Las A y las B quedan agrupadas; la fila 4, ABRACADABRA$, es el texto original." xmlns="http://www.w3.org/2000/svg"><defs><marker id="l7d-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="l7d-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="l7d-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker><marker id="l7d-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker></defs>
+<text x="20.0" y="22.0" class="t t-xs t-b t-m" text-anchor="start">BURROWS-WHEELER: ROTAR, ORDENAR, LEER LA ÚLTIMA COLUMNA</text>
+<text x="180.0" y="50.0" class="t t-s t-b t-m" text-anchor="middle">rotaciones ordenadas</text>
+<text x="28.0" y="79.0" class="t t-s t-m" text-anchor="end">1</text>
+<rect x="40.0" y="60.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="54.0" y="79.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">$</text>
+<rect x="70.0" y="60.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="84.0" y="79.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="100.0" y="60.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="114.0" y="79.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">B</text>
+<rect x="130.0" y="60.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="144.0" y="79.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">R</text>
+<rect x="160.0" y="60.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="174.0" y="79.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="190.0" y="60.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="204.0" y="79.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">C</text>
+<rect x="220.0" y="60.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="234.0" y="79.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="250.0" y="60.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="264.0" y="79.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">D</text>
+<rect x="280.0" y="60.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="294.0" y="79.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="310.0" y="60.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="324.0" y="79.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">B</text>
+<rect x="340.0" y="60.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="354.0" y="79.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">R</text>
+<rect x="370.0" y="60.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1"/>
+<text x="384.0" y="79.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<text x="28.0" y="107.0" class="t t-s t-m" text-anchor="end">2</text>
+<rect x="40.0" y="88.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="54.0" y="107.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="70.0" y="88.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="84.0" y="107.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">$</text>
+<rect x="100.0" y="88.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="114.0" y="107.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="130.0" y="88.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="144.0" y="107.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">B</text>
+<rect x="160.0" y="88.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="174.0" y="107.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">R</text>
+<rect x="190.0" y="88.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="204.0" y="107.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="220.0" y="88.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="234.0" y="107.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">C</text>
+<rect x="250.0" y="88.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="264.0" y="107.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="280.0" y="88.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="294.0" y="107.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">D</text>
+<rect x="310.0" y="88.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="324.0" y="107.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="340.0" y="88.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="354.0" y="107.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">B</text>
+<rect x="370.0" y="88.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1"/>
+<text x="384.0" y="107.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">R</text>
+<text x="28.0" y="135.0" class="t t-s t-m" text-anchor="end">3</text>
+<rect x="40.0" y="116.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="54.0" y="135.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="70.0" y="116.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="84.0" y="135.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">B</text>
+<rect x="100.0" y="116.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="114.0" y="135.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">R</text>
+<rect x="130.0" y="116.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="144.0" y="135.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="160.0" y="116.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="174.0" y="135.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">$</text>
+<rect x="190.0" y="116.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="204.0" y="135.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="220.0" y="116.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="234.0" y="135.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">B</text>
+<rect x="250.0" y="116.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="264.0" y="135.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">R</text>
+<rect x="280.0" y="116.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="294.0" y="135.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="310.0" y="116.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="324.0" y="135.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">C</text>
+<rect x="340.0" y="116.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="354.0" y="135.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="370.0" y="116.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1"/>
+<text x="384.0" y="135.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">D</text>
+<text x="28.0" y="163.0" class="t t-s t-m" text-anchor="end">4</text>
+<rect x="40.0" y="144.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="54.0" y="163.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="70.0" y="144.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1"/>
+<text x="84.0" y="163.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">B</text>
+<rect x="100.0" y="144.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1"/>
+<text x="114.0" y="163.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">R</text>
+<rect x="130.0" y="144.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1"/>
+<text x="144.0" y="163.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="160.0" y="144.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1"/>
+<text x="174.0" y="163.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">C</text>
+<rect x="190.0" y="144.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1"/>
+<text x="204.0" y="163.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="220.0" y="144.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1"/>
+<text x="234.0" y="163.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">D</text>
+<rect x="250.0" y="144.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1"/>
+<text x="264.0" y="163.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="280.0" y="144.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1"/>
+<text x="294.0" y="163.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">B</text>
+<rect x="310.0" y="144.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1"/>
+<text x="324.0" y="163.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">R</text>
+<rect x="340.0" y="144.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1"/>
+<text x="354.0" y="163.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="370.0" y="144.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1"/>
+<text x="384.0" y="163.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">$</text>
+<text x="28.0" y="191.0" class="t t-s t-m" text-anchor="end">5</text>
+<rect x="40.0" y="172.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="54.0" y="191.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="70.0" y="172.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="84.0" y="191.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">C</text>
+<rect x="100.0" y="172.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="114.0" y="191.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="130.0" y="172.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="144.0" y="191.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">D</text>
+<rect x="160.0" y="172.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="174.0" y="191.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="190.0" y="172.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="204.0" y="191.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">B</text>
+<rect x="220.0" y="172.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="234.0" y="191.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">R</text>
+<rect x="250.0" y="172.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="264.0" y="191.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="280.0" y="172.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="294.0" y="191.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">$</text>
+<rect x="310.0" y="172.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="324.0" y="191.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="340.0" y="172.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="354.0" y="191.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">B</text>
+<rect x="370.0" y="172.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1"/>
+<text x="384.0" y="191.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">R</text>
+<text x="28.0" y="219.0" class="t t-s t-m" text-anchor="end">6</text>
+<rect x="40.0" y="200.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="54.0" y="219.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="70.0" y="200.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="84.0" y="219.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">D</text>
+<rect x="100.0" y="200.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="114.0" y="219.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="130.0" y="200.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="144.0" y="219.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">B</text>
+<rect x="160.0" y="200.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="174.0" y="219.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">R</text>
+<rect x="190.0" y="200.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="204.0" y="219.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="220.0" y="200.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="234.0" y="219.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">$</text>
+<rect x="250.0" y="200.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="264.0" y="219.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="280.0" y="200.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="294.0" y="219.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">B</text>
+<rect x="310.0" y="200.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="324.0" y="219.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">R</text>
+<rect x="340.0" y="200.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="354.0" y="219.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="370.0" y="200.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1"/>
+<text x="384.0" y="219.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">C</text>
+<text x="28.0" y="247.0" class="t t-s t-m" text-anchor="end">7</text>
+<rect x="40.0" y="228.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="54.0" y="247.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">B</text>
+<rect x="70.0" y="228.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="84.0" y="247.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">R</text>
+<rect x="100.0" y="228.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="114.0" y="247.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="130.0" y="228.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="144.0" y="247.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">$</text>
+<rect x="160.0" y="228.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="174.0" y="247.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="190.0" y="228.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="204.0" y="247.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">B</text>
+<rect x="220.0" y="228.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="234.0" y="247.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">R</text>
+<rect x="250.0" y="228.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="264.0" y="247.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="280.0" y="228.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="294.0" y="247.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">C</text>
+<rect x="310.0" y="228.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="324.0" y="247.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="340.0" y="228.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="354.0" y="247.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">D</text>
+<rect x="370.0" y="228.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1"/>
+<text x="384.0" y="247.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<text x="28.0" y="275.0" class="t t-s t-m" text-anchor="end">8</text>
+<rect x="40.0" y="256.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="54.0" y="275.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">B</text>
+<rect x="70.0" y="256.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="84.0" y="275.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">R</text>
+<rect x="100.0" y="256.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="114.0" y="275.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="130.0" y="256.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="144.0" y="275.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">C</text>
+<rect x="160.0" y="256.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="174.0" y="275.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="190.0" y="256.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="204.0" y="275.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">D</text>
+<rect x="220.0" y="256.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="234.0" y="275.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="250.0" y="256.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="264.0" y="275.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">B</text>
+<rect x="280.0" y="256.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="294.0" y="275.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">R</text>
+<rect x="310.0" y="256.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="324.0" y="275.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="340.0" y="256.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="354.0" y="275.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">$</text>
+<rect x="370.0" y="256.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1"/>
+<text x="384.0" y="275.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<text x="28.0" y="303.0" class="t t-s t-m" text-anchor="end">9</text>
+<rect x="40.0" y="284.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="54.0" y="303.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">C</text>
+<rect x="70.0" y="284.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="84.0" y="303.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="100.0" y="284.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="114.0" y="303.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">D</text>
+<rect x="130.0" y="284.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="144.0" y="303.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="160.0" y="284.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="174.0" y="303.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">B</text>
+<rect x="190.0" y="284.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="204.0" y="303.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">R</text>
+<rect x="220.0" y="284.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="234.0" y="303.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="250.0" y="284.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="264.0" y="303.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">$</text>
+<rect x="280.0" y="284.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="294.0" y="303.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="310.0" y="284.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="324.0" y="303.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">B</text>
+<rect x="340.0" y="284.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="354.0" y="303.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">R</text>
+<rect x="370.0" y="284.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1"/>
+<text x="384.0" y="303.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<text x="28.0" y="331.0" class="t t-s t-m" text-anchor="end">10</text>
+<rect x="40.0" y="312.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="54.0" y="331.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">D</text>
+<rect x="70.0" y="312.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="84.0" y="331.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="100.0" y="312.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="114.0" y="331.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">B</text>
+<rect x="130.0" y="312.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="144.0" y="331.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">R</text>
+<rect x="160.0" y="312.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="174.0" y="331.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="190.0" y="312.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="204.0" y="331.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">$</text>
+<rect x="220.0" y="312.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="234.0" y="331.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="250.0" y="312.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="264.0" y="331.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">B</text>
+<rect x="280.0" y="312.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="294.0" y="331.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">R</text>
+<rect x="310.0" y="312.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="324.0" y="331.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="340.0" y="312.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="354.0" y="331.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">C</text>
+<rect x="370.0" y="312.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1"/>
+<text x="384.0" y="331.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<text x="28.0" y="359.0" class="t t-s t-m" text-anchor="end">11</text>
+<rect x="40.0" y="340.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="54.0" y="359.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">R</text>
+<rect x="70.0" y="340.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="84.0" y="359.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="100.0" y="340.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="114.0" y="359.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">$</text>
+<rect x="130.0" y="340.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="144.0" y="359.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="160.0" y="340.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="174.0" y="359.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">B</text>
+<rect x="190.0" y="340.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="204.0" y="359.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">R</text>
+<rect x="220.0" y="340.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="234.0" y="359.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="250.0" y="340.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="264.0" y="359.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">C</text>
+<rect x="280.0" y="340.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="294.0" y="359.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="310.0" y="340.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="324.0" y="359.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">D</text>
+<rect x="340.0" y="340.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="354.0" y="359.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="370.0" y="340.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1"/>
+<text x="384.0" y="359.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">B</text>
+<text x="28.0" y="387.0" class="t t-s t-m" text-anchor="end">12</text>
+<rect x="40.0" y="368.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="54.0" y="387.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">R</text>
+<rect x="70.0" y="368.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="84.0" y="387.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="100.0" y="368.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="114.0" y="387.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">C</text>
+<rect x="130.0" y="368.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="144.0" y="387.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="160.0" y="368.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="174.0" y="387.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">D</text>
+<rect x="190.0" y="368.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="204.0" y="387.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="220.0" y="368.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="234.0" y="387.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">B</text>
+<rect x="250.0" y="368.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="264.0" y="387.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">R</text>
+<rect x="280.0" y="368.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="294.0" y="387.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="310.0" y="368.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="324.0" y="387.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">$</text>
+<rect x="340.0" y="368.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="354.0" y="387.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="370.0" y="368.0" width="28.0" height="26.0" rx="3" class="caja" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1"/>
+<text x="384.0" y="387.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">B</text>
+<text x="55.0" y="410.0" class="t t-s t-b" text-anchor="middle" style="fill:var(--accent)">F</text>
+<text x="385.0" y="410.0" class="t t-s t-b" text-anchor="middle" style="fill:var(--warm)">L</text>
+<rect x="470.0" y="60.0" width="410.0" height="120.0" rx="6" class="caja" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1.5"/>
+<text x="675.0" y="84.0" class="t t-s t-b" text-anchor="middle">lo que se guarda: la última columna L</text>
+<rect x="492.0" y="98.0" width="28.0" height="30.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="506.0" y="119.0" class="t t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="522.0" y="98.0" width="28.0" height="30.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="536.0" y="119.0" class="t t-b" text-anchor="middle" style="font-family:var(--f-mono)">R</text>
+<rect x="552.0" y="98.0" width="28.0" height="30.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="566.0" y="119.0" class="t t-b" text-anchor="middle" style="font-family:var(--f-mono)">D</text>
+<rect x="582.0" y="98.0" width="28.0" height="30.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="596.0" y="119.0" class="t t-b" text-anchor="middle" style="font-family:var(--f-mono)">$</text>
+<rect x="612.0" y="98.0" width="28.0" height="30.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="626.0" y="119.0" class="t t-b" text-anchor="middle" style="font-family:var(--f-mono)">R</text>
+<rect x="642.0" y="98.0" width="28.0" height="30.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="656.0" y="119.0" class="t t-b" text-anchor="middle" style="font-family:var(--f-mono)">C</text>
+<rect x="672.0" y="98.0" width="28.0" height="30.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="686.0" y="119.0" class="t t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="702.0" y="98.0" width="28.0" height="30.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="716.0" y="119.0" class="t t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="732.0" y="98.0" width="28.0" height="30.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="746.0" y="119.0" class="t t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="762.0" y="98.0" width="28.0" height="30.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="776.0" y="119.0" class="t t-b" text-anchor="middle" style="font-family:var(--f-mono)">A</text>
+<rect x="792.0" y="98.0" width="28.0" height="30.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="806.0" y="119.0" class="t t-b" text-anchor="middle" style="font-family:var(--f-mono)">B</text>
+<rect x="822.0" y="98.0" width="28.0" height="30.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1"/>
+<text x="836.0" y="119.0" class="t t-b" text-anchor="middle" style="font-family:var(--f-mono)">B</text>
+<text x="675.0" y="152.0" class="t t-s t-m" text-anchor="middle">ARD$RCAAAABB  y el número de fila del original (4)</text>
+<text x="675.0" y="170.0" class="t t-s t-m" text-anchor="middle">R y A alternan al principio; después AAAA y BB en racha</text>
+<rect x="470.0" y="200.0" width="410.0" height="112.0" rx="6" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.2"/>
+<text x="675.0" y="224.0" class="t t-s t-b" text-anchor="middle">por qué ayuda</text>
+<text x="675.0" y="246.0" class="t t-s" text-anchor="middle">Filas contiguas empiezan con el mismo contexto,</text>
+<text x="675.0" y="264.0" class="t t-s" text-anchor="middle">así que sus últimas letras se parecen:</text>
+<text x="675.0" y="282.0" class="t t-s" text-anchor="middle">las letras iguales quedan juntas en rachas.</text>
+<text x="675.0" y="300.0" class="t t-s" text-anchor="middle">Mover al frente + Huffman las comprimen bien.</text>
+<rect x="470.0" y="332.0" width="410.0" height="100.0" rx="6" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.2"/>
+<text x="675.0" y="356.0" class="t t-s t-b" text-anchor="middle">y se deshace sin perder nada</text>
+<text x="675.0" y="378.0" class="t t-s" text-anchor="middle">Ordenar L da la primera columna F.</text>
+<text x="675.0" y="394.0" class="t t-s" text-anchor="middle">La letra n-ésima de F y la n-ésima igual de L son</text>
+<text x="675.0" y="410.0" class="t t-s" text-anchor="middle">la misma letra del texto: siguiéndolas se recorre</text>
+<text x="675.0" y="426.0" class="t t-s" text-anchor="middle">el original desde $.</text>
+</svg></div><figcaption><b>La BWT de ABRACADABRA.</b> Las doce rotaciones ordenadas, con $ menor que todo. La primera columna (F, azul) está ordenada; la última (L, naranja) es lo que se guarda: <code>ARD$RCAAAABB</code>. La fila 4 (verde) es el texto original. A la derecha, por qué ayuda y por qué se puede deshacer.</figcaption></figure><div class="prose"><p>¿Por qué ayuda? Fíjate en las filas ordenadas: las que están una junto a otra empiezan con el mismo contexto (por ejemplo, todas las rotaciones que comienzan con <code>ABRA</code>). La última letra de cada una es la que <b>precede</b> a ese contexto en el texto. Y en un texto en español, lo que precede a «ción» casi siempre es «a» o «i»: las letras que vienen antes de contextos iguales se parecen, y quedan <b>agrupadas en rachas</b>. Es una forma de traer el modelado de contexto a un compresor sin modelo.</p><p>¿Y por qué se puede deshacer? Las letras de la primera columna son las mismas que las de la última, ordenadas. Y la n-ésima <code>A</code> de la primera columna es la misma <code>A</code> del texto que la n-ésima de la última. Sabiendo eso, se parte de la fila del <code>$</code> y se va siguiendo la cadena de letras hasta recuperar el texto entero.</p><p><b>bzip2</b> (Julian Seward, 1996) aprovecha las rachas en cuatro pasos: parte el archivo en bloques de 100 a 900 KB, aplica la BWT, hace <b>mover al frente</b> (<i>move-to-front</i>: cada letra se reemplaza por su posición en una lista que se reordena poniendo al frente la última letra vista, de modo que las rachas se vuelven ceros), agrupa los ceros y aplica Huffman. En texto es el mejor de los cuatro compresores de la práctica: sobre el Quijote, 605.962 bytes, 2,18 bits por byte.</p></div><div class="lab" id="07-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>La transformada de Burrows-Wheeler: escribe una palabra, mira la tabla de rotaciones ordenadas y cómo la última columna agrupa letras iguales</h3></div><p class="hint">Escribe una palabra o una frase corta (por omisión, <code>ABRACADABRA</code>) y mira las rotaciones ordenadas, la última columna, el resultado de mover al frente y el texto recuperado al deshacerla. Prueba <code>BANANA</code>, el comienzo del párrafo del curso y, con «Mezclar las letras», el mismo texto sin estructura: las rachas desaparecen y la transformada deja de ayudar. Cuenta cuántas rachas tiene el original y cuántas la última columna.</p><style>
+[id="07-lab-2"] .t7l2-caja{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px;min-width:0;margin-top:12px}
+[id="07-lab-2"] .t7l2-rot{font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:block;margin:0 0 6px}
+[id="07-lab-2"] input[type=text]{font:500 .95rem var(--f-mono);padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);width:100%;box-sizing:border-box}
+[id="07-lab-2"] .t7l2-pan{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;align-items:start}
+[id="07-lab-2"] .t7l2-sc{max-height:330px;overflow:auto}
+[id="07-lab-2"] table.t7l2-t{border-collapse:collapse;font:500 .82rem var(--f-mono);width:100%}
+[id="07-lab-2"] .t7l2-t th{font:600 .66rem var(--f-display);color:var(--muted);padding:2px 6px;text-align:left;background:var(--paper);position:sticky;top:0}
+[id="07-lab-2"] .t7l2-t td{padding:1px 6px;border-top:1px solid var(--line);white-space:pre}
+[id="07-lab-2"] .t7l2-t td.f{color:var(--accent);font-weight:700}
+[id="07-lab-2"] .t7l2-t td.l{color:var(--warm);font-weight:700;background:var(--warm-soft)}
+[id="07-lab-2"] .t7l2-t td.n{color:var(--muted);text-align:right}
+[id="07-lab-2"] .t7l2-t tr.ori td{background:var(--accent-soft)}
+[id="07-lab-2"] .t7l2-cad{font:600 1rem var(--f-mono);overflow-wrap:anywhere;margin:2px 0 8px}
+[id="07-lab-2"] .t7l2-cad span{display:inline-block;padding:0 1px;border-radius:3px}
+[id="07-lab-2"] .t7l2-cad .a{background:var(--accent-soft)}
+[id="07-lab-2"] .t7l2-cad .b{background:var(--warm-soft)}
+</style>
+<div class="opciones">
+  <label>Escribe una palabra o una frase corta (hasta 80 caracteres)
+    <input type="text" id="t7l2-in" maxlength="80" spellcheck="false" autocomplete="off" aria-label="Texto para la transformada de Burrows-Wheeler">
+  </label>
+</div>
+<div class="btns" role="group" aria-label="Ejemplos">
+  <button type="button" id="t7l2-abra">ABRACADABRA</button>
+  <button type="button" id="t7l2-ban">BANANA</button>
+  <button type="button" id="t7l2-par">Empezar con el párrafo</button>
+  <button type="button" id="t7l2-sin">Mezclar las letras</button>
+</div>
+<div class="t7l2-pan">
+  <div class="t7l2-caja"><span class="t7l2-rot">Las rotaciones, en orden alfabético (el centinela $ es menor que todo)</span>
+    <div class="t7l2-sc"><table class="t7l2-t" id="t7l2-tabla" aria-label="Rotaciones ordenadas"></table></div></div>
+  <div class="t7l2-caja"><span class="t7l2-rot">Lo que sale</span>
+    <div>Original (con $):</div><div class="t7l2-cad" id="t7l2-orig"></div>
+    <div>Última columna, la transformada:</div><div class="t7l2-cad" id="t7l2-ult"></div>
+    <div>Después de mover al frente (rangos):</div><div class="t7l2-cad" id="t7l2-mtf"></div>
+    <div>Al deshacerla:</div><div class="t7l2-cad" id="t7l2-inv"></div></div>
+</div>
+<div class="readout texto" id="t7l2-out" aria-live="polite"><span>Cargando…</span></div>
+<p class="hint">La transformada de Burrows-Wheeler no comprime: reordena. Escribe todas las rotaciones del texto con $ al final, las ordena y se queda con la última columna. Letras que vienen después de contextos parecidos quedan juntas, y «mover al frente» (el paso siguiente de bzip2) convierte las rachas en ceros, que Huffman o el aritmético codifican casi gratis. Para deshacerla basta la última columna: cada letra se ordena y se sigue la cadena de posiciones. El texto se queda en tu navegador.</p></div><div class="prose"><p>Una nota sobre el costo: ordenar <span class="math">n</span> rotaciones por separado costaría <span class="math">O(n^2 \log n)</span> en el peor caso. En la práctica se calcula con un <b>arreglo de sufijos</b> (<i>suffix array</i>) en tiempo casi lineal. La BWT salió del mundo de la compresión: es la base del <b>índice FM</b> (de Ferragina y Manzini) y de los alineadores de secuencias de <b>ADN</b> (ácido desoxirribonucleico) que buscan un fragmento en un genoma de miles de millones de letras sin recorrerlo (por ejemplo, BWA y Bowtie).</p></div></section>
+<section><h2>Modelado de contexto: PPM y la mezcla de contextos</h2><div class="prose"><p>Hay otra manera de usar el contexto, directa. En lugar de reordenar el texto, <b>predecir</b> la siguiente letra con las anteriores y pasar esa predicción al codificador aritmético, la misma separación entre modelo y codificador del capítulo 6. En 1984, John Cleary e Ian Witten publicaron <b>PPM</b> (<i>Prediction by Partial Matching</i>, predicción por coincidencia parcial). La idea: para cada contexto de <span class="math">k</span> letras se guarda cuántas veces fue seguido por cada letra. Para predecir, se mira el contexto más largo; si la letra que sale <b>no</b> apareció nunca después de él, el modelo emite un símbolo de <b>escape</b> (<i>escape</i>) y repite la pregunta con un contexto más corto, hasta el orden 0 y, si hace falta, hasta el alfabeto completo.</p><p>La pregunta de diseño es cuánta probabilidad se reserva para el escape. La regla de Witten y Bell («The zero-frequency problem», 1991) dice: si un contexto se vio <span class="math">n</span> veces con <span class="math">d</span> letras distintas, la letra <span class="math">s</span> vista <span class="math">c(s)</span> veces recibe <span class="math">c(s)/(n+d)</span> y el escape recibe <span class="math">d/(n+d)</span>. Mientras más variados los seguidores, más probable un escape. Si se mezclan los órdenes, la probabilidad final queda</p><div class="math-display">P_k(s) = \frac{c_k(s)}{n_k + d_k} + \frac{d_k}{n_k + d_k}\,P_{k-1}(s),</div><p>y <span class="math">P_{-1}</span> es uniforme sobre el alfabeto. Es una <b>mezcla</b> (<i>blending</i>): cada orden aporta lo que sabe y deja pasar el resto.</p></div><figure class="fig fig-esquema" id="07-diagrama-5"><div class="lienzo"><svg viewBox="0 0 900 400" style="min-width:760px" role="img" aria-label="Mezcla de contextos al estilo PPM y Witten-Bell para predecir la siguiente letra. De mayor a menor orden, cada contexto reparte su probabilidad entre las letras que vio y deja una parte de escape que pasa al contexto más corto. Con cuentas de ejemplo, el contexto de orden 2 vio a:3 y e:1 (escape 2 de 6), el de orden 1 vio a:8, e:6, i:3, o:2 (escape 4 de 23) y el de orden 0 reparte lo que queda. La probabilidad final de «a» es la suma de sus partes: 0,500 más 0,116 más 0,007, unos 0,623." xmlns="http://www.w3.org/2000/svg"><defs><marker id="l7e-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="l7e-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="l7e-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker><marker id="l7e-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker></defs>
+<text x="20.0" y="22.0" class="t t-xs t-b t-m" text-anchor="start">MEZCLA DE CONTEXTOS: CADA ORDEN HABLA Y DEJA UN ESCAPE PARA EL SIGUIENTE</text>
+<rect x="25.0" y="50.0" width="150.0" height="80.0" rx="6" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5"/>
+<text x="100.0" y="80.0" class="t t-b" text-anchor="middle">orden 2</text>
+<text x="100.0" y="102.0" class="t t-s t-m" text-anchor="middle">contexto «ar»</text>
+<rect x="200.0" y="50.0" width="330.0" height="80.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1.2"/>
+<text x="365.0" y="76.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">vio a:3  e:1</text>
+<text x="365.0" y="98.0" class="t t-s t-m" text-anchor="middle">n=4, d=2</text>
+<text x="365.0" y="118.0" class="t t-xs t-m" text-anchor="middle">n = veces vista; d = letras distintas vistas</text>
+<rect x="555.0" y="50.0" width="190.0" height="36.0" rx="6" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.2"/>
+<text x="650.0" y="73.0" class="t t-s" text-anchor="middle">a: 3/6 = 0,500</text>
+<rect x="555.0" y="94.0" width="190.0" height="32.0" rx="6" class="caja" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1.2"/>
+<text x="650.0" y="115.0" class="t t-s" text-anchor="middle">escape 2/6 = 0,333</text>
+<line x1="650.0" y1="126.0" x2="650.0" y2="150.0" style="stroke:var(--warm);stroke-width:2" marker-end="url(#l7e-w)"/>
+<text x="668.0" y="144.0" class="t t-s" text-anchor="start" style="fill:var(--warm)">escape</text>
+<rect x="25.0" y="150.0" width="150.0" height="80.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1.5"/>
+<text x="100.0" y="180.0" class="t t-b" text-anchor="middle">orden 1</text>
+<text x="100.0" y="202.0" class="t t-s t-m" text-anchor="middle">contexto «r»</text>
+<rect x="200.0" y="150.0" width="330.0" height="80.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1.2"/>
+<text x="365.0" y="176.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">vio a:8 e:6 i:3 o:2</text>
+<text x="365.0" y="198.0" class="t t-s t-m" text-anchor="middle">n=19, d=4</text>
+<text x="365.0" y="218.0" class="t t-xs t-m" text-anchor="middle">n = veces vista; d = letras distintas vistas</text>
+<rect x="555.0" y="150.0" width="190.0" height="36.0" rx="6" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.2"/>
+<text x="650.0" y="173.0" class="t t-s" text-anchor="middle">a: 8/23 · 0,333 = 0,116</text>
+<rect x="555.0" y="194.0" width="190.0" height="32.0" rx="6" class="caja" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1.2"/>
+<text x="650.0" y="215.0" class="t t-s" text-anchor="middle">escape 4/23 · 0,333 = 0,058</text>
+<line x1="650.0" y1="226.0" x2="650.0" y2="250.0" style="stroke:var(--warm);stroke-width:2" marker-end="url(#l7e-w)"/>
+<text x="668.0" y="244.0" class="t t-s" text-anchor="start" style="fill:var(--warm)">escape</text>
+<rect x="25.0" y="250.0" width="150.0" height="80.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1.5"/>
+<text x="100.0" y="280.0" class="t t-b" text-anchor="middle">orden 0</text>
+<text x="100.0" y="302.0" class="t t-s t-m" text-anchor="middle">sin contexto</text>
+<rect x="200.0" y="250.0" width="330.0" height="80.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1.2"/>
+<text x="365.0" y="276.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">vio a:40 e:35 … (30 letras)</text>
+<text x="365.0" y="298.0" class="t t-s t-m" text-anchor="middle">n=300, d=30</text>
+<text x="365.0" y="318.0" class="t t-xs t-m" text-anchor="middle">n = veces vista; d = letras distintas vistas</text>
+<rect x="555.0" y="250.0" width="190.0" height="36.0" rx="6" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.2"/>
+<text x="650.0" y="273.0" class="t t-s" text-anchor="middle">a: 40/330 · 0,058 = 0,007</text>
+<rect x="555.0" y="294.0" width="190.0" height="32.0" rx="6" class="caja" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1.2"/>
+<text x="650.0" y="315.0" class="t t-s" text-anchor="middle">escape 30/330 · 0,058 = 0,005</text>
+<rect x="765.0" y="50.0" width="115.0" height="280.0" rx="6" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5"/>
+<text x="822.0" y="80.0" class="t t-b" text-anchor="middle">P(a)</text>
+<text x="822.0" y="112.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">0,500</text>
+<text x="822.0" y="134.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">+ 0,116</text>
+<text x="822.0" y="156.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">+ 0,007</text>
+<text x="822.0" y="178.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">+ 0,00002</text>
+<line x1="785.0" y1="190.0" x2="860.0" y2="190.0" style="stroke:var(--ink);stroke-width:1.5"/>
+<text x="822.0" y="214.0" class="t t-b" text-anchor="middle" style="font-family:var(--f-mono)">= 0,623</text>
+<text x="822.0" y="250.0" class="t t-s t-m" text-anchor="middle">costo: 0,68 bits</text>
+<text x="822.0" y="272.0" class="t t-s t-m" text-anchor="middle">(−log₂ 0,623)</text>
+<text x="450.0" y="372.0" class="t t-s t-m" text-anchor="middle">Lo que sobra al final se reparte parejo entre las 256 letras. Las cuentas son un ejemplo: n = suma de cuentas, d = letras distintas.</text>
+</svg></div><figcaption><b>Mezcla de contextos al estilo PPM (Witten-Bell).</b> De arriba abajo: cada orden reparte su probabilidad entre las letras que vio y un escape que pasa al orden siguiente. Con estas cuentas de ejemplo, la probabilidad de «a» es la suma de sus tres partes, unos 0,62, y costaría 0,68 bits.</figcaption></figure><div class="prose"><p>Los compresores de la familia PPM fueron durante años los mejores en texto (PPMd, de Dmitry Shkarin, está en 7-Zip y en WinRAR), y de ellos salieron los compresores de «mezcla de contextos» como <b>PAQ</b> (de Matt Mahoney, una familia de compresores de mezcla de contextos), que combinan las predicciones de decenas de modelos con una pequeña red neuronal. Cuestan tiempo y memoria, y por eso no son el <code>gzip</code> de nadie. Pero tienen la idea más importante del capítulo: <b>si predices mejor, comprimes mejor</b>. El capítulo 9 la lleva hasta los modelos de lenguaje; allí está la versión 4 del compresor, que es una mezcla de este tipo.</p><p>Un recordatorio de lo que vimos con cuentas: en el párrafo del curso, con 554 caracteres, los contextos largos <b>no pagan</b> (el orden 3 sale peor que el orden 0, 4,880 contra 4,360 bits por carácter con conteos de Laplace) porque casi no se repiten. En el libro entero las entropías condicionales empíricas bajan a <span class="math">H_1 = 3{,}203</span>, <span class="math">H_2 = 2{,}678</span> y <span class="math">H_3 = 2{,}172</span> bits por byte, aunque esas estimaciones están sesgadas a la baja porque hay pocos datos por contexto largo. El contexto paga si hay suficiente texto.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Comprime el mismo archivo con gzip, bzip2, xz y zstd y compara con la entropía</h3></div><p>Vas a comprimir <code>quijote.txt</code> (el Quijote completo del Proyecto Gutenberg, 2.225.777 bytes, el de la práctica del capítulo 1) con cuatro compresores y a calcular los bits por byte de cada uno. Trabaja en la carpeta <code>informacion</code>. Los programas de la terminal no cambian el original: crean copias comprimidas. Instálalos primero (en Windows no hace falta: más abajo hay un programa de Python que hace lo mismo):</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="mac">macOS</button><button type="button" role="tab" data-so="linux">Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="mac"><div class="cmd-l"><code>brew install xz zstd</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="linux"><div class="cmd-l"><code>sudo apt install zstd xz-utils bzip2</code><button type="button" class="copiar">Copiar</button></div></div></div><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><div class="cmd-c"># (los programas de arriba no vienen con Windows: usa el programa de Python de abajo)</div><div class="cmd-l"><code>Set-Location $HOME\informacion</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>Get-ChildItem quijote.txt*</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>cd ~/informacion</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>gzip -9 -k -f quijote.txt</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>bzip2 -9 -k -f quijote.txt</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>xz -9 -k -f quijote.txt</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>zstd -19 -f quijote.txt</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>ls -l quijote.txt quijote.txt.gz quijote.txt.bz2 quijote.txt.xz quijote.txt.zst</code><button type="button" class="copiar">Copiar</button></div></div></div><p>(<code>-k</code> conserva el original. En macOS el <code>gzip</code> y el <code>bzip2</code> ya vienen con el sistema; en Windows, usa el programa de Python.) En cualquier sistema, el programa siguiente comprime con los módulos <code>gzip</code>, <code>bz2</code> y <code>lzma</code> de la biblioteca estándar de Python y, si lo tienes (<code>pip install zstandard</code>), también con <code>zstandard</code>. Guárdalo como <code>compresores.py</code> en la carpeta <code>informacion</code>:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln"># compresores.py</span>
+<span class="ln">"""Práctica del capítulo 7: los compresores de siempre contra la entropía.</span>
+<span class="ln"></span>
+<span class="ln">Comprime un archivo con gzip (DEFLATE), bzip2 (BWT), xz (LZMA) y, si está instalado `zstandard`,</span>
+<span class="ln">con zstd, y muestra tamaño, bits por byte y tiempo. Usa los módulos de la biblioteca estándar de</span>
+<span class="ln">Python, así que sirve igual en Windows, macOS y Linux.</span>
+<span class="ln"></span>
+<span class="ln">Uso:  python compresores.py quijote.txt</span>
+<span class="ln">"""</span>
+<span class="ln">import bz2</span>
+<span class="ln">import collections</span>
+<span class="ln">import gzip</span>
+<span class="ln">import lzma</span>
+<span class="ln">import math</span>
+<span class="ln">import sys</span>
+<span class="ln">import time</span>
+<span class="ln"></span>
+<span class="ln">try:</span>
+<span class="ln">    import zstandard</span>
+<span class="ln">except ImportError:</span>
+<span class="ln">    zstandard = None</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def entropia0(datos: bytes) -&gt; float:</span>
+<span class="ln">    cuentas = collections.Counter(datos)</span>
+<span class="ln">    n = len(datos)</span>
+<span class="ln">    return -sum(c / n * math.log2(c / n) for c in cuentas.values())</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">COMPRESORES = [</span>
+<span class="ln">    ("gzip -9 (DEFLATE)", lambda d: gzip.compress(d, 9)),</span>
+<span class="ln">    ("bzip2 -9 (BWT)", lambda d: bz2.compress(d, 9)),</span>
+<span class="ln">    ("xz -9 (LZMA)", lambda d: lzma.compress(d, preset=9)),</span>
+<span class="ln">]</span>
+<span class="ln">if zstandard:</span>
+<span class="ln">    COMPRESORES += [</span>
+<span class="ln">        ("zstd -3", lambda d: zstandard.ZstdCompressor(level=3).compress(d)),</span>
+<span class="ln">        ("zstd -19", lambda d: zstandard.ZstdCompressor(level=19).compress(d)),</span>
+<span class="ln">    ]</span>
+<span class="ln"></span>
+<span class="ln">if __name__ == "__main__":</span>
+<span class="ln">    datos = open(sys.argv[1], "rb").read()</span>
+<span class="ln">    n = len(datos)</span>
+<span class="ln">    print(f"{'archivo':&lt;22}{n:&gt;10} bytes   H0 = {entropia0(datos):.3f} bits/byte")</span>
+<span class="ln">    for nombre, f in COMPRESORES:</span>
+<span class="ln">        t0 = time.time()</span>
+<span class="ln">        c = f(datos)</span>
+<span class="ln">        print(f"{nombre:&lt;22}{len(c):&gt;10} bytes   {8 * len(c) / n:.3f} bits/byte   {time.time() - t0:5.1f} s")</span></code></pre><button type="button" class="ver-todo" aria-expanded="false">Ver las 48 líneas</button><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Ejecútalo con el libro (en Windows, si prefieres un programa con interfaz, <code>winget install 7zip.7zip</code> instala 7-Zip, que comprime en gzip, bzip2 y xz):</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><div class="cmd-l"><code>Set-Location $HOME\informacion</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>py compresores.py quijote.txt</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>cd ~/informacion</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 compresores.py quijote.txt</code><button type="button" class="copiar">Copiar</button></div></div></div><p><b>Qué observar:</b> la primera línea da la entropía de orden 0, <span class="math">H_0</span> = 4,527 bits por byte, la del capítulo 2. Con el compresor de Python, <code>gzip -9</code> queda en 814.889 bytes (2,929 bits por byte; con el programa <code>gzip</code> de la terminal, 814.130 bytes, 2,93 bits), <code>bzip2 -9</code> en 605.962 (2,178), <code>xz -9</code> en 634.316 (2,280; en la terminal, 634.324) y <code>zstd</code> en 795.563 con nivel 3 (2,859) y 640.092 con nivel 19 (2,301). Todos bajan de <span class="math">H_0</span>, que es el piso de un modelo de orden 0, uno que no mira repeticiones ni contexto, y <b>bzip2 gana</b>: el ordenamiento de la BWT aprovecha el contexto sin que nadie lo modele a mano. Compara con la versión 2 del compresor (4,529 bits por byte) y con la entropía condicional <span class="math">H_3</span> = 2,172 que calculaste en el capítulo 2. Los tiempos cambian de un equipo a otro: gzip y zstd terminan en una fracción de segundo y xz en un par de segundos.</p></div></section>
+<section><h2>Complejidad de Kolmogorov: el límite que no se puede calcular (la computabilidad está en Teoría de la computación)</h2><div class="prose"><p>¿Cuál es el mejor compresor posible para <b>un</b> archivo en particular? La respuesta tiene nombre. Andréi Kolmogorov (1965), Ray Solomonoff (1964) y Gregory Chaitin (1966) definieron, cada uno por su lado, la <b>complejidad de Kolmogorov</b> (<i>Kolmogorov complexity</i>) de una cadena <span class="math">x</span> como el largo del programa más corto que, ejecutado en una máquina universal <span class="math">U</span> fija, imprime <span class="math">x</span> y se detiene:</p><div class="math-display">K(x) = \min\{\, |p| : U(p) = x \,\}.</div><p>Un teorema de invarianza dice que cambiar de máquina universal solo cambia <span class="math">K(x)</span> en una constante que no depende de <span class="math">x</span>. Con ella se definen la aleatoriedad y la información sin hablar de probabilidades: una cadena es <b>incompresible</b> (<i>incompressible</i>) cuando <span class="math">K(x) \ge |x|</span> salvo una constante, es decir, cuando ningún programa es más corto que ella misma.</p></div><figure class="fig fig-esquema" id="07-diagrama-6"><div class="lienzo"><svg viewBox="0 0 900 380" style="min-width:760px" role="img" aria-label="Complejidad de Kolmogorov. A la izquierda, la definición: K(x) es el largo del programa más corto que hace que una máquina universal imprima x. Una cadena regular, mil veces 01, tiene un programa corto; una cadena al azar de mil bits no tiene otro programa que imprimirla. A la derecha, el argumento de conteo: hay 2 elevado a n cadenas de n bits y menos de 2 elevado a n menos k programas más cortos que n menos k, así que casi ninguna cadena se comprime." xmlns="http://www.w3.org/2000/svg"><defs><marker id="l7f-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="l7f-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="l7f-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker><marker id="l7f-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker></defs>
+<text x="20.0" y="22.0" class="t t-xs t-b t-m" text-anchor="start">COMPLEJIDAD DE KOLMOGOROV: EL PROGRAMA MÁS CORTO QUE IMPRIME x</text>
+<rect x="25.0" y="50.0" width="400.0" height="120.0" rx="6" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5"/>
+<text x="225.0" y="76.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">x = 0101…01 (1.000 veces «01»)</text>
+<text x="225.0" y="100.0" class="t t-s t-m" text-anchor="middle">programa p: «imprime 500 veces 01»</text>
+<text x="225.0" y="124.0" class="t t-s t-b" text-anchor="middle">|p| ≈ 20 bits  →  K(x) pequeña</text>
+<text x="225.0" y="148.0" class="t t-s t-m" text-anchor="middle">x se comprime muchísimo: tiene estructura</text>
+<rect x="25.0" y="190.0" width="400.0" height="120.0" rx="6" class="caja" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1.5"/>
+<text x="225.0" y="216.0" class="t t-s t-b" text-anchor="middle" style="font-family:var(--f-mono)">y = 1.000 bits de una moneda</text>
+<text x="225.0" y="240.0" class="t t-s t-m" text-anchor="middle">programa p: «imprime  1100101…»  (el propio y)</text>
+<text x="225.0" y="264.0" class="t t-s t-b" text-anchor="middle">|p| ≈ 1.000 bits + c  →  K(y) ≈ 1.000</text>
+<text x="225.0" y="288.0" class="t t-s t-m" text-anchor="middle">y no se comprime: es incompresible</text>
+<rect x="470.0" y="50.0" width="410.0" height="260.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1.2"/>
+<text x="675.0" y="76.0" class="t t-s t-b" text-anchor="middle">el argumento de conteo</text>
+<rect x="500.0" y="96.0" width="350.0" height="44.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1.2"/>
+<text x="675.0" y="123.0" class="t t-b" text-anchor="middle">cadenas de n bits: 2ⁿ</text>
+<rect x="500.0" y="160.0" width="175.0" height="44.0" rx="6" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.2"/>
+<text x="587.0" y="187.0" class="t t-s t-b" text-anchor="middle">programas &lt; n − k: &lt; 2ⁿ⁻ᵏ</text>
+<line x1="587.0" y1="140.0" x2="587.0" y2="160.0" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#l7f-m)"/>
+<text x="675.0" y="232.0" class="t t-s" text-anchor="middle">a lo sumo una fracción 2⁻ᵏ de las cadenas</text>
+<text x="675.0" y="250.0" class="t t-s" text-anchor="middle">se puede comprimir k bits o más</text>
+<text x="675.0" y="278.0" class="t t-s t-b" text-anchor="middle" style="fill:var(--warm)">k = 10: menos del 0,1 % ahorra 10 bits</text>
+<rect x="25.0" y="328.0" width="855.0" height="40.0" rx="6" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="450.0" y="353.0" class="t t-s" text-anchor="middle">K(x) ≤ |salida de cualquier compresor| + (tamaño del descompresor): un compresor da una cota superior, nunca el valor exacto.</text>
+</svg></div><figcaption><b>Complejidad de Kolmogorov.</b> A la izquierda, una cadena con estructura («01» mil veces) tiene un programa de unos pocos bits; mil bits de una moneda no tienen otro programa que escribirlos. A la derecha, el argumento de conteo que lo explica. Abajo, la relación con los compresores: la salida de cualquier compresor más el tamaño de su descompresor es una cota superior de <span class="math">K(x)</span>.</figcaption></figure><div class="prose"><p>Tres hechos, el primero con su demostración:</p><ul><li><b>Casi nada se comprime.</b> Hay <span class="math">2^n</span> cadenas de <span class="math">n</span> bits y menos de <span class="math">2^{n-k}</span> programas de menos de <span class="math">n-k</span> bits. Por lo tanto, a lo sumo una fracción <span class="math">2^{-k}</span> de las cadenas de <span class="math">n</span> bits tiene <span class="math">K(x) &lt; n - k</span>: con <span class="math">k = 10</span>, menos del 0,1 % ahorra diez bits. Es el mismo argumento de conteo que explica por qué ningún compresor sin pérdida comprime todos los archivos.</li><li><b>Es cota de lo que hacen los compresores.</b> Si un compresor lleva <span class="math">x</span> a <span class="math">C(x)</span>, entonces <span class="math">K(x) \le |C(x)| + c</span>, con <span class="math">c</span> el tamaño del descompresor. El mejor compresor de nuestro libro da una cota superior de <span class="math">K(\text{Quijote})</span>, sin saber si está cerca.</li><li><b>Con la entropía.</b> Para una fuente de símbolos independientes de entropía <span class="math">H</span>, el valor esperado de <span class="math">K(X_1^n)</span> es <span class="math">nH</span> más un término del orden de <span class="math">\log n</span>: lo que la entropía mide en promedio, <span class="math">K</span> lo mide por cadena. Es la misma frontera de Shannon, vista cadena por cadena.</li></ul><p>El problema es que <b><span class="math">K</span> no se puede calcular</b>: no existe ningún programa que, dada <span class="math">x</span>, devuelva <span class="math">K(x)</span>. Se puede acotar desde arriba (cada compresor lo hace) pero no se sabe cuán lejos se está del valor verdadero. Esa demostración es de Teoría de la computación: sale de la misma familia de argumentos que el problema de la parada, y está en <a href="https://aaramirez.github.io/teoria-de-la-computacion/10-reducciones.html" target="_blank" rel="noopener">Teoría de la computación, cap. 10</a> (reducciones). Aquí basta lo siguiente: el «compresor perfecto» no existe, y cada compresor del capítulo es un intento de acercarse desde arriba.</p><p>Una aplicación sorprendente es la <b>distancia de compresión normalizada</b>: para medir cuánto se parecen dos archivos <span class="math">x</span> e <span class="math">y</span> se compara el tamaño comprimido de cada uno con el de los dos pegados, <span class="math">\mathrm{NCD}(x,y) = \frac{C(xy) - \min\{C(x), C(y)\}}{\max\{C(x), C(y)\}}</span>. Cilibrasi y Vitányi (2005) la usaron para agrupar textos, genomas y música con solo un compresor corriente.</p></div></section>
+<section><h2>El compresor, versión 3: LZ77 con el codificador aritmético</h2><div class="prose"><p>La v3 hace exactamente lo que dice el título: parte el archivo en ternas de LZ77 y las codifica con el <code>aritmetico.py</code> de la v2, <b>sin tocarlo</b>. Para eso cada terna se aplana en una lista de números menores que 256: el largo, (si el largo no es cero) la distancia menos 1 en dos bytes y el byte siguiente. Y el modelo que se enchufa al codificador es una pequeña máquina de cuatro fases: cada campo (largo, byte alto de la distancia, byte bajo, byte siguiente) tiene sus propias frecuencias adaptativas, y la fase avanza según lo que se acaba de codificar. Es la separación del capítulo 6 en acción: el codificador no sabe qué son los números; el modelo sí.</p><p>Guarda este programa como <code>lz77.py</code> en la carpeta <code>informacion</code>, junto a <code>aritmetico.py</code> (el del capítulo 6, del que importa <code>Fenwick</code>, <code>comprimir_aritmetico</code> y <code>descomprimir_aritmetico</code>):</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln"># lz77.py</span>
+<span class="ln">"""Compresor v3: LZ77 con el codificador aritmético (capítulo 7).</span>
+<span class="ln"></span>
+<span class="ln">LZ77 parte el archivo en ternas (distancia, largo, siguiente): «copia `largo` bytes desde</span>
+<span class="ln">`distancia` atrás y después escribe el byte `siguiente`». Las ternas se aplanan en una lista de</span>
+<span class="ln">números menores que 256 y se codifican con `aritmetico.py` (el de la v2), que no se toca: lo único</span>
+<span class="ln">que hace falta es un modelo con su misma interfaz (`total`, `intervalo`, `simbolo`, `actualizar`).</span>
+<span class="ln">Aquí es un modelo que cambia de fase: primero el largo, luego (si hay coincidencia) los dos bytes</span>
+<span class="ln">de la distancia y al final el byte siguiente, cada campo con sus propias frecuencias adaptativas.</span>
+<span class="ln"></span>
+<span class="ln">Uso:  python lz77.py quijote.txt            (mide la v3 y comprueba que se descomprime igual)</span>
+<span class="ln">      python lz77.py quijote.txt 32768      (con otra ventana)</span>
+<span class="ln">"""</span>
+<span class="ln">import sys</span>
+<span class="ln">import time</span>
+<span class="ln"></span>
+<span class="ln">from aritmetico import Fenwick, comprimir_aritmetico, descomprimir_aritmetico</span>
+<span class="ln"></span>
+<span class="ln">VENTANA = 4096        # cuántos bytes hacia atrás se miran</span>
+<span class="ln">MAX_LARGO = 255       # una coincidencia cabe en un byte</span>
+<span class="ln">MINIMO = 3            # coincidencias más cortas no pagan su distancia: se escriben como letras</span>
+<span class="ln">CADENA = 64           # candidatos que se prueban por posición (como zlib: no es la búsqueda exhaustiva)</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def ternas(datos: bytes, ventana=VENTANA, minimo=MINIMO, cadena=CADENA):</span>
+<span class="ln">    """Lista de (distancia, largo, siguiente). Coincidencia más larga dentro de la ventana; en</span>
+<span class="ln">    empate, la más cercana; puede solaparse con lo que se está codificando. Sin coincidencia:</span>
+<span class="ln">    (0, 0, byte). Siempre queda un «siguiente»: si la coincidencia llegara al final, se acorta.</span>
+<span class="ln">    Con `cadena=None` la búsqueda es exhaustiva; con `minimo=1` da las mismas ternas que el</span>
+<span class="ln">    laboratorio del capítulo."""</span>
+<span class="ln">    n = len(datos)</span>
+<span class="ln">    cabezas = {}                       # primeros `minimo` bytes -&gt; posiciones donde empiezan</span>
+<span class="ln">    salida, i = [], 0</span>
+<span class="ln">    while i &lt; n:</span>
+<span class="ln">        mejor_l, mejor_d = 0, 0</span>
+<span class="ln">        limite = min(MAX_LARGO, n - 1 - i)</span>
+<span class="ln">        if limite &gt;= minimo:</span>
+<span class="ln">            lista = cabezas.get(datos[i:i + minimo])</span>
+<span class="ln">            if lista:</span>
+<span class="ln">                probados = 0</span>
+<span class="ln">                for k in range(len(lista) - 1, -1, -1):       # de la más cercana a la más lejana</span>
+<span class="ln">                    j = lista[k]</span>
+<span class="ln">                    if i - j &gt; ventana or (cadena is not None and probados &gt;= cadena):</span>
+<span class="ln">                        break</span>
+<span class="ln">                    probados += 1</span>
+<span class="ln">                    if mejor_l and datos[j + mejor_l] != datos[i + mejor_l]:</span>
+<span class="ln">                        continue                              # no supera a la mejor: ni se mide</span>
+<span class="ln">                    largo = minimo</span>
+<span class="ln">                    while largo &lt; limite and datos[j + largo] == datos[i + largo]:</span>
+<span class="ln">                        largo += 1</span>
+<span class="ln">                    if largo &gt; mejor_l:</span>
+<span class="ln">                        mejor_l, mejor_d = largo, i - j</span>
+<span class="ln">                        if largo == limite:</span>
+<span class="ln">                            break</span>
+<span class="ln">        if mejor_l &gt;= minimo:</span>
+<span class="ln">            salida.append((mejor_d, mejor_l, datos[i + mejor_l]))</span>
+<span class="ln">            paso = mejor_l + 1</span>
+<span class="ln">        else:</span>
+<span class="ln">            salida.append((0, 0, datos[i]))</span>
+<span class="ln">            paso = 1</span>
+<span class="ln">        for p in range(i, min(i + paso, n - minimo + 1)):     # todo lo que se pasó queda en la ventana</span>
+<span class="ln">            cabezas.setdefault(datos[p:p + minimo], []).append(p)</span>
+<span class="ln">        i += paso</span>
+<span class="ln">    return salida</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def reconstruir(lista) -&gt; bytes:</span>
+<span class="ln">    """Deshace las ternas. Copiar byte a byte permite que la coincidencia se solape."""</span>
+<span class="ln">    salida = bytearray()</span>
+<span class="ln">    for distancia, largo, siguiente in lista:</span>
+<span class="ln">        for _ in range(largo):</span>
+<span class="ln">            salida.append(salida[-distancia])</span>
+<span class="ln">        salida.append(siguiente)</span>
+<span class="ln">    return bytes(salida)</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">class ModeloAlfabeto:</span>
+<span class="ln">    """Frecuencias adaptativas sobre `n` símbolos, con la interfaz del modelo de aritmetico.py."""</span>
+<span class="ln"></span>
+<span class="ln">    INCREMENTO, LIMITE = 32, 1 &lt;&lt; 16</span>
+<span class="ln"></span>
+<span class="ln">    def __init__(self, n):</span>
+<span class="ln">        self.n = n</span>
+<span class="ln">        self.f = Fenwick(n)</span>
+<span class="ln">        self.c = [1] * n</span>
+<span class="ln">        for s in range(n):</span>
+<span class="ln">            self.f.sumar(s, 1)</span>
+<span class="ln">        self.total = n</span>
+<span class="ln"></span>
+<span class="ln">    def intervalo(self, s):</span>
+<span class="ln">        bajo = self.f.acumulado(s)</span>
+<span class="ln">        return bajo, bajo + self.c[s], self.total</span>
+<span class="ln"></span>
+<span class="ln">    def simbolo(self, objetivo):</span>
+<span class="ln">        return self.f.buscar(objetivo)</span>
+<span class="ln"></span>
+<span class="ln">    def actualizar(self, s):</span>
+<span class="ln">        self.c[s] += self.INCREMENTO</span>
+<span class="ln">        self.f.sumar(s, self.INCREMENTO)</span>
+<span class="ln">        self.total += self.INCREMENTO</span>
+<span class="ln">        if self.total &gt; self.LIMITE:</span>
+<span class="ln">            self.f, self.total = Fenwick(self.n), 0</span>
+<span class="ln">            for i in range(self.n):</span>
+<span class="ln">                self.c[i] = (self.c[i] + 1) // 2</span>
+<span class="ln">                self.f.sumar(i, self.c[i])</span>
+<span class="ln">                self.total += self.c[i]</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">class ModeloTernas:</span>
+<span class="ln">    """Cuatro modelos y una fase: largo -&gt; (distancia alta, distancia baja) -&gt; siguiente.</span>
+<span class="ln">    Si el largo es 0 no hay distancia y se salta directo al byte siguiente."""</span>
+<span class="ln"></span>
+<span class="ln">    LARGO, ALTA, BAJA, SIGUIENTE = range(4)</span>
+<span class="ln"></span>
+<span class="ln">    def __init__(self):</span>
+<span class="ln">        self.m = [ModeloAlfabeto(256) for _ in range(4)]</span>
+<span class="ln">        self.fase = self.LARGO</span>
+<span class="ln"></span>
+<span class="ln">    @property</span>
+<span class="ln">    def total(self):</span>
+<span class="ln">        return self.m[self.fase].total</span>
+<span class="ln"></span>
+<span class="ln">    def intervalo(self, s):</span>
+<span class="ln">        return self.m[self.fase].intervalo(s)</span>
+<span class="ln"></span>
+<span class="ln">    def simbolo(self, objetivo):</span>
+<span class="ln">        return self.m[self.fase].simbolo(objetivo)</span>
+<span class="ln"></span>
+<span class="ln">    def actualizar(self, s):</span>
+<span class="ln">        self.m[self.fase].actualizar(s)</span>
+<span class="ln">        if self.fase == self.LARGO:</span>
+<span class="ln">            self.fase = self.ALTA if s else self.SIGUIENTE</span>
+<span class="ln">        elif self.fase == self.SIGUIENTE:</span>
+<span class="ln">            self.fase = self.LARGO</span>
+<span class="ln">        else:</span>
+<span class="ln">            self.fase += 1</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def aplanar(lista) -&gt; bytes:</span>
+<span class="ln">    """(d, l, c) -&gt; l, [(d-1) &gt;&gt; 8, (d-1) &amp; 255], c. La distancia 1..65536 se guarda como d-1 en dos bytes."""</span>
+<span class="ln">    plano = bytearray()</span>
+<span class="ln">    for d, l, c in lista:</span>
+<span class="ln">        plano.append(l)</span>
+<span class="ln">        if l:</span>
+<span class="ln">            plano += bytes(((d - 1) &gt;&gt; 8, (d - 1) &amp; 255))</span>
+<span class="ln">        plano.append(c)</span>
+<span class="ln">    return bytes(plano)</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def desaplanar(plano: bytes):</span>
+<span class="ln">    lista, i = [], 0</span>
+<span class="ln">    while i &lt; len(plano):</span>
+<span class="ln">        l = plano[i]</span>
+<span class="ln">        if l:</span>
+<span class="ln">            d = ((plano[i + 1] &lt;&lt; 8) | plano[i + 2]) + 1</span>
+<span class="ln">            lista.append((d, l, plano[i + 3]))</span>
+<span class="ln">            i += 4</span>
+<span class="ln">        else:</span>
+<span class="ln">            lista.append((0, 0, plano[i + 1]))</span>
+<span class="ln">            i += 2</span>
+<span class="ln">    return lista</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def comprimir(datos: bytes, ventana=VENTANA) -&gt; bytes:</span>
+<span class="ln">    """v3. La distancia ocupa dos bytes, así que la ventana llega hasta 65536."""</span>
+<span class="ln">    assert ventana &lt;= 65536, "la distancia se guarda en 16 bits"</span>
+<span class="ln">    return comprimir_aritmetico(aplanar(ternas(datos, ventana)), ModeloTernas())</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def descomprimir(paquete: bytes) -&gt; bytes:</span>
+<span class="ln">    return reconstruir(desaplanar(descomprimir_aritmetico(paquete, ModeloTernas())))</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">if __name__ == "__main__":</span>
+<span class="ln">    datos = open(sys.argv[1], "rb").read()</span>
+<span class="ln">    ventana = int(sys.argv[2]) if len(sys.argv) &gt; 2 else VENTANA</span>
+<span class="ln">    t0 = time.time()</span>
+<span class="ln">    lista = ternas(datos, ventana)</span>
+<span class="ln">    con = sum(1 for t in lista if t[1])</span>
+<span class="ln">    print(f"original: {len(datos)} bytes")</span>
+<span class="ln">    print(f"ternas: {len(lista)} ({con} con coincidencia, largo medio {sum(t[1] for t in lista) / max(con, 1):.2f}); {time.time() - t0:.1f} s")</span>
+<span class="ln">    paquete = comprimir(datos, ventana)</span>
+<span class="ln">    print(f"v3 LZ77 + aritmético: {len(paquete)} bytes ({8 * len(paquete) / len(datos):.4f} bits/byte); {time.time() - t0:.1f} s")</span>
+<span class="ln">    assert descomprimir(paquete) == datos</span>
+<span class="ln">    print(f"descomprime igual al original; {time.time() - t0:.1f} s en total")</span></code></pre><button type="button" class="ver-todo" aria-expanded="false">Ver las 185 líneas</button><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Algunas decisiones, para que se vean: la ventana por omisión es de 4.096 bytes; no se usan coincidencias de menos de 3 bytes; y por velocidad, de cada posición solo se prueban los 64 candidatos más cercanos de la cadena de <i>hash</i>, como hace zlib, de modo que la «coincidencia más larga» es la más larga <b>entre esos candidatos</b>. Con <code>cadena=None</code> y <code>minimo=1</code>, el mismo código da exactamente las ternas del laboratorio, incluidas las seis de <code>ABRACADABRA</code>.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Mide la versión 3 sobre el libro completo y mira el efecto de la ventana</h3></div><p>Con <code>aritmetico.py</code>, <code>lz77.py</code> y <code>quijote.txt</code> en la carpeta <code>informacion</code>, ejecuta el script con la ventana por omisión y con otras dos. Cada corrida tarda unos 20 a 40 segundos (comprime y comprueba que al descomprimir sale el mismo archivo).</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><div class="cmd-l"><code>Set-Location $HOME\informacion</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>py lz77.py quijote.txt</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>py lz77.py quijote.txt 1024</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>py lz77.py quijote.txt 32768</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>cd ~/informacion</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 lz77.py quijote.txt</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 lz77.py quijote.txt 1024</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 lz77.py quijote.txt 32768</code><button type="button" class="copiar">Copiar</button></div></div></div><p><b>Qué observar:</b> con la ventana de 4.096, el programa dice que el libro se parte en 489.149 ternas (362.947 con coincidencia, de largo medio 4,78) y que la v3 ocupa <b>1.011.059 bytes</b>, 3,634 bits por byte. La v2 (aritmético de orden 0) daba 1.259.918 bytes, 4,529 bits por byte: ver lo repetido ahorra casi el 20 %. Con la ventana de 1.024 sube a 1.084.453 bytes (3,898) y con la de 32.768 baja a 919.445 (3,305): una ventana más grande encuentra más repetidos, aunque cada distancia cuesta más bits. Pero la v3 queda por detrás de <code>gzip -9</code> (814.130 bytes, 2,93), porque DEFLATE usa la misma ventana de 32 KiB y una cadena de candidatos más profunda, y de <code>bzip2</code>. Y sobre el párrafo corto (566 bytes), la v3 da 349 bytes: <b>peor</b> que la v2 (335 bytes), porque con tan poco texto hay casi nada que copiar y el modelo no alcanza a aprender las frecuencias de las ternas.</p></div><div class="prose"><p>La v3 no gana por una razón profunda sino por estructura: separa lo que es <b>repetición exacta</b> (LZ77) de lo que es <b>estadística</b> (el aritmético), y cada pieza hace lo que sabe. La v4, en el capítulo 9, hace la apuesta contraria: no copia, <b>predice</b> con el contexto, y con eso baja a menos de lo que logra bzip2.</p></div></section>
+<section><h2>La idea clave</h2><div class="prose"><p>Lo repetido se describe con una referencia a la primera vez (LZ77, LZ78, LZW, DEFLATE), y el contexto hace que lo siguiente sea más predecible (BWT, PPM). <b>Lempel-Ziv no necesita saber nada de la fuente y aun así tiende a la entropía, pero lentamente: por eso en texto ganan los compresores que modelan el contexto.</b> Quedan dos puertas abiertas: el capítulo 8 acepta perder algo para comprimir mucho más, y el capítulo 9 lleva la predicción hasta sus últimas consecuencias.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>¿Qué terna produce LZ77 para la última <code>A</code> de <code>ABRACADABRA</code> y qué significa cada número?</summary><p><span class="math">(7, 3, \mathrm{A})</span>: retrocede 7 posiciones, copia 3 letras (<code>ABR</code>) y escribe la <code>A</code>.</p></details><details><summary>¿Por qué el decodificador de LZ77 copia símbolo por símbolo y no de golpe?</summary><p>Porque la coincidencia puede solaparse con lo que se está escribiendo: en <span class="math">(1, 6, \mathrm{A})</span> se copian letras que se acaban de escribir en el mismo paso.</p></details><details><summary>En LZW, ¿por qué el diccionario no se envía?</summary><p>Porque empieza con los símbolos individuales y cada código que se emite agrega exactamente una entrada, con la misma regla en los dos extremos: el decodificador la reconstruye.</p></details><details><summary>¿Por qué DEFLATE no llega a bzip2 ni a xz en texto, si usa LZ77 y Huffman?</summary><p>Porque Huffman codifica los literales con orden 0, sin contexto, y porque su ventana es de solo 32 KiB; bzip2 y los aritméticos con contexto aprovechan lo que precede a cada símbolo.</p></details><details><summary>¿Qué es lo que hace que la BWT se pueda deshacer con solo la última columna y un número?</summary><p>Que la primera columna son las mismas letras ordenadas, y la n-ésima aparición de una letra en la primera columna es la misma aparición que la n-ésima en la última. Siguiendo esa correspondencia desde el <code>$</code> se recorre el texto.</p></details><details><summary>Si Lempel-Ziv es universal, ¿por qué la v3 gasta 3,63 bits por byte con <span class="math">H_3 \approx 2{,}17</span>?</summary><p>Porque la convergencia a la entropía es muy lenta (redundancia del orden de <span class="math">\log\log n / \log n</span>) y LZ77 solo ve repeticiones exactas; la estructura estadística del texto vive en el contexto.</p></details><details><summary>¿Por qué no existe un compresor perfecto que logre <span class="math">K(x)</span> para todo archivo?</summary><p>Porque <span class="math">K</span> no es computable: se puede acotar desde arriba con cualquier compresor, pero ningún programa calcula su valor.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Cómo funciona un arreglo de sufijos y por qué permite calcular la BWT sin ordenar todas las rotaciones?<small>Pista: busca «suffix array Burrows-Wheeler transform».</small></li><li>¿Qué son la «evaluación perezosa» (<i>lazy matching</i>) y los niveles 1 a 9 de zlib, y qué parámetros cambian entre un nivel y otro?<small>Pista: busca «zlib deflate_lazy lazy matching».</small></li><li>¿Qué es la «mezcla logística» (<i>logistic mixing</i>) y por qué PAQ prefiere sumar logaritmos de probabilidades en lugar de promediar probabilidades?<small>Pista: busca «logistic mixing paq Mahoney stretch squash».</small></li><li>¿Qué es una «bomba zip» (<i>zip bomb</i>) y por qué se puede construir con DEFLATE?<small>Pista: piensa en qué pasa con una ventana que se copia a sí misma una y otra vez.</small></li><li>¿Qué es el índice FM y cómo busca un patrón en un texto usando solo la BWT?<small>Pista: busca «FM-index backward search».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://www.rfc-editor.org/rfc/rfc1951" target="_blank" rel="noopener">RFC 1951: DEFLATE Compressed Data Format Specification <small>la especificación completa y corta de DEFLATE, en inglés</small></a><a class="vid" href="https://www.rfc-editor.org/rfc/rfc8878" target="_blank" rel="noopener">RFC 8878: Zstandard Compression and the application/zstd Media Type <small>cómo funciona zstd, con ANS, en inglés</small></a><a class="vid" href="http://mattmahoney.net/dc/dce.html" target="_blank" rel="noopener">Matt Mahoney: Data Compression Explained <small>LZ, BWT, PPM y mezcla de contextos, libro gratuito en inglés</small></a><a class="vid" href="http://mattmahoney.net/dc/text.html" target="_blank" rel="noopener">Large Text Compression Benchmark <small>cuánto comprime cada programa un texto de 1 GB, en inglés</small></a><a class="vid" href="https://www.inference.org.uk/mackay/itila/" target="_blank" rel="noopener">David MacKay, Information Theory, Inference, and Learning Algorithms <small>los capítulos 6 y 7 sobre códigos de flujo, gratis, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+var raiz=document.querySelector('[id="07-lab-1"]');
+function $(s){return raiz.querySelector(s);}
+var PARRAFO="En un lugar de la Mancha, de cuyo nombre no quiero acordarme, no ha mucho tiempo que vivía un hidalgo de los de lanza en astillero, adarga antigua, rocín flaco y galgo corredor. Una olla de algo más vaca que carnero, salpicón las más noches, duelos y quebrantos los sábados, lentejas los viernes, algún palomino de añadidura los domingos, consumían las tres partes de su hacienda. El resto della concluían sayo de velarte, calzas de velludo para las fiestas con sus pantuflos de lo mismo, los días de entresemana se honraba con su vellori de lo más fino.";
+/* núcleo: LZ77 de ternas (distancia, largo, siguiente); coincidencia más larga, en empate la más cercana */
+function lz77(s,ventana,maxLargo){
+  var xs=Array.from(s),out=[],i=0;maxLargo=maxLargo||255;
+  while(i<xs.length){
+    var mejorL=0,mejorD=0;
+    for(var j=Math.max(0,i-ventana);j<i;j++){
+      var l=0;
+      while(l<maxLargo&&i+l<xs.length-1&&xs[j+l]===xs[i+l])l++;
+      if(l>mejorL||(l===mejorL&&l>0&&i-j<mejorD)){mejorL=l;mejorD=i-j;}
+    }
+    out.push([mejorD,mejorL,xs[i+mejorL]]);i+=mejorL+1;
+  }
+  return out;
+}
+var xs=[],ts=[],pos=[],k=0,timer=null,W=4096;
+function cargar(){
+  var t=$('#t7l1-txt').value;if(Array.from(t).length>2000)t=Array.from(t).slice(0,2000).join('');
+  W=+$('#t7l1-ven').value;$('#t7l1-vo').textContent=W;
+  xs=Array.from(t);ts=lz77(t,W);pos=[];var p=0;ts.forEach(function(x){pos.push(p);p+=x[1]+1;});
+  k=0;parar();pinta();
+}
+function parar(){if(timer){clearTimeout(timer);timer=null;}$('#t7l1-play').textContent='Iniciar';}
+function esp(c){return c;}
+function fmt(x){return String(Math.round(x)).replace(/\B(?=(\d{3})+(?!\d))/g,'.');}
+function pinta(){
+  var v=$('#t7l1-vista');v.textContent='';
+  var cls=new Array(xs.length);
+  var i0=0,hasta=0;
+  if(k>0){
+    var t=ts[k-1],i=pos[k-1];hasta=i+t[1]+1;
+    for(var q=0;q<hasta;q++)cls[q]='hecho';
+    for(q=Math.max(0,i-W);q<i;q++)cls[q]='ven';
+    if(t[1]>0){for(q=i-t[0];q<i-t[0]+t[1];q++)cls[q]='src';for(q=i;q<i+t[1];q++)cls[q]='dst';}
+    cls[i+t[1]]='sig';
+  }
+  var ult=null,buf='';
+  function vuelca(){if(buf){var sp=document.createElement('span');if(ult)sp.className=ult;sp.textContent=buf;v.appendChild(sp);buf='';}}
+  for(var j=0;j<xs.length;j++){var c=cls[j]||'';if(c!==ult){vuelca();ult=c;}buf+=xs[j];}
+  vuelca();
+  var cont=$('#t7l1-ter');cont.textContent='';
+  var desde=Math.max(0,k-16);
+  if(desde>0){var b0=document.createElement('b');b0.className='lit';b0.textContent='…';cont.appendChild(b0);}
+  for(var m=desde;m<k;m++){var b=document.createElement('b');var tt=ts[m];b.textContent='('+tt[0]+', '+tt[1]+', '+(tt[2]===' '?'␣':tt[2])+')';if(m===k-1)b.className='ult';else if(tt[1]===0)b.className='lit';cont.appendChild(b);}
+  var n=xs.length,bd=Math.ceil(Math.log2(W+1)),o=$('#t7l1-out');o.textContent='';var sp=document.createElement('span');
+  if(n===0){sp.textContent='Escribe un texto.';}
+  else if(k===0){sp.textContent='Texto de '+fmt(n)+' caracteres, ventana de '+W+'. LZ77 lo va a partir en '+fmt(ts.length)+' ternas ('+fmt(ts.filter(function(x){return x[1]>0;}).length)+' con coincidencia, la más larga de '+Math.max.apply(null,ts.map(function(x){return x[1];}))+' caracteres). Pulsa «Paso».';}
+  else{
+    var t2=ts[k-1],i2=pos[k-1],hechos=i2+t2[1]+1;
+    var msg=t2[1]>0?'copia '+t2[1]+' carácter'+(t2[1]>1?'es':'')+' desde '+t2[0]+' atrás y escribe «'+t2[2]+'»':'no hay coincidencia: escribe «'+t2[2]+'» tal cual';
+    sp.textContent='Paso '+k+' de '+ts.length+': terna ('+t2[0]+', '+t2[1]+', '+t2[2]+'), '+msg+'. Llevas '+fmt(hechos)+' de '+fmt(n)+' caracteres en '+k+' ternas. Con campos fijos cada terna cuesta '+(bd+16)+' bits: '+fmt(k*(bd+16))+' bits contra '+fmt(hechos*8)+' del texto sin comprimir ('+(k*(bd+16)<hechos*8?'ya ganas':'todavía pierdes')+').';
+  }
+  o.appendChild(sp);
+}
+function paso(){if(k<ts.length){k++;pinta();return true;}parar();return false;}
+function tic(){if(paso())timer=setTimeout(tic,k<12?500:140);}
+$('#t7l1-paso').addEventListener('click',function(){parar();paso();});
+$('#t7l1-play').addEventListener('click',function(){if(timer){parar();return;}if(k>=ts.length)k=0;$('#t7l1-play').textContent='Pausa';tic();});
+$('#t7l1-fin').addEventListener('click',function(){parar();k=ts.length;pinta();});
+$('#t7l1-rs').addEventListener('click',function(){k=0;parar();pinta();});
+$('#t7l1-abra').addEventListener('click',function(){$('#t7l1-txt').value='ABRACADABRA';cargar();});
+$('#t7l1-par').addEventListener('click',function(){$('#t7l1-txt').value=PARRAFO;cargar();});
+$('#t7l1-ven').addEventListener('change',cargar);
+$('#t7l1-txt').addEventListener('input',cargar);
+$('#t7l1-txt').value=PARRAFO;cargar();
+})();
+</script>
+<script>
+(function(){
+var raiz=document.querySelector('[id="07-lab-2"]');
+function $(s){return raiz.querySelector(s);}
+var PARRAFO="En un lugar de la Mancha, de cuyo nombre no quiero acordarme, no ha mucho tiempo que vivía un hidalgo de los de lanza en astillero, adarga antigua, rocín flaco y galgo corredor. Una olla de algo más vaca que carnero, salpicón las más noches, duelos y quebrantos los sábados, lentejas los viernes, algún palomino de añadidura los domingos, consumían las tres partes de su hacienda. El resto della concluían sayo de velarte, calzas de velludo para las fiestas con sus pantuflos de lo mismo, los días de entresemana se honraba con su vellori de lo más fino.";
+var azar=(function(){var a=42;return function(){a=(a+0x6D2B79F5)>>>0;var t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};})();
+/* núcleo: BWT con centinela $ menor que todo; devuelve también el índice de la fila original */
+function bwt(s){
+  var t=s+"$",rot=[],i;
+  for(i=0;i<t.length;i++)rot.push({r:t.slice(i)+t.slice(0,i),i:i});
+  rot.sort(function(a,b){for(var j=0;j<a.r.length;j++){if(a.r[j]!==b.r[j]){if(a.r[j]==="$")return -1;if(b.r[j]==="$")return 1;return a.r[j]<b.r[j]?-1:1;}}return 0;});
+  return{ultima:rot.map(function(x){return x.r[x.r.length-1];}).join(""),filas:rot.map(function(x){return x.r;}),orig:rot.map(function(x){return x.i;}).indexOf(0)};
+}
+function inversa(L){ // con centinela único: se ordenan las letras y se sigue la cadena
+  var n=L.length,idx=[];for(var i=0;i<n;i++)idx.push(i);
+  idx.sort(function(a,b){var x=L[a],y=L[b];if(x===y)return a-b;if(x==="$")return -1;if(y==="$")return 1;return x<y?-1:1;});
+  // idx[f] = posición en L de la letra que está en la fila f de la primera columna
+  var fila=L.indexOf("$"),out="";
+  for(var k=0;k<n;k++){fila=idx[fila];out+=L[fila];}
+  return out; // empieza justo después de $ ... termina en $
+}
+function mtf(L){
+  var alf=Array.from(new Set(L.split(""))).sort(),out=[];
+  L.split("").forEach(function(c){var r=alf.indexOf(c);out.push(r);alf.splice(r,1);alf.unshift(c);});
+  return out;
+}
+function rachas(s){var r=s.length?1:0;for(var i=1;i<s.length;i++)if(s[i]!==s[i-1])r++;return r;}
+function pintaCad(el,arr){el.textContent='';var par=0;arr.forEach(function(c,i){if(i>0&&c!==arr[i-1])par=1-par;var sp=document.createElement('span');sp.className=par?'b':'a';sp.textContent=c;el.appendChild(sp);});}
+function pinta(){
+  var s=$('#t7l2-in').value.replace(/\$/g,'');if(s.length>80)s=s.slice(0,80);
+  var tb=$('#t7l2-tabla');tb.textContent='';
+  if(!s){$('#t7l2-out').textContent='';var sp0=document.createElement('span');sp0.textContent='Escribe algo.';$('#t7l2-out').appendChild(sp0);$('#t7l2-orig').textContent='';$('#t7l2-ult').textContent='';$('#t7l2-mtf').textContent='';$('#t7l2-inv').textContent='';return;}
+  var r=bwt(s),n=s.length+1;
+  var hr=document.createElement('tr');['n.º','F','rotación','L'].forEach(function(h){var th=document.createElement('th');th.textContent=h;hr.appendChild(th);});tb.appendChild(hr);
+  r.filas.forEach(function(f,i){
+    var tr=document.createElement('tr');if(i===r.orig)tr.className='ori';
+    var v=[[i+1,'n'],[f[0],'f'],[f.length>26?f.slice(0,24)+'…':f,''],[f[f.length-1],'l']];
+    v.forEach(function(x){var td=document.createElement('td');td.className=x[1];td.textContent=x[0];tr.appendChild(td);});tb.appendChild(tr);
+  });
+  $('#t7l2-orig').textContent=s+'$';
+  pintaCad($('#t7l2-ult'),r.ultima.split(''));
+  var m=mtf(r.ultima);$('#t7l2-mtf').textContent=m.join(' ');
+  var inv=inversa(r.ultima);$('#t7l2-inv').textContent=inv.slice(0,inv.length-1)===s?s:'(error: '+inv+')';
+  var ceros=m.filter(function(x){return x===0;}).length;
+  var o=$('#t7l2-out');o.textContent='';var sp=document.createElement('span');
+  sp.textContent='Original: '+rachas(s+'$')+' rachas de letras iguales en '+n+' caracteres. Última columna: '+rachas(r.ultima)+' rachas. Tras mover al frente, '+ceros+' de '+n+' valores son 0 ('+Math.round(100*ceros/n)+' %). La fila marcada en azul es el texto original: su número es lo único extra que hay que guardar ('+(r.orig+1)+').';
+  o.appendChild(sp);
+}
+$('#t7l2-in').addEventListener('input',pinta);
+$('#t7l2-abra').addEventListener('click',function(){$('#t7l2-in').value='ABRACADABRA';pinta();});
+$('#t7l2-ban').addEventListener('click',function(){$('#t7l2-in').value='BANANA';pinta();});
+$('#t7l2-par').addEventListener('click',function(){$('#t7l2-in').value=PARRAFO.slice(0,80);pinta();});
+$('#t7l2-sin').addEventListener('click',function(){var a=$('#t7l2-in').value.split('');for(var i=a.length-1;i>0;i--){var j=Math.floor(azar()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}$('#t7l2-in').value=a.join('');pinta();});
+$('#t7l2-in').value='ABRACADABRA';pinta();
+})();
+</script>
+</body>
+</html>

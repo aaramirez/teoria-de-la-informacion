@@ -1,0 +1,1323 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LDPC, turbo y polares · Teoría de la información · Teoría de la información</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="La medida de Shannon y lo que permite: entropía, información mutua, compresión con Huffman, codificación aritmética y LZ, compresión con pérdida, capacidad de canal y códigos correctores de Hamming a LDPC, con un compresor que se construye en el curso.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous" referrerpolicy="no-referrer">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="codigos-modernos">
+<header class="topbar"><a class="brand" href="index.html">Teoría de la <b>información</b></a><span class="eyebrow">Curso visual e interactivo · Computación</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 12 DE 12</span><h1>Códigos modernos: LDPC, turbo y polares, a un paso de la capacidad</h1><p class="lede">Los códigos del capítulo 11 corrigen pocos errores y desperdician paridad: el compresor v5 llegó bien a un canal limpio, pero a un costo de bits que Shannon dice que sobra. Durante cuarenta y cinco años nadie logró un código práctico cerca de la capacidad, hasta que en 1993 un grupo de ingenieros bretones lo consiguió con una idea imprevista: decodificar iterando, pasándose probabilidades. Este capítulo sigue esa historia, de Viterbi a los turbo, de Gallager a los **LDPC** (*low-density parity-check*, de verificación de paridad de baja densidad) y de Arıkan a los polares, y cierra el curso con el compresor y el código funcionando juntos: los dos límites de Shannon en un mismo sistema.</p></header>
+<p class="aviso-curado" role="note">El material de Computación está en proceso de curado: puede tener errores.</p>
+<section><h2>Códigos convolucionales y el algoritmo de Viterbi</h2><div class="prose"><p>Los códigos de bloque del capítulo 11 parten el mensaje en trozos y codifican cada uno por separado. Los <b>convolucionales</b> (<i>convolutional codes</i>, Peter Elias, 1955) trabajan como un flujo: el codificador es un registro de desplazamiento con memoria, y cada bit que sale depende del bit que entra y de los últimos que entraron. Es el mismo tipo de circuito que el CRC (<i>cyclic redundancy check</i>, del capítulo 11), pero que emite varios bits por cada bit de entrada.</p><p>El ejemplo clásico tiene <b>tasa</b> <span class="math">1/2</span> y una memoria de dos bits. Al entrar el bit <span class="math">u</span>, con los dos anteriores <span class="math">a</span> y <span class="math">b</span> en el registro, salen dos bits: <span class="math">u\oplus a\oplus b</span> y <span class="math">u\oplus b</span>. Se resume con los <b>generadores</b> <span class="math">111</span> y <span class="math">101</span>, que en octal son <span class="math">7</span> y <span class="math">5</span>. El <b>estado</b> del codificador es el par <span class="math">(a,b)</span>: cuatro estados posibles. Para que el decodificador sepa dónde termina, se mandan al final dos ceros de cierre que devuelven el registro al estado <span class="math">00</span>.</p></div><figure class="fig fig-flujo" id="12-diagrama-1"><div class="lienzo"><svg viewBox="0 0 900 340" style="min-width:760px" role="img" aria-label="Codificador convolucional de tasa un medio con generadores 7 y 5 en octal. El bit de entrada u entra a un registro de dos celdas, a y b, que guardan los dos bits anteriores. La primera salida es u XOR a XOR b y la segunda salida es u XOR b. Por cada bit que entra salen dos bits. El estado del codificador es el par a, b, cuatro estados en total." xmlns="http://www.w3.org/2000/svg"><defs><marker id="f121-n" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="f121-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="f121-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker><marker id="f121-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker></defs>
+<rect x="40" y="135" width="90" height="50" rx="6" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5"/>
+<text x="85" y="164" class="t t-b" text-anchor="middle">u (entra)</text>
+<line x1="130" y1="160" x2="200" y2="160" style="stroke:var(--muted);stroke-width:1.8" marker-end="url(#f121-n)"/>
+<rect x="200" y="135" width="70" height="50" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1.5"/>
+<text x="235" y="157" class="t t-xs t-b" text-anchor="middle">a</text>
+<text x="235" y="171" class="t t-xs t-b" text-anchor="middle">bit anterior</text>
+<line x1="270" y1="160" x2="340" y2="160" style="stroke:var(--muted);stroke-width:1.8" marker-end="url(#f121-n)"/>
+<rect x="340" y="135" width="70" height="50" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1.5"/>
+<text x="375" y="157" class="t t-xs t-b" text-anchor="middle">b</text>
+<text x="375" y="171" class="t t-xs t-b" text-anchor="middle">el de antes</text>
+<line x1="410" y1="160" x2="460" y2="160" style="stroke:var(--muted);stroke-width:1.8"/>
+<circle cx="560" cy="70" r="20" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1.5"/>
+<text x="560" y="74" class="t t-b" text-anchor="middle">⊕</text>
+<circle cx="560" cy="250" r="20" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1.5"/>
+<text x="560" y="254" class="t t-b" text-anchor="middle">⊕</text>
+<line x1="165" y1="70" x2="540" y2="70" style="stroke:var(--muted);stroke-width:1.8" marker-end="url(#f121-n)"/>
+<line x1="165" y1="250" x2="540" y2="250" style="stroke:var(--muted);stroke-width:1.8" marker-end="url(#f121-n)"/>
+<line x1="165" y1="70" x2="165" y2="250" style="stroke:var(--muted);stroke-width:1.8"/>
+<line x1="305" y1="160" x2="305" y2="70" style="stroke:var(--muted);stroke-width:1.8"/>
+<line x1="460" y1="160" x2="460" y2="250" style="stroke:var(--muted);stroke-width:1.8"/>
+<line x1="460" y1="160" x2="460" y2="70" style="stroke:var(--muted);stroke-width:1.8"/>
+<circle cx="165" cy="160" r="3.5" style="fill:var(--muted)"/>
+<circle cx="305" cy="160" r="3.5" style="fill:var(--muted)"/>
+<circle cx="460" cy="160" r="3.5" style="fill:var(--muted)"/>
+<circle cx="165" cy="70" r="3.5" style="fill:var(--muted)"/>
+<circle cx="165" cy="250" r="3.5" style="fill:var(--muted)"/>
+<circle cx="305" cy="70" r="3.5" style="fill:var(--muted)"/>
+<circle cx="460" cy="70" r="3.5" style="fill:var(--muted)"/>
+<circle cx="460" cy="250" r="3.5" style="fill:var(--muted)"/>
+<text x="165" y="62" class="t t-s t-b" text-anchor="end">u</text>
+<text x="305" y="62" class="t t-s t-b" text-anchor="middle">a</text>
+<text x="460" y="62" class="t t-s t-b" text-anchor="middle">b</text>
+<line x1="580" y1="70" x2="700" y2="70" style="stroke:var(--accent);stroke-width:1.8" marker-end="url(#f121-a)"/>
+<line x1="580" y1="250" x2="700" y2="250" style="stroke:var(--accent);stroke-width:1.8" marker-end="url(#f121-a)"/>
+<rect x="700" y="45" width="150" height="50" rx="6" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5"/>
+<text x="775" y="67" class="t t-s t-b" text-anchor="middle">salida 1: u ⊕ a ⊕ b</text>
+<text x="775" y="81" class="t t-s t-b" text-anchor="middle">(generador 111 = 7)</text>
+<rect x="700" y="225" width="150" height="50" rx="6" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5"/>
+<text x="775" y="247" class="t t-s t-b" text-anchor="middle">salida 2: u ⊕ b</text>
+<text x="775" y="261" class="t t-s t-b" text-anchor="middle">(generador 101 = 5)</text>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">CÓDIGO CONVOLUCIONAL DE TASA 1/2, TRES BITS DE VENTANA (K = 3)</text>
+<text x="450" y="318" class="t t-s" text-anchor="middle">Por cada bit que entra salen dos: tasa 1/2. El estado (a, b) tiene 4 valores. Al final se mandan dos ceros para volver al estado 00.</text>
+</svg></div><figcaption><b>Un codificador convolucional.</b> El bit <span class="math">u</span> entra a un registro de dos celdas (<span class="math">a</span> y <span class="math">b</span>). Dos compuertas XOR (suma módulo 2) forman las dos salidas, <span class="math">u\oplus a\oplus b</span> y <span class="math">u\oplus b</span>: por cada bit de entrada salen dos, y la tasa es 1/2. Lo que sigue depende solo del estado <span class="math">(a,b)</span> y del bit que entra.</figcaption></figure><div class="prose"><p>Un mensaje es un camino por los estados. La figura siguiente despliega el tiempo hacia la derecha: es el <b>trellis</b> (<i>trellis</i>, enrejado). En cada columna hay los cuatro estados; de cada uno salen dos ramas, una por cada valor de <span class="math">u</span>, rotuladas con el par de bits que emiten. Con el mensaje <code>1011</code> y los dos ceros de cierre, la palabra de código es <code>11 10 00 01 01 11</code>.</p><p>Decodificar es encontrar, entre todos los caminos que empiezan y terminan en <span class="math">00</span>, el que emite la palabra más parecida a la recibida. Son <span class="math">2^k</span> caminos, demasiados para probar uno por uno. Andrew Viterbi (1967) vio que no hace falta, porque el problema tiene <b>subestructura óptima</b>: si el mejor camino que llega al estado <span class="math">s</span> en el instante <span class="math">t</span> pasa antes por <span class="math">s'</span>, entonces su tramo hasta <span class="math">s'</span> tiene que ser el mejor camino que llega a <span class="math">s'</span> (si hubiera uno mejor, se cambiaría el tramo y se mejoraría el total). Entonces en cada nodo basta recordar <b>un solo camino</b>, el <b>sobreviviente</b> (<i>survivor</i>).</p></div><div class="enunciado enunciado-teorema" id="c12-viterbi"><p class="enunciado-t"><b>Teorema 12.1</b> <span class="nombre">(el algoritmo de Viterbi es el decodificador de máxima verosimilitud)</span></p><p>Sea un código convolucional con <span class="math">2^{m}</span> estados y un mensaje de <span class="math">T</span> pasos. El algoritmo de Viterbi, que en cada nodo conserva la rama de menor costo acumulado, encuentra el camino de menor distancia de Hamming a lo recibido (el de máxima verosimilitud en un canal binario simétrico con <span class="math">p&lt;1/2</span>) con <span class="math">O(T\cdot 2^{m})</span> operaciones.</p></div><details class="demostracion" open><summary>Demostración · <a class="ref" href="#c12-viterbi">Teorema 12.1</a></summary><p>En un BSC con <span class="math">p&lt;1/2</span>, la probabilidad de recibir <span class="math">y</span> habiendo enviado <span class="math">x</span> es <span class="math">p^{d}(1-p)^{n-d}</span> con <span class="math">d = d(x,y)</span>, y decrece con <span class="math">d</span>: el camino más verosímil es el de menor distancia. Sea <span class="math">M_t(s)</span> el costo mínimo, sobre todos los caminos que llegan al estado <span class="math">s</span> en el instante <span class="math">t</span>, de la suma de las distancias ramas-a-recibido. Un camino a <span class="math">(t,s)</span> es un camino a <span class="math">(t-1,s')</span> más la rama <span class="math">s'\to s</span>, y el costo de la rama no depende del pasado, así que</p><div class="math-display">M_t(s) = \min_{s' \to s}\bigl(M_{t-1}(s') + c_t(s'\to s)\bigr),</div><p>donde <span class="math">c_t</span> es la distancia entre el par que emite la rama y el par recibido en el paso <span class="math">t</span>. Esta recurrencia calcula <span class="math">M_T(00)</span>, y anotando de dónde vino el mínimo en cada nodo se recupera el camino. Cada nodo mira sus 2 ramas de entrada y hay <span class="math">2^m</span> nodos por columna: <span class="math">O(2^m)</span> por paso.</p><p class="qed" aria-hidden="true">∎</p></details><div class="prose"><p>El trabajo pasa de crecer como <span class="math">2^{T}</span> a crecer como <span class="math">T</span>. El precio es la memoria del código: con <span class="math">m</span> bits de memoria los estados son <span class="math">2^m</span>. El estándar NASA/<b>CCSDS</b> (<i>Consultative Committee for Space Data Systems</i>) tiene <span class="math">m=6</span> (64 estados) y generadores <span class="math">171</span> y <span class="math">133</span> en octal.</p></div><figure class="fig fig-flujo" id="12-diagrama-2"><div class="lienzo"><svg viewBox="0 0 940 470" style="min-width:760px" role="img" aria-label="Trellis del código convolucional con el mensaje 1011 más dos ceros de cierre. La palabra enviada es 11 10 00 01 01 11 y llega 11 00 00 00 01 11, con dos bits volteados. Las columnas son los instantes de tiempo y las filas los cuatro estados 00, 10, 01 y 11. El camino correcto, en verde, pasa por los estados 00, 10, 01, 10, 11, 01 y 00. Cada nodo muestra el costo del mejor camino que llega a él: el camino correcto termina con costo 2, las dos distancias de los bits volteados, y es el de menor costo." xmlns="http://www.w3.org/2000/svg"><defs><marker id="f122-n" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="f122-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="f122-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker><marker id="f122-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker></defs>
+<text x="220" y="28" class="t t-s t-b" text-anchor="middle">recibido 11</text>
+<text x="350" y="28" class="t t-s t-b" text-anchor="middle">recibido 00</text>
+<text x="480" y="28" class="t t-s t-b" text-anchor="middle">recibido 00</text>
+<text x="610" y="28" class="t t-s t-b" text-anchor="middle">recibido 00</text>
+<text x="740" y="28" class="t t-s t-b" text-anchor="middle">recibido 01</text>
+<text x="870" y="28" class="t t-s t-b" text-anchor="middle">recibido 11</text>
+<text x="90" y="50" class="t t-xs t-m" text-anchor="middle">t = 0</text>
+<text x="220" y="50" class="t t-xs t-m" text-anchor="middle">t = 1</text>
+<text x="350" y="50" class="t t-xs t-m" text-anchor="middle">t = 2</text>
+<text x="480" y="50" class="t t-xs t-m" text-anchor="middle">t = 3</text>
+<text x="610" y="50" class="t t-xs t-m" text-anchor="middle">t = 4</text>
+<text x="740" y="50" class="t t-xs t-m" text-anchor="middle">t = 5</text>
+<text x="870" y="50" class="t t-xs t-m" text-anchor="middle">t = 6</text>
+<text x="30" y="94" class="t t-b t-mono" text-anchor="middle">00</text>
+<text x="30" y="164" class="t t-b t-mono" text-anchor="middle">01</text>
+<text x="30" y="234" class="t t-b t-mono" text-anchor="middle">10</text>
+<text x="30" y="304" class="t t-b t-mono" text-anchor="middle">11</text>
+<line x1="90" y1="90" x2="220" y2="90" style="stroke:var(--muted);stroke-width:1.2"/>
+<text x="118.6" y="87" class="t t-xs" text-anchor="middle" style="fill:m;paint-order:stroke;stroke:var(--card);stroke-width:3px">00</text>
+<line x1="90" y1="90" x2="220" y2="230" style="stroke:var(--good);stroke-width:4.5"/>
+<text x="118.6" y="117.8" class="t t-xs" text-anchor="middle" style="fill:var(--good);paint-order:stroke;stroke:var(--card);stroke-width:3px">11</text>
+<line x1="220" y1="90" x2="350" y2="90" style="stroke:var(--muted);stroke-width:1.2"/>
+<text x="248.6" y="87" class="t t-xs" text-anchor="middle" style="fill:m;paint-order:stroke;stroke:var(--card);stroke-width:3px">00</text>
+<line x1="220" y1="90" x2="350" y2="230" style="stroke:var(--muted);stroke-width:1.2"/>
+<text x="248.6" y="117.8" class="t t-xs" text-anchor="middle" style="fill:m;paint-order:stroke;stroke:var(--card);stroke-width:3px">11</text>
+<line x1="220" y1="230" x2="350" y2="160" style="stroke:var(--good);stroke-width:4.5"/>
+<text x="248.6" y="211.6" class="t t-xs" text-anchor="middle" style="fill:var(--good);paint-order:stroke;stroke:var(--card);stroke-width:3px">10</text>
+<line x1="220" y1="230" x2="350" y2="300" style="stroke:var(--muted);stroke-width:1.2"/>
+<text x="248.6" y="242.4" class="t t-xs" text-anchor="middle" style="fill:m;paint-order:stroke;stroke:var(--card);stroke-width:3px">01</text>
+<line x1="350" y1="90" x2="480" y2="90" style="stroke:var(--muted);stroke-width:1.2"/>
+<text x="378.6" y="87" class="t t-xs" text-anchor="middle" style="fill:m;paint-order:stroke;stroke:var(--card);stroke-width:3px">00</text>
+<line x1="350" y1="90" x2="480" y2="230" style="stroke:var(--muted);stroke-width:1.2"/>
+<text x="378.6" y="117.8" class="t t-xs" text-anchor="middle" style="fill:m;paint-order:stroke;stroke:var(--card);stroke-width:3px">11</text>
+<line x1="350" y1="160" x2="480" y2="90" style="stroke:var(--muted);stroke-width:1.2"/>
+<text x="378.6" y="141.6" class="t t-xs" text-anchor="middle" style="fill:m;paint-order:stroke;stroke:var(--card);stroke-width:3px">11</text>
+<line x1="350" y1="160" x2="480" y2="230" style="stroke:var(--good);stroke-width:4.5"/>
+<text x="378.6" y="172.4" class="t t-xs" text-anchor="middle" style="fill:var(--good);paint-order:stroke;stroke:var(--card);stroke-width:3px">00</text>
+<line x1="350" y1="230" x2="480" y2="160" style="stroke:var(--muted);stroke-width:1.2"/>
+<text x="378.6" y="211.6" class="t t-xs" text-anchor="middle" style="fill:m;paint-order:stroke;stroke:var(--card);stroke-width:3px">10</text>
+<line x1="350" y1="230" x2="480" y2="300" style="stroke:var(--muted);stroke-width:1.2"/>
+<text x="378.6" y="242.4" class="t t-xs" text-anchor="middle" style="fill:m;paint-order:stroke;stroke:var(--card);stroke-width:3px">01</text>
+<line x1="350" y1="300" x2="480" y2="160" style="stroke:var(--muted);stroke-width:1.2"/>
+<text x="378.6" y="266.2" class="t t-xs" text-anchor="middle" style="fill:m;paint-order:stroke;stroke:var(--card);stroke-width:3px">01</text>
+<line x1="350" y1="300" x2="480" y2="300" style="stroke:var(--muted);stroke-width:1.2"/>
+<text x="378.6" y="297" class="t t-xs" text-anchor="middle" style="fill:m;paint-order:stroke;stroke:var(--card);stroke-width:3px">10</text>
+<line x1="480" y1="90" x2="610" y2="90" style="stroke:var(--muted);stroke-width:1.2"/>
+<text x="508.6" y="87" class="t t-xs" text-anchor="middle" style="fill:m;paint-order:stroke;stroke:var(--card);stroke-width:3px">00</text>
+<line x1="480" y1="90" x2="610" y2="230" style="stroke:var(--muted);stroke-width:1.2"/>
+<text x="508.6" y="117.8" class="t t-xs" text-anchor="middle" style="fill:m;paint-order:stroke;stroke:var(--card);stroke-width:3px">11</text>
+<line x1="480" y1="160" x2="610" y2="90" style="stroke:var(--muted);stroke-width:1.2"/>
+<text x="508.6" y="141.6" class="t t-xs" text-anchor="middle" style="fill:m;paint-order:stroke;stroke:var(--card);stroke-width:3px">11</text>
+<line x1="480" y1="160" x2="610" y2="230" style="stroke:var(--muted);stroke-width:1.2"/>
+<text x="508.6" y="172.4" class="t t-xs" text-anchor="middle" style="fill:m;paint-order:stroke;stroke:var(--card);stroke-width:3px">00</text>
+<line x1="480" y1="230" x2="610" y2="160" style="stroke:var(--muted);stroke-width:1.2"/>
+<text x="508.6" y="211.6" class="t t-xs" text-anchor="middle" style="fill:m;paint-order:stroke;stroke:var(--card);stroke-width:3px">10</text>
+<line x1="480" y1="230" x2="610" y2="300" style="stroke:var(--good);stroke-width:4.5"/>
+<text x="508.6" y="242.4" class="t t-xs" text-anchor="middle" style="fill:var(--good);paint-order:stroke;stroke:var(--card);stroke-width:3px">01</text>
+<line x1="480" y1="300" x2="610" y2="160" style="stroke:var(--muted);stroke-width:1.2"/>
+<text x="508.6" y="266.2" class="t t-xs" text-anchor="middle" style="fill:m;paint-order:stroke;stroke:var(--card);stroke-width:3px">01</text>
+<line x1="480" y1="300" x2="610" y2="300" style="stroke:var(--muted);stroke-width:1.2"/>
+<text x="508.6" y="297" class="t t-xs" text-anchor="middle" style="fill:m;paint-order:stroke;stroke:var(--card);stroke-width:3px">10</text>
+<line x1="610" y1="90" x2="740" y2="90" style="stroke:var(--muted);stroke-width:1.2"/>
+<text x="638.6" y="87" class="t t-xs" text-anchor="middle" style="fill:m;paint-order:stroke;stroke:var(--card);stroke-width:3px">00</text>
+<line x1="610" y1="90" x2="740" y2="230" style="stroke:var(--muted);stroke-width:1.2"/>
+<text x="638.6" y="117.8" class="t t-xs" text-anchor="middle" style="fill:m;paint-order:stroke;stroke:var(--card);stroke-width:3px">11</text>
+<line x1="610" y1="160" x2="740" y2="90" style="stroke:var(--muted);stroke-width:1.2"/>
+<text x="638.6" y="141.6" class="t t-xs" text-anchor="middle" style="fill:m;paint-order:stroke;stroke:var(--card);stroke-width:3px">11</text>
+<line x1="610" y1="160" x2="740" y2="230" style="stroke:var(--muted);stroke-width:1.2"/>
+<text x="638.6" y="172.4" class="t t-xs" text-anchor="middle" style="fill:m;paint-order:stroke;stroke:var(--card);stroke-width:3px">00</text>
+<line x1="610" y1="230" x2="740" y2="160" style="stroke:var(--muted);stroke-width:1.2"/>
+<text x="638.6" y="211.6" class="t t-xs" text-anchor="middle" style="fill:m;paint-order:stroke;stroke:var(--card);stroke-width:3px">10</text>
+<line x1="610" y1="230" x2="740" y2="300" style="stroke:var(--muted);stroke-width:1.2"/>
+<text x="638.6" y="242.4" class="t t-xs" text-anchor="middle" style="fill:m;paint-order:stroke;stroke:var(--card);stroke-width:3px">01</text>
+<line x1="610" y1="300" x2="740" y2="160" style="stroke:var(--good);stroke-width:4.5"/>
+<text x="638.6" y="266.2" class="t t-xs" text-anchor="middle" style="fill:var(--good);paint-order:stroke;stroke:var(--card);stroke-width:3px">01</text>
+<line x1="610" y1="300" x2="740" y2="300" style="stroke:var(--muted);stroke-width:1.2"/>
+<text x="638.6" y="297" class="t t-xs" text-anchor="middle" style="fill:m;paint-order:stroke;stroke:var(--card);stroke-width:3px">10</text>
+<line x1="740" y1="90" x2="870" y2="90" style="stroke:var(--muted);stroke-width:1.2"/>
+<text x="768.6" y="87" class="t t-xs" text-anchor="middle" style="fill:m;paint-order:stroke;stroke:var(--card);stroke-width:3px">00</text>
+<line x1="740" y1="90" x2="870" y2="230" style="stroke:var(--muted);stroke-width:1.2"/>
+<text x="768.6" y="117.8" class="t t-xs" text-anchor="middle" style="fill:m;paint-order:stroke;stroke:var(--card);stroke-width:3px">11</text>
+<line x1="740" y1="160" x2="870" y2="90" style="stroke:var(--good);stroke-width:4.5"/>
+<text x="768.6" y="141.6" class="t t-xs" text-anchor="middle" style="fill:var(--good);paint-order:stroke;stroke:var(--card);stroke-width:3px">11</text>
+<line x1="740" y1="160" x2="870" y2="230" style="stroke:var(--muted);stroke-width:1.2"/>
+<text x="768.6" y="172.4" class="t t-xs" text-anchor="middle" style="fill:m;paint-order:stroke;stroke:var(--card);stroke-width:3px">00</text>
+<line x1="740" y1="230" x2="870" y2="160" style="stroke:var(--muted);stroke-width:1.2"/>
+<text x="768.6" y="211.6" class="t t-xs" text-anchor="middle" style="fill:m;paint-order:stroke;stroke:var(--card);stroke-width:3px">10</text>
+<line x1="740" y1="230" x2="870" y2="300" style="stroke:var(--muted);stroke-width:1.2"/>
+<text x="768.6" y="242.4" class="t t-xs" text-anchor="middle" style="fill:m;paint-order:stroke;stroke:var(--card);stroke-width:3px">01</text>
+<line x1="740" y1="300" x2="870" y2="160" style="stroke:var(--muted);stroke-width:1.2"/>
+<text x="768.6" y="266.2" class="t t-xs" text-anchor="middle" style="fill:m;paint-order:stroke;stroke:var(--card);stroke-width:3px">01</text>
+<line x1="740" y1="300" x2="870" y2="300" style="stroke:var(--muted);stroke-width:1.2"/>
+<text x="768.6" y="297" class="t t-xs" text-anchor="middle" style="fill:m;paint-order:stroke;stroke:var(--card);stroke-width:3px">10</text>
+<circle cx="90" cy="90" r="17" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+<text x="90" y="94" class="t t-s t-b" text-anchor="middle">0</text>
+<circle cx="90" cy="160" r="17" style="fill:var(--card);stroke:var(--muted);stroke-width:1.5"/>
+<text x="90" y="164" class="t t-s t-m" text-anchor="middle">—</text>
+<circle cx="90" cy="230" r="17" style="fill:var(--card);stroke:var(--muted);stroke-width:1.5"/>
+<text x="90" y="234" class="t t-s t-m" text-anchor="middle">—</text>
+<circle cx="90" cy="300" r="17" style="fill:var(--card);stroke:var(--muted);stroke-width:1.5"/>
+<text x="90" y="304" class="t t-s t-m" text-anchor="middle">—</text>
+<circle cx="220" cy="90" r="17" style="fill:var(--card);stroke:var(--muted);stroke-width:1.5"/>
+<text x="220" y="94" class="t t-s t-b" text-anchor="middle">2</text>
+<circle cx="220" cy="160" r="17" style="fill:var(--card);stroke:var(--muted);stroke-width:1.5"/>
+<text x="220" y="164" class="t t-s t-m" text-anchor="middle">—</text>
+<circle cx="220" cy="230" r="17" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+<text x="220" y="234" class="t t-s t-b" text-anchor="middle">0</text>
+<circle cx="220" cy="300" r="17" style="fill:var(--card);stroke:var(--muted);stroke-width:1.5"/>
+<text x="220" y="304" class="t t-s t-m" text-anchor="middle">—</text>
+<circle cx="350" cy="90" r="17" style="fill:var(--card);stroke:var(--muted);stroke-width:1.5"/>
+<text x="350" y="94" class="t t-s t-b" text-anchor="middle">2</text>
+<circle cx="350" cy="160" r="17" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+<text x="350" y="164" class="t t-s t-b" text-anchor="middle">1</text>
+<circle cx="350" cy="230" r="17" style="fill:var(--card);stroke:var(--muted);stroke-width:1.5"/>
+<text x="350" y="234" class="t t-s t-b" text-anchor="middle">4</text>
+<circle cx="350" cy="300" r="17" style="fill:var(--card);stroke:var(--muted);stroke-width:1.5"/>
+<text x="350" y="304" class="t t-s t-b" text-anchor="middle">1</text>
+<circle cx="480" cy="90" r="17" style="fill:var(--card);stroke:var(--muted);stroke-width:1.5"/>
+<text x="480" y="94" class="t t-s t-b" text-anchor="middle">2</text>
+<circle cx="480" cy="160" r="17" style="fill:var(--card);stroke:var(--muted);stroke-width:1.5"/>
+<text x="480" y="164" class="t t-s t-b" text-anchor="middle">2</text>
+<circle cx="480" cy="230" r="17" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+<text x="480" y="234" class="t t-s t-b" text-anchor="middle">1</text>
+<circle cx="480" cy="300" r="17" style="fill:var(--card);stroke:var(--muted);stroke-width:1.5"/>
+<text x="480" y="304" class="t t-s t-b" text-anchor="middle">2</text>
+<circle cx="610" cy="90" r="17" style="fill:var(--card);stroke:var(--muted);stroke-width:1.5"/>
+<text x="610" y="94" class="t t-s t-b" text-anchor="middle">2</text>
+<circle cx="610" cy="160" r="17" style="fill:var(--card);stroke:var(--muted);stroke-width:1.5"/>
+<text x="610" y="164" class="t t-s t-b" text-anchor="middle">2</text>
+<circle cx="610" cy="230" r="17" style="fill:var(--card);stroke:var(--muted);stroke-width:1.5"/>
+<text x="610" y="234" class="t t-s t-b" text-anchor="middle">2</text>
+<circle cx="610" cy="300" r="17" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+<text x="610" y="304" class="t t-s t-b" text-anchor="middle">2</text>
+<circle cx="740" cy="90" r="17" style="fill:var(--card);stroke:var(--muted);stroke-width:1.5"/>
+<text x="740" y="94" class="t t-s t-b" text-anchor="middle">3</text>
+<circle cx="740" cy="160" r="17" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+<text x="740" y="164" class="t t-s t-b" text-anchor="middle">2</text>
+<circle cx="740" cy="230" r="17" style="fill:var(--card);stroke:var(--muted);stroke-width:1.5"/>
+<text x="740" y="234" class="t t-s t-b" text-anchor="middle">3</text>
+<circle cx="740" cy="300" r="17" style="fill:var(--card);stroke:var(--muted);stroke-width:1.5"/>
+<text x="740" y="304" class="t t-s t-b" text-anchor="middle">2</text>
+<circle cx="870" cy="90" r="17" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+<text x="870" y="94" class="t t-s t-b" text-anchor="middle">2</text>
+<circle cx="870" cy="160" r="17" style="fill:var(--card);stroke:var(--muted);stroke-width:1.5"/>
+<text x="870" y="164" class="t t-s t-b" text-anchor="middle">3</text>
+<circle cx="870" cy="230" r="17" style="fill:var(--card);stroke:var(--muted);stroke-width:1.5"/>
+<text x="870" y="234" class="t t-s t-b" text-anchor="middle">3</text>
+<circle cx="870" cy="300" r="17" style="fill:var(--card);stroke:var(--muted);stroke-width:1.5"/>
+<text x="870" y="304" class="t t-s t-b" text-anchor="middle">3</text>
+<rect x="40" y="385" width="860" height="62" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1.5"/>
+<text x="470" y="410" class="t t-s" text-anchor="middle">Cada rama lleva el par de bits que emite; el costo de un nodo es el menor entre las ramas que llegan (distancia de Hamming acumulada).</text>
+<text x="470" y="430" class="t t-s" text-anchor="middle">Camino verde: 1 0 1 1 0 0 → 11 10 00 01 01 11. Costo final 2 (los dos bits volteados en t = 2 y t = 4). Ningún otro camino que termine en 00 cuesta 2 o menos.</text>
+</svg></div><figcaption><b>El trellis con el mensaje del texto.</b> Se envió <code>11 10 00 01 01 11</code> (el camino verde, el mensaje <code>1011</code> y dos ceros) y llegó <code>11 00 00 00 01 11</code>, con dos bits volteados. Cada nodo muestra el costo del mejor camino que llega a él. El camino correcto termina en 00 con costo 2, los dos bits dañados, y ningún otro camino que termine en 00 cuesta tan poco: Viterbi recupera el mensaje.</figcaption></figure><div class="prose"><p>¿Cuántos errores corrige? La <b>distancia libre</b> <span class="math">d_{\text{free}}</span> es la menor distancia entre dos caminos que divergen y vuelven a unirse, y hace el papel de la distancia mínima: para el código <span class="math">(7,5)</span> es 5, así que <b>corrige cualquier pareja de errores</b>, pero no siempre una ráfaga de tres. Si el demodulador entrega, en vez de 0 y 1, un número que dice cuán seguro está (una <b>decisión blanda</b>, <i>soft decision</i>), el costo de cada rama deja de ser la distancia de Hamming y pasa a ser la distancia euclidiana, y la ganancia es de unos 2 dB sobre la decisión dura: mucho, a costo casi nulo. Esa idea, mantener números y no decisiones, es la semilla de todo lo que sigue.</p></div><div class="lab" id="12-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Viterbi en un trellis: envía una secuencia con errores y mira el camino de menor costo que elige el decodificador</h3></div><p class="hint">Escribe un mensaje de hasta 8 bits (el codificador agrega dos ceros de cierre). La fila de arriba es lo enviado; la de abajo, lo recibido: pulsa cualquier bit recibido para voltearlo. Con «Paso» el decodificador avanza una columna: en cada nodo calcula el costo de las dos ramas que llegan y conserva la menor (en trazo grueso; la descartada, punteada). Al terminar, el camino verde es el que traza hacia atrás desde el estado 00. Prueba: sin errores el costo es 0; con dos errores se corrigen siempre; con «Tres errores seguidos» a veces se equivoca, porque la distancia libre del código es 5 y una ráfaga de tres puede parecerse más a otro mensaje que al enviado.</p><style>
+[id="12-lab-1"] .t12l1-caja{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px;min-width:0;margin-top:12px}
+[id="12-lab-1"] .t12l1-rot{font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:block;margin:0 0 6px}
+[id="12-lab-1"] .t12l1-txt{font:500 .95rem var(--f-mono);padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);width:9rem;box-sizing:border-box}
+[id="12-lab-1"] .t12l1-scroll{overflow-x:auto}
+[id="12-lab-1"] .t12l1-scroll svg{display:block;min-width:600px;width:100%;height:auto}
+[id="12-lab-1"] .t12l1-fila{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 4px}
+[id="12-lab-1"] .t12l1-par{display:flex;gap:2px;padding:2px;border:1px solid var(--line);border-radius:6px;background:var(--paper)}
+[id="12-lab-1"] .t12l1-par button{font:600 .9rem var(--f-mono);width:2rem;padding:3px 0;border:1px solid var(--line);border-radius:4px;background:var(--card);color:var(--ink);cursor:pointer}
+[id="12-lab-1"] .t12l1-par button.mal{background:var(--warm-soft);border-color:var(--warm);color:var(--warm)}
+[id="12-lab-1"] .t12l1-par button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+[id="12-lab-1"] .t12l1-par.act{border-color:var(--accent);background:var(--accent-soft)}
+[id="12-lab-1"] .t12l1-par.env{background:var(--card);border-style:dashed}
+[id="12-lab-1"] .t12l1-par span{font:600 .9rem var(--f-mono);width:2rem;text-align:center;padding:3px 0;color:var(--muted)}
+</style>
+<div class="opciones">
+  <label>Mensaje (de 1 a 8 bits; el codificador agrega dos ceros de cierre)
+    <input type="text" class="t12l1-txt" id="t12l1-m" value="1011" maxlength="8" inputmode="numeric" autocomplete="off" spellcheck="false">
+  </label>
+</div>
+<div class="t12l1-caja"><span class="t12l1-rot">Lo que se envió (cada paso: 2 bits) y lo que llegó: pulsa un bit recibido para voltearlo</span>
+  <div class="t12l1-fila" id="t12l1-env" aria-label="Palabra enviada"></div>
+  <div class="t12l1-fila" id="t12l1-rx" role="group" aria-label="Palabra recibida"></div>
+  <div class="btns" role="group" aria-label="Errores">
+    <button type="button" id="t12l1-sin">Quitar los errores</button>
+    <button type="button" id="t12l1-dos">Dos errores al azar</button>
+    <button type="button" id="t12l1-tres">Tres errores seguidos</button>
+  </div>
+</div>
+<div class="btns" role="group" aria-label="Decodificación paso a paso">
+  <button type="button" class="primary" id="t12l1-paso">Paso</button>
+  <button type="button" id="t12l1-play" aria-pressed="false">Iniciar</button>
+  <button type="button" id="t12l1-rs">Reiniciar</button>
+</div>
+<div class="t12l1-caja"><span class="t12l1-rot">El trellis: cuatro estados por columna; cada rama dice el par de bits que emite</span>
+  <div class="t12l1-scroll"><svg id="t12l1-svg" viewBox="0 0 700 280" role="img" aria-label="Trellis del código convolucional de restricción 3 con cuatro estados. Cada nodo muestra el costo acumulado del mejor camino que llega a él; las ramas superviventes se dibujan gruesas y las descartadas punteadas; al final se resalta el camino elegido."></svg></div></div>
+<div class="readout texto" id="t12l1-out" aria-live="polite"><span>Cargando…</span></div>
+<p class="hint">El código es el convolucional de tasa 1/2 y tres bits de memoria efectiva (generadores 7 y 5 en octal): al entrar el bit <i>u</i>, con los dos bits anteriores <i>a</i> y <i>b</i>, emite (<i>u</i>⊕<i>a</i>⊕<i>b</i>, <i>u</i>⊕<i>b</i>). El estado es (<i>a</i>, <i>b</i>). El costo de una rama es la distancia de Hamming entre lo que emitiría y lo que se recibió; el costo de un nodo es el menor costo entre las ramas que llegan. El camino elegido empieza y termina en el estado 00. Su distancia libre es 5: corrige cualquier pareja de errores, pero no cualquier ráfaga de tres.</p></div><div class="prose"><p>Viterbi es una de las ideas más reutilizadas de la computación. Los módems, los teléfonos móviles de segunda generación, las sondas espaciales y las redes locales inalámbricas lo usaron durante décadas. Y la misma recurrencia, con otra función de costo, reconoce palabras en un audio (modelos ocultos de Markov), etiqueta las partes de una oración o alinea secuencias de ADN.</p></div></section>
+<section><h2>Los códigos turbo (1993): la sorpresa de quedar a 0,5 dB del límite</h2><div class="prose"><p>En 1993, en el congreso de comunicaciones <b>ICC</b> (<i>International Conference on Communications</i>, conferencia internacional de comunicaciones) de Ginebra, Claude Berrou, Alain Glavieux y Punya Thitimajshima (Escuela Nacional Superior de Telecomunicaciones de Bretaña) presentaron «<i>Near Shannon limit error-correcting coding and decoding: turbo-codes</i>». Anunciaron una tasa <span class="math">1/2</span> con un error de <span class="math">10^{-5}</span> por bit a una <span class="math">E_b/N_0</span> de unos 0,7 dB (la <b>relación energía por bit a densidad de ruido</b>, <i>energy per bit to noise power spectral density</i>: cuánta energía se gasta por cada bit de mensaje frente al ruido del canal): a <b>medio decibelio</b> del límite de Shannon para esa tasa (0,19 dB), un resultado que nadie creía posible con una complejidad así. El resultado fue recibido con escepticismo hasta que otros grupos lo reprodujeron. Hasta entonces, los mejores códigos prácticos (un convolucional con Reed-Solomon) quedaban a unos 2 o 3 dB.</p><p>La idea es mezclar tres ingredientes simples. <b>Dos codificadores convolucionales pequeños</b> (recursivos y sistemáticos) y un <b>intercalador</b> (<i>interleaver</i>) <span class="math">\pi</span> entre ellos: el mensaje <span class="math">u</span> se manda tal cual, el primer codificador produce la paridad 1 a partir de <span class="math">u</span>, y el segundo produce la paridad 2 a partir de <span class="math">u</span> <b>barajado</b> por <span class="math">\pi</span>. Salen tres bits por cada bit de mensaje (tasa 1/3, o 1/2 si se omiten algunos).</p></div><figure class="fig fig-flujo" id="12-diagrama-3"><div class="lienzo"><svg viewBox="0 0 940 400" style="min-width:760px" role="img" aria-label="Esquema de un código turbo. Arriba el codificador: el mensaje u sale tal cual como bits sistemáticos, entra a un codificador convolucional recursivo que produce la paridad 1, y entra, mezclado por un intercalador pi, a otro codificador idéntico que produce la paridad 2. Salen tres bits por cada bit de mensaje. Abajo el decodificador: dos decodificadores de entrada y salida suaves, uno por cada paridad, se pasan uno a otro información extrínseca a través del intercalador y del desintercalador, iteración tras iteración." xmlns="http://www.w3.org/2000/svg"><defs><marker id="f123-n" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="f123-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="f123-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker><marker id="f123-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">CODIFICADOR</text>
+<rect x="30" y="60" width="80" height="44" rx="6" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5"/>
+<text x="70" y="86" class="t t-s t-b" text-anchor="middle">mensaje u</text>
+<line x1="110" y1="82" x2="220" y2="82" style="stroke:var(--muted);stroke-width:1.8" marker-end="url(#f123-n)"/>
+<rect x="220" y="60" width="150" height="44" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1.5"/>
+<text x="295" y="79" class="t t-s t-b" text-anchor="middle">codificador</text>
+<text x="295" y="93" class="t t-s t-b" text-anchor="middle">convolucional 1</text>
+<line x1="370" y1="82" x2="470" y2="82" style="stroke:var(--muted);stroke-width:1.8" marker-end="url(#f123-n)"/>
+<rect x="470" y="60" width="110" height="44" rx="6" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+<text x="525" y="86" class="t t-s t-b" text-anchor="middle">paridad 1</text>
+<line x1="150" y1="82" x2="150" y2="150" style="stroke:var(--muted);stroke-width:1.8"/>
+<circle cx="150" cy="82" r="3.5" style="fill:var(--muted)"/>
+<line x1="150" y1="150" x2="170" y2="150" style="stroke:var(--muted);stroke-width:1.8" marker-end="url(#f123-n)"/>
+<rect x="170" y="130" width="70" height="40" rx="6" class="caja" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1.5"/>
+<text x="205" y="154" class="t t-b" text-anchor="middle">π</text>
+<line x1="240" y1="150" x2="270" y2="150" style="stroke:var(--muted);stroke-width:1.8" marker-end="url(#f123-n)"/>
+<rect x="270" y="128" width="100" height="44" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1.5"/>
+<text x="320" y="147" class="t t-s t-b" text-anchor="middle">codificador</text>
+<text x="320" y="161" class="t t-s t-b" text-anchor="middle">convolucional 2</text>
+<line x1="370" y1="150" x2="470" y2="150" style="stroke:var(--muted);stroke-width:1.8" marker-end="url(#f123-n)"/>
+<rect x="470" y="128" width="110" height="44" rx="6" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+<text x="525" y="154" class="t t-s t-b" text-anchor="middle">paridad 2</text>
+<rect x="620" y="60" width="280" height="112" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1.5"/>
+<text x="760" y="86" class="t t-s" text-anchor="middle">Se envían los tres flujos:</text>
+<text x="760" y="103" class="t t-s" text-anchor="middle">u (sistemático), paridad 1 y paridad 2.</text>
+<text x="760" y="120" class="t t-s" text-anchor="middle">Tasa 1/3 (con perforado, 1/2).</text>
+<text x="760" y="137" class="t t-s" text-anchor="middle">El intercalador π es lo que hace turbo</text>
+<text x="760" y="154" class="t t-s" text-anchor="middle">al código: baraja los bits de manera fija.</text>
+<text x="20" y="215" class="t t-xs t-b t-m" text-anchor="start">DECODIFICADOR ITERATIVO</text>
+<rect x="40" y="250" width="170" height="56" rx="6" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5"/>
+<text x="125" y="275" class="t t-s t-b" text-anchor="middle">decodificador 1</text>
+<text x="125" y="289" class="t t-s t-b" text-anchor="middle">(ve u y paridad 1)</text>
+<rect x="450" y="250" width="170" height="56" rx="6" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5"/>
+<text x="535" y="275" class="t t-s t-b" text-anchor="middle">decodificador 2</text>
+<text x="535" y="289" class="t t-s t-b" text-anchor="middle">(ve π(u) y paridad 2)</text>
+<line x1="210" y1="268" x2="450" y2="268" style="stroke:var(--warm);stroke-width:1.8" marker-end="url(#f123-w)"/>
+<text x="330" y="260" class="t t-s" text-anchor="middle" style="fill:var(--warm)">información extrínseca → π</text>
+<line x1="450" y1="290" x2="210" y2="290" style="stroke:var(--warm);stroke-width:1.8" marker-end="url(#f123-w)"/>
+<text x="330" y="312" class="t t-s" text-anchor="middle" style="fill:var(--warm)">π⁻¹ ← información extrínseca</text>
+<rect x="690" y="250" width="210" height="56" rx="6" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+<text x="795" y="275" class="t t-s t-b" text-anchor="middle">decisión final:</text>
+<text x="795" y="289" class="t t-s t-b" text-anchor="middle">signo de la creencia total</text>
+<line x1="620" y1="278" x2="690" y2="278" style="stroke:var(--good);stroke-width:1.8" marker-end="url(#f123-g)"/>
+<text x="470" y="352" class="t t-s" text-anchor="middle">Cada decodificador usa lo que el otro ya aprendió como si fuera información a priori: bits dudosos para uno son claros para el otro.</text>
+<text x="470" y="372" class="t t-s t-m" text-anchor="middle">Berrou, Glavieux y Thitimajshima (1993): tasa 1/2, error de 10⁻⁵ a unos 0,7 dB de E_b/N_0, a unos 0,5 dB del límite de Shannon.</text>
+</svg></div><figcaption><b>Un código turbo.</b> Arriba, el codificador: dos codificadores convolucionales y el intercalador <span class="math">\pi</span> que baraja el mensaje antes del segundo. Abajo, el decodificador: dos decodificadores de entrada y salida blandas, cada uno con su paridad, que se pasan uno al otro lo que aprendieron (información extrínseca) a través de <span class="math">\pi</span> y de su inverso. Repetir el intercambio varias veces es la razón del nombre: como el motor turbo, la salida alimenta la entrada.</figcaption></figure><div class="prose"><p>La <b>decodificación iterativa</b> es lo realmente nuevo. Cada decodificador, una variante de Viterbi que entrega <b>probabilidades</b> por bit y no un camino (el algoritmo BCJR, de Bahl, Cocke, Jelinek y Raviv, 1974), mira solo su paridad. Pero se pasan lo que cada uno aprendió <b>sin contar lo que ya sabía el otro</b> (la información <b>extrínseca</b>): un bit dudoso para el decodificador 1 puede ser claro para el 2, porque en su orden barajado los bits vecinos son otros. Tras 6 a 10 vueltas el sistema converge. La intuición del intercalador: una palabra de código de peso bajo (la que hace fallar a un código) es poco probable en los dos codificadores a la vez, porque lo que se ve cercano en un orden queda lejano en el otro.</p><p>Los turbo se estandarizaron en la telefonía móvil de tercera y cuarta generación (<b>UMTS</b>, <i>Universal Mobile Telecommunications System</i>, y <b>LTE</b>, <i>Long Term Evolution</i>), en comunicaciones por satélite y en la NASA para el espacio profundo. Y su impacto más profundo fue conceptual: <b>un código sencillo, decodificado con probabilidades que se intercambian, llega cerca de la capacidad</b>. Pronto alguien recordó que esa idea ya estaba escrita desde 1962.</p></div></section>
+<section><h2>Códigos LDPC (Gallager, 1962): matrices de control dispersas y grafos de Tanner</h2><div class="prose"><p>Robert Gallager, en su tesis del MIT (publicada en 1962 en <i>IRE Transactions on Information Theory</i> y como libro en 1963), propuso códigos lineales con una matriz de control <span class="math">H</span> <b>dispersa</b> (la «baja densidad» del nombre): casi todos sus elementos son cero. En el código <b>regular</b> <span class="math">(d_v, d_c)</span>, cada columna (cada bit) tiene <span class="math">d_v</span> unos y cada fila (cada ecuación de paridad) tiene <span class="math">d_c</span>. Para <span class="math">d_v = 3</span> y <span class="math">d_c = 6</span> se obtiene tasa <span class="math">1 - d_v/d_c = 1/2</span> (o algo más, si las filas no son independientes). Gallager demostró que, con <span class="math">H</span> escogida al azar, la distancia mínima crece linealmente con <span class="math">n</span>, y propuso un decodificador iterativo simple. Pero los computadores de 1962 no podían correrlo con bloques largos, y el trabajo quedó olvidado durante más de treinta años, hasta que David MacKay y Radford Neal lo redescubrieron (1995-1996) con los turbo recién publicados.</p><p>Una matriz dispersa se ve mejor como un <b>grafo bipartito</b>, el <b>grafo de Tanner</b> (<i>Tanner graph</i>, de Michael Tanner, 1981). A la izquierda, un <b>nodo de variable</b> por cada columna (cada bit); a la derecha, un <b>nodo de control</b> por cada fila (cada ecuación). Se une el bit <span class="math">j</span> con la ecuación <span class="math">i</span> si <span class="math">H_{ij} = 1</span>. Una palabra es válida si, en cada nodo de control, los bits vecinos suman cero módulo 2.</p></div><figure class="fig fig-esquema" id="12-diagrama-4"><div class="lienzo"><svg viewBox="0 0 920 430" style="min-width:760px" role="img" aria-label="Grafo de Tanner de un código LDPC pequeño de 12 bits y 9 ecuaciones. Los nodos de variable, círculos, son los bits; los nodos de control, cuadrados, son las ecuaciones de paridad; una arista une cada bit con las ecuaciones donde participa. A la derecha, la matriz de control H con sus unos, y los dos mensajes de la propagación de creencias: del nodo de variable al de control, la suma de lo que trae del canal y de sus otras ecuaciones; del nodo de control al de variable, lo que dicen los otros bits de la ecuación según la regla de la tangente hiperbólica." xmlns="http://www.w3.org/2000/svg"><defs><marker id="f124-n" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="f124-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="f124-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker><marker id="f124-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker></defs>
+<line x1="40" y1="86" x2="55" y2="236" style="stroke:var(--accent);stroke-width:2.2"/>
+<line x1="166" y1="86" x2="55" y2="236" style="stroke:var(--accent);stroke-width:2.2"/>
+<line x1="292" y1="86" x2="55" y2="236" style="stroke:var(--accent);stroke-width:2.2"/>
+<line x1="418" y1="86" x2="55" y2="236" style="stroke:var(--accent);stroke-width:2.2"/>
+<line x1="40" y1="86" x2="111" y2="236" style="stroke:var(--accent);stroke-width:2.2"/>
+<line x1="208" y1="86" x2="111" y2="236" style="stroke:var(--muted);stroke-width:0.9"/>
+<line x1="376" y1="86" x2="111" y2="236" style="stroke:var(--muted);stroke-width:0.9"/>
+<line x1="460" y1="86" x2="111" y2="236" style="stroke:var(--muted);stroke-width:0.9"/>
+<line x1="40" y1="86" x2="167" y2="236" style="stroke:var(--accent);stroke-width:2.2"/>
+<line x1="250" y1="86" x2="167" y2="236" style="stroke:var(--muted);stroke-width:0.9"/>
+<line x1="334" y1="86" x2="167" y2="236" style="stroke:var(--muted);stroke-width:0.9"/>
+<line x1="502" y1="86" x2="167" y2="236" style="stroke:var(--muted);stroke-width:0.9"/>
+<line x1="82" y1="86" x2="223" y2="236" style="stroke:var(--muted);stroke-width:0.9"/>
+<line x1="166" y1="86" x2="223" y2="236" style="stroke:var(--muted);stroke-width:0.9"/>
+<line x1="334" y1="86" x2="223" y2="236" style="stroke:var(--muted);stroke-width:0.9"/>
+<line x1="460" y1="86" x2="223" y2="236" style="stroke:var(--muted);stroke-width:0.9"/>
+<line x1="82" y1="86" x2="279" y2="236" style="stroke:var(--muted);stroke-width:0.9"/>
+<line x1="208" y1="86" x2="279" y2="236" style="stroke:var(--muted);stroke-width:0.9"/>
+<line x1="292" y1="86" x2="279" y2="236" style="stroke:var(--muted);stroke-width:0.9"/>
+<line x1="502" y1="86" x2="279" y2="236" style="stroke:var(--muted);stroke-width:0.9"/>
+<line x1="82" y1="86" x2="335" y2="236" style="stroke:var(--muted);stroke-width:0.9"/>
+<line x1="250" y1="86" x2="335" y2="236" style="stroke:var(--muted);stroke-width:0.9"/>
+<line x1="376" y1="86" x2="335" y2="236" style="stroke:var(--muted);stroke-width:0.9"/>
+<line x1="418" y1="86" x2="335" y2="236" style="stroke:var(--muted);stroke-width:0.9"/>
+<line x1="124" y1="86" x2="391" y2="236" style="stroke:var(--muted);stroke-width:0.9"/>
+<line x1="166" y1="86" x2="391" y2="236" style="stroke:var(--muted);stroke-width:0.9"/>
+<line x1="376" y1="86" x2="391" y2="236" style="stroke:var(--muted);stroke-width:0.9"/>
+<line x1="502" y1="86" x2="391" y2="236" style="stroke:var(--muted);stroke-width:0.9"/>
+<line x1="124" y1="86" x2="447" y2="236" style="stroke:var(--muted);stroke-width:0.9"/>
+<line x1="208" y1="86" x2="447" y2="236" style="stroke:var(--muted);stroke-width:0.9"/>
+<line x1="334" y1="86" x2="447" y2="236" style="stroke:var(--muted);stroke-width:0.9"/>
+<line x1="418" y1="86" x2="447" y2="236" style="stroke:var(--muted);stroke-width:0.9"/>
+<line x1="124" y1="86" x2="503" y2="236" style="stroke:var(--muted);stroke-width:0.9"/>
+<line x1="250" y1="86" x2="503" y2="236" style="stroke:var(--muted);stroke-width:0.9"/>
+<line x1="292" y1="86" x2="503" y2="236" style="stroke:var(--muted);stroke-width:0.9"/>
+<line x1="460" y1="86" x2="503" y2="236" style="stroke:var(--muted);stroke-width:0.9"/>
+<circle cx="40" cy="70" r="15" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5"/>
+<text x="40" y="74" class="t t-xs t-b" text-anchor="middle">v1</text>
+<circle cx="82" cy="70" r="15" style="fill:var(--card);stroke:var(--muted);stroke-width:1.5"/>
+<text x="82" y="74" class="t t-xs t-b" text-anchor="middle">v2</text>
+<circle cx="124" cy="70" r="15" style="fill:var(--card);stroke:var(--muted);stroke-width:1.5"/>
+<text x="124" y="74" class="t t-xs t-b" text-anchor="middle">v3</text>
+<circle cx="166" cy="70" r="15" style="fill:var(--card);stroke:var(--muted);stroke-width:1.5"/>
+<text x="166" y="74" class="t t-xs t-b" text-anchor="middle">v4</text>
+<circle cx="208" cy="70" r="15" style="fill:var(--card);stroke:var(--muted);stroke-width:1.5"/>
+<text x="208" y="74" class="t t-xs t-b" text-anchor="middle">v5</text>
+<circle cx="250" cy="70" r="15" style="fill:var(--card);stroke:var(--muted);stroke-width:1.5"/>
+<text x="250" y="74" class="t t-xs t-b" text-anchor="middle">v6</text>
+<circle cx="292" cy="70" r="15" style="fill:var(--card);stroke:var(--muted);stroke-width:1.5"/>
+<text x="292" y="74" class="t t-xs t-b" text-anchor="middle">v7</text>
+<circle cx="334" cy="70" r="15" style="fill:var(--card);stroke:var(--muted);stroke-width:1.5"/>
+<text x="334" y="74" class="t t-xs t-b" text-anchor="middle">v8</text>
+<circle cx="376" cy="70" r="15" style="fill:var(--card);stroke:var(--muted);stroke-width:1.5"/>
+<text x="376" y="74" class="t t-xs t-b" text-anchor="middle">v9</text>
+<circle cx="418" cy="70" r="15" style="fill:var(--card);stroke:var(--muted);stroke-width:1.5"/>
+<text x="418" y="74" class="t t-xs t-b" text-anchor="middle">v10</text>
+<circle cx="460" cy="70" r="15" style="fill:var(--card);stroke:var(--muted);stroke-width:1.5"/>
+<text x="460" y="74" class="t t-xs t-b" text-anchor="middle">v11</text>
+<circle cx="502" cy="70" r="15" style="fill:var(--card);stroke:var(--muted);stroke-width:1.5"/>
+<text x="502" y="74" class="t t-xs t-b" text-anchor="middle">v12</text>
+<rect x="41" y="236" width="28" height="28" rx="3" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+<text x="55" y="254" class="t t-xs t-b" text-anchor="middle">c1</text>
+<rect x="97" y="236" width="28" height="28" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1.5"/>
+<text x="111" y="254" class="t t-xs t-b" text-anchor="middle">c2</text>
+<rect x="153" y="236" width="28" height="28" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1.5"/>
+<text x="167" y="254" class="t t-xs t-b" text-anchor="middle">c3</text>
+<rect x="209" y="236" width="28" height="28" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1.5"/>
+<text x="223" y="254" class="t t-xs t-b" text-anchor="middle">c4</text>
+<rect x="265" y="236" width="28" height="28" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1.5"/>
+<text x="279" y="254" class="t t-xs t-b" text-anchor="middle">c5</text>
+<rect x="321" y="236" width="28" height="28" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1.5"/>
+<text x="335" y="254" class="t t-xs t-b" text-anchor="middle">c6</text>
+<rect x="377" y="236" width="28" height="28" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1.5"/>
+<text x="391" y="254" class="t t-xs t-b" text-anchor="middle">c7</text>
+<rect x="433" y="236" width="28" height="28" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1.5"/>
+<text x="447" y="254" class="t t-xs t-b" text-anchor="middle">c8</text>
+<rect x="489" y="236" width="28" height="28" rx="3" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1.5"/>
+<text x="503" y="254" class="t t-xs t-b" text-anchor="middle">c9</text>
+<text x="250" y="28" class="t t-xs t-b t-m" text-anchor="middle">nodos de variable: los 12 bits</text>
+<text x="250" y="322" class="t t-xs t-b t-m" text-anchor="middle">nodos de control: las 9 ecuaciones de paridad</text>
+<rect x="20" y="345" width="440" height="70" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1.5"/>
+<text x="240" y="364" class="t t-s" text-anchor="middle">variable → control:  m(v→c) = L_canal(v) + Σ de los otros controles de v</text>
+<text x="240" y="384" class="t t-s" text-anchor="middle">control → variable:  m(c→v) = 2·atanh( Π tanh( m(v'→c) / 2 ) ) sobre los otros bits v' de c</text>
+<text x="240" y="404" class="t t-s" text-anchor="middle">Se excluye siempre lo que el destinatario acaba de decir: así no se repite información.</text>
+<text x="690" y="14" class="t t-xs t-b t-m" text-anchor="middle">matriz de control H (9 × 12)</text>
+<rect x="560" y="42" width="20" height="20" rx="3" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="570" y="57" class="t t-xs t-b" text-anchor="middle">1</text>
+<rect x="582" y="42" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="604" y="42" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="626" y="42" width="20" height="20" rx="3" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="636" y="57" class="t t-xs t-b" text-anchor="middle">1</text>
+<rect x="648" y="42" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="670" y="42" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="692" y="42" width="20" height="20" rx="3" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="702" y="57" class="t t-xs t-b" text-anchor="middle">1</text>
+<rect x="714" y="42" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="736" y="42" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="758" y="42" width="20" height="20" rx="3" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="768" y="57" class="t t-xs t-b" text-anchor="middle">1</text>
+<rect x="780" y="42" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="802" y="42" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="560" y="64" width="20" height="20" rx="3" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="570" y="79" class="t t-xs t-b" text-anchor="middle">1</text>
+<rect x="582" y="64" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="604" y="64" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="626" y="64" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="648" y="64" width="20" height="20" rx="3" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="658" y="79" class="t t-xs t-b" text-anchor="middle">1</text>
+<rect x="670" y="64" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="692" y="64" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="714" y="64" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="736" y="64" width="20" height="20" rx="3" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="746" y="79" class="t t-xs t-b" text-anchor="middle">1</text>
+<rect x="758" y="64" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="780" y="64" width="20" height="20" rx="3" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="790" y="79" class="t t-xs t-b" text-anchor="middle">1</text>
+<rect x="802" y="64" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="560" y="86" width="20" height="20" rx="3" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="570" y="101" class="t t-xs t-b" text-anchor="middle">1</text>
+<rect x="582" y="86" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="604" y="86" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="626" y="86" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="648" y="86" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="670" y="86" width="20" height="20" rx="3" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="680" y="101" class="t t-xs t-b" text-anchor="middle">1</text>
+<rect x="692" y="86" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="714" y="86" width="20" height="20" rx="3" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="724" y="101" class="t t-xs t-b" text-anchor="middle">1</text>
+<rect x="736" y="86" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="758" y="86" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="780" y="86" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="802" y="86" width="20" height="20" rx="3" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="812" y="101" class="t t-xs t-b" text-anchor="middle">1</text>
+<rect x="560" y="108" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="582" y="108" width="20" height="20" rx="3" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="592" y="123" class="t t-xs t-b" text-anchor="middle">1</text>
+<rect x="604" y="108" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="626" y="108" width="20" height="20" rx="3" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="636" y="123" class="t t-xs t-b" text-anchor="middle">1</text>
+<rect x="648" y="108" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="670" y="108" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="692" y="108" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="714" y="108" width="20" height="20" rx="3" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="724" y="123" class="t t-xs t-b" text-anchor="middle">1</text>
+<rect x="736" y="108" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="758" y="108" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="780" y="108" width="20" height="20" rx="3" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="790" y="123" class="t t-xs t-b" text-anchor="middle">1</text>
+<rect x="802" y="108" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="560" y="130" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="582" y="130" width="20" height="20" rx="3" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="592" y="145" class="t t-xs t-b" text-anchor="middle">1</text>
+<rect x="604" y="130" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="626" y="130" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="648" y="130" width="20" height="20" rx="3" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="658" y="145" class="t t-xs t-b" text-anchor="middle">1</text>
+<rect x="670" y="130" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="692" y="130" width="20" height="20" rx="3" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="702" y="145" class="t t-xs t-b" text-anchor="middle">1</text>
+<rect x="714" y="130" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="736" y="130" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="758" y="130" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="780" y="130" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="802" y="130" width="20" height="20" rx="3" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="812" y="145" class="t t-xs t-b" text-anchor="middle">1</text>
+<rect x="560" y="152" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="582" y="152" width="20" height="20" rx="3" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="592" y="167" class="t t-xs t-b" text-anchor="middle">1</text>
+<rect x="604" y="152" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="626" y="152" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="648" y="152" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="670" y="152" width="20" height="20" rx="3" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="680" y="167" class="t t-xs t-b" text-anchor="middle">1</text>
+<rect x="692" y="152" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="714" y="152" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="736" y="152" width="20" height="20" rx="3" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="746" y="167" class="t t-xs t-b" text-anchor="middle">1</text>
+<rect x="758" y="152" width="20" height="20" rx="3" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="768" y="167" class="t t-xs t-b" text-anchor="middle">1</text>
+<rect x="780" y="152" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="802" y="152" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="560" y="174" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="582" y="174" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="604" y="174" width="20" height="20" rx="3" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="614" y="189" class="t t-xs t-b" text-anchor="middle">1</text>
+<rect x="626" y="174" width="20" height="20" rx="3" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="636" y="189" class="t t-xs t-b" text-anchor="middle">1</text>
+<rect x="648" y="174" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="670" y="174" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="692" y="174" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="714" y="174" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="736" y="174" width="20" height="20" rx="3" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="746" y="189" class="t t-xs t-b" text-anchor="middle">1</text>
+<rect x="758" y="174" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="780" y="174" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="802" y="174" width="20" height="20" rx="3" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="812" y="189" class="t t-xs t-b" text-anchor="middle">1</text>
+<rect x="560" y="196" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="582" y="196" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="604" y="196" width="20" height="20" rx="3" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="614" y="211" class="t t-xs t-b" text-anchor="middle">1</text>
+<rect x="626" y="196" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="648" y="196" width="20" height="20" rx="3" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="658" y="211" class="t t-xs t-b" text-anchor="middle">1</text>
+<rect x="670" y="196" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="692" y="196" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="714" y="196" width="20" height="20" rx="3" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="724" y="211" class="t t-xs t-b" text-anchor="middle">1</text>
+<rect x="736" y="196" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="758" y="196" width="20" height="20" rx="3" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="768" y="211" class="t t-xs t-b" text-anchor="middle">1</text>
+<rect x="780" y="196" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="802" y="196" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="560" y="218" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="582" y="218" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="604" y="218" width="20" height="20" rx="3" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="614" y="233" class="t t-xs t-b" text-anchor="middle">1</text>
+<rect x="626" y="218" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="648" y="218" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="670" y="218" width="20" height="20" rx="3" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="680" y="233" class="t t-xs t-b" text-anchor="middle">1</text>
+<rect x="692" y="218" width="20" height="20" rx="3" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="702" y="233" class="t t-xs t-b" text-anchor="middle">1</text>
+<rect x="714" y="218" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="736" y="218" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="758" y="218" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<rect x="780" y="218" width="20" height="20" rx="3" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="790" y="233" class="t t-xs t-b" text-anchor="middle">1</text>
+<rect x="802" y="218" width="20" height="20" rx="3" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<text x="570" y="34" class="t t-xs t-m" text-anchor="middle">1</text>
+<text x="592" y="34" class="t t-xs t-m" text-anchor="middle">2</text>
+<text x="614" y="34" class="t t-xs t-m" text-anchor="middle">3</text>
+<text x="636" y="34" class="t t-xs t-m" text-anchor="middle">4</text>
+<text x="658" y="34" class="t t-xs t-m" text-anchor="middle">5</text>
+<text x="680" y="34" class="t t-xs t-m" text-anchor="middle">6</text>
+<text x="702" y="34" class="t t-xs t-m" text-anchor="middle">7</text>
+<text x="724" y="34" class="t t-xs t-m" text-anchor="middle">8</text>
+<text x="746" y="34" class="t t-xs t-m" text-anchor="middle">9</text>
+<text x="768" y="34" class="t t-xs t-m" text-anchor="middle">10</text>
+<text x="790" y="34" class="t t-xs t-m" text-anchor="middle">11</text>
+<text x="812" y="34" class="t t-xs t-m" text-anchor="middle">12</text>
+<text x="690" y="270" class="t t-s" text-anchor="middle">3 unos por columna, 4 por fila:</text>
+<text x="690" y="288" class="t t-s" text-anchor="middle">dispersa, y por eso decodificable</text>
+<text x="690" y="306" class="t t-s" text-anchor="middle">con mensajes locales.</text>
+</svg></div><figcaption><b>Un grafo de Tanner pequeño.</b> Doce bits (círculos) y nueve ecuaciones (cuadros); cada bit participa en tres ecuaciones y cada ecuación vigila cuatro bits. A la derecha, la misma estructura como matriz <span class="math">H</span> de <span class="math">9\times12</span>. Se resaltan el bit <span class="math">v_1</span> y la ecuación <span class="math">c_1</span>: los vecinos de uno son las ecuaciones del otro. Son pocas aristas, y esa dispersión es lo que permite decodificar con mensajes locales.</figcaption></figure><div class="prose"><p>¿Qué tiene de bueno que sea dispersa? Tres cosas. La <b>distancia</b> es grande con matrices al azar (lo demostró Gallager). La <b>decodificación</b> es barata: cada iteración cuesta proporcional al número de aristas, que crece como <span class="math">n</span> (con una densa sería <span class="math">n^2</span>). Y se pueden <b>diseñar</b> distribuciones de grados de los nodos para acercarse a la capacidad: en 2001, Chung, Forney, Richardson y Urbanke mostraron LDPC <b>irregulares</b> (con bits de grados distintos) cuyo umbral queda a 0,0045 dB del límite de Shannon del canal gaussiano, con bloques que tienden a infinito.</p><p>El caso más simple de decodificar es el canal de borrado del capítulo 10. Si en una ecuación solo falta <b>un</b> bit (todos los demás llegaron), su valor es la suma de los demás: se recupera y se <b>borra</b> de las demás ecuaciones, lo que a su vez deja a otras con un solo bit desconocido. Es el <b>algoritmo de pelado</b> (<i>peeling</i>) y corrige borrados con la complejidad de recorrer las aristas una vez. Para el canal con ruido hace falta algo más fino.</p></div></section>
+<section><h2>Decodificación por propagación de creencias: mensajes entre nodos de variable y de control</h2><div class="prose"><p>La <b>propagación de creencias</b> (<i>belief propagation</i>, BP; en su forma sobre este grafo, <b>suma-producto</b>) es el decodificador de los LDPC. Cada nodo recibe mensajes de sus vecinos, calcula con ellos un mensaje nuevo y lo manda. Los mensajes son <b>logaritmos de verosimilitud</b> (<i>log-likelihood ratios</i>, LLR): para un bit <span class="math">x</span>,</p><div class="math-display">L(x) = \ln\frac{P(x=0)}{P(x=1)},</div><p>positivo si «parece un 0», negativo si «parece un 1», y de tamaño igual a la seguridad. Un bit que llega del canal con probabilidad de error <span class="math">p</span> trae <span class="math">L = \pm\ln\frac{1-p}{p}</span>.</p><p>Hay dos reglas, una para cada tipo de nodo.</p><p><b>Nodo de variable <span class="math">v</span> → nodo de control <span class="math">c</span>.</b> El bit le dice a la ecuación lo que cree, con todo lo que sabe <b>menos lo que le dijo esa misma ecuación</b>: la suma de lo que trae del canal y de lo que le dicen sus otras ecuaciones (pruebas independientes, y en logaritmos las evidencias independientes se suman):</p><div class="math-display">m_{v\to c} = L_{\text{canal}}(v) + \sum_{c' \ne c} m_{c'\to v}.</div><p><b>Nodo de control <span class="math">c</span> → nodo de variable <span class="math">v</span>.</b> La ecuación dice: «los demás bits de la ecuación suman <span class="math">s</span>; entonces <span class="math">v</span> debe valer lo que haga falta para que la suma total sea cero». Hay que calcular la probabilidad de que la suma (XOR) de varios bits independientes sea 0.</p></div><div class="enunciado enunciado-teorema" id="c12-tanh"><p class="enunciado-t"><b>Teorema 12.2</b> <span class="nombre">(la regla de la tangente hiperbólica)</span></p><p>Sean <span class="math">x_1,\ldots,x_k</span> bits independientes con logaritmos de verosimilitud <span class="math">L_1,\ldots,L_k</span>. El logaritmo de verosimilitud de <span class="math">s = x_1\oplus\cdots\oplus x_k</span> es</p><div class="math-display">L(s) = 2\,\operatorname{atanh}\!\Bigl(\prod_{i=1}^{k}\tanh\frac{L_i}{2}\Bigr).</div></div><details class="demostracion" open><summary>Demostración · <a class="ref" href="#c12-tanh">Teorema 12.2</a></summary><p>Para un bit con <span class="math">L = \ln(P_0/P_1)</span> y <span class="math">P_0 + P_1 = 1</span>, el valor esperado de <span class="math">(-1)^x</span> es <span class="math">P_0 - P_1 = \dfrac{e^{L}-1}{e^{L}+1} = \tanh\dfrac{L}{2}</span>. Como <span class="math">(-1)^{s} = \prod_i (-1)^{x_i}</span> y los bits son independientes, el valor esperado de un producto es el producto de los valores esperados: <span class="math">E[(-1)^s] = \prod_i \tanh(L_i/2) =: \mu</span>. Entonces <span class="math">P(s=0) - P(s=1) = \mu</span>, de donde <span class="math">P(s=0) = (1+\mu)/2</span> y <span class="math">P(s=1) = (1-\mu)/2</span>, y</p><div class="math-display">L(s) = \ln\frac{1+\mu}{1-\mu} = 2\operatorname{atanh}\mu. \qquad\square</div><p class="qed" aria-hidden="true">∎</p></details><div class="prose"><p>Con el resultado, el mensaje de la ecuación a un bit es el LLR de la suma de <b>los otros</b> bits: <span class="math">m_{c\to v} = 2\operatorname{atanh}\prod_{v'\ne v}\tanh\frac{m_{v'\to c}}{2}</span>. Si <span class="math">L(s)</span> dice «la suma de los otros es 0», el bit <span class="math">v</span> debería ser 0 para que cuadre; si dice «1», debería ser 1. En cada iteración todos los nodos de variable mandan y luego todos los de control mandan. Después de cada vuelta, la <b>creencia</b> total de un bit es <span class="math">L_{\text{canal}} + \sum_{c} m_{c\to v}</span>; se decide <span class="math">0</span> si es positiva, y se detiene el algoritmo cuando todas las ecuaciones se cumplen.</p><p>Un detalle decisivo: el mensaje que sale por una arista <b>excluye</b> lo que entró por ella. Sin esa regla, la información daría vueltas y se contaría varias veces. Con ella, en un grafo <b>sin ciclos</b> (un árbol) el resultado es exacto: la creencia es la verdadera probabilidad posterior del bit. Los grafos reales tienen ciclos, así que el resultado es aproximado, y lo sorprendente es que funciona. Cuanto más largos los ciclos (más «anchura de cintura», <i>girth</i>), mejor, y cuanto más larga la palabra, menos ciclos cortos hay.</p></div><div class="lab" id="12-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Propagación de creencias en un grafo de Tanner: avanza iteración por iteración y mira cómo los bits dudosos se corrigen</h3></div><p class="hint">El grafo es el de la figura: 12 bits y 9 ecuaciones, enviada la palabra de ceros. Pulsa los bits de la fila de arriba para dañarlos (volteado o borrado «?»), o usa los botones de casos, y pulsa «Una iteración». Sobre cada bit verás su creencia (positiva: «0»; negativa: «1») y cada ecuación se pinta de verde si su paridad se cumple y de naranja si no. Las aristas muestran el mensaje de la ecuación al bit: verde dice «0», naranja dice «1», y el grosor es la seguridad. Con uno o dos errores el decodificador converge en una o dos vueltas (prueba los 66 pares posibles); con tres borrados y un error suele converger. Con tres errores este código de distancia mínima 6 no garantiza una respuesta única, y a veces la propagación no converge o termina en otra palabra. Baja la «confianza del canal» a <span class="math">p=0{,}4</span> y mira cómo la corrección tarda más iteraciones.</p><style>
+[id="12-lab-2"] .t12l2-caja{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px;min-width:0;margin-top:12px}
+[id="12-lab-2"] .t12l2-rot{font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:block;margin:0 0 6px}
+[id="12-lab-2"] .t12l2-fila{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 8px}
+[id="12-lab-2"] .t12l2-fila button{font:600 .85rem var(--f-mono);min-width:2.7rem;padding:4px 4px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink);cursor:pointer;line-height:1.25}
+[id="12-lab-2"] .t12l2-fila button small{display:block;font:500 .6rem var(--f-display);color:var(--muted)}
+[id="12-lab-2"] .t12l2-fila button.e1{background:var(--warm-soft);border-color:var(--warm);color:var(--warm)}
+[id="12-lab-2"] .t12l2-fila button.e2{background:var(--card);border-style:dashed;color:var(--muted)}
+[id="12-lab-2"] .t12l2-fila button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+[id="12-lab-2"] .t12l2-scroll{overflow-x:auto}
+[id="12-lab-2"] .t12l2-scroll svg{display:block;min-width:560px;width:100%;height:auto}
+</style>
+<div class="opciones">
+  <label>Confianza del canal: probabilidad de error supuesta <i>p</i> = <output id="t12l2-po">0,10</output>
+    <input type="range" id="t12l2-p" min="0.02" max="0.4" step="0.01" value="0.1">
+  </label>
+</div>
+<div class="t12l2-caja"><span class="t12l2-rot">Los 12 bits recibidos de la palabra de ceros: pulsa un bit para cambiarlo (correcto → volteado → borrado «?»)</span>
+  <div class="t12l2-fila" id="t12l2-rx" role="group" aria-label="Bits recibidos"></div>
+  <div class="btns" role="group" aria-label="Casos">
+    <button type="button" id="t12l2-n">Sin errores</button>
+    <button type="button" id="t12l2-1">Un error</button>
+    <button type="button" id="t12l2-2">Dos errores</button>
+    <button type="button" id="t12l2-3">Tres errores</button>
+    <button type="button" id="t12l2-b">Tres borrados y un error</button>
+  </div>
+</div>
+<div class="btns" role="group" aria-label="Propagación de creencias">
+  <button type="button" class="primary" id="t12l2-paso">Una iteración</button>
+  <button type="button" id="t12l2-play" aria-pressed="false">Iniciar</button>
+  <button type="button" id="t12l2-rs">Reiniciar</button>
+</div>
+<div class="t12l2-caja"><span class="t12l2-rot">El grafo de Tanner: 12 nodos de variable (círculos) y 9 nodos de control (cuadros)</span>
+  <div class="t12l2-scroll"><svg id="t12l2-svg" viewBox="0 0 700 330" role="img" aria-label="Grafo de Tanner con doce nodos de variable arriba y nueve nodos de control abajo, unidos por treinta y seis aristas. Cada variable muestra su creencia actual y cada control se pinta de verde si su paridad se cumple y de naranja si no."></svg></div></div>
+<div class="readout texto" id="t12l2-out" aria-live="polite"><span>Cargando…</span></div>
+<p class="hint">Es un código (3,4)-regular (cada bit en 3 ecuaciones, cada ecuación con 4 bits) de 12 bits (en realidad un código (12, 3, 6): tres bits de mensaje y distancia mínima 6), construido con los 9 puntos y las 12 rectas del plano afín sobre el campo de 3 elementos; su grafo no tiene ciclos de largo 4. Se envía la palabra de ceros (basta por simetría). La creencia de un bit es su logaritmo de verosimilitud: positiva dice «0», negativa «1», y su tamaño es la seguridad. En cada iteración, cada ecuación le dice a cada uno de sus bits qué valor debería tener según los <i>otros</i> tres (arista verde: «yo digo 0»; naranja: «yo digo 1»; el grosor es la seguridad), y cada bit suma lo que le dicen sus tres ecuaciones a lo que ya trae del canal. Con la palabra de ceros, un bit decidido «1» es un error.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Construye un LDPC de Gallager con NumPy y decodifica con cambio de bits y con propagación de creencias</h3></div><p>Vas a ejecutar <code>ldpc.py</code>, que crea una matriz <span class="math">H</span> de Gallager <span class="math">(3,6)</span> de 504 columnas con semilla 42, codifica bits al azar con eliminación gaussiana sobre <span class="math">\mathbb{F}_2</span> y los decodifica de dos maneras: el <b>cambio de bits</b> de Gallager (decisiones duras: voltea los bits en más ecuaciones fallidas que satisfechas) y la <b>suma-producto</b> de esta sección. Necesita NumPy, que ya está en el entorno virtual <code>informacion</code> desde el capítulo 8. Guárdalo como <code>ldpc.py</code>:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">"""ldpc.py (capítulo 12, opcional): un código LDPC de Gallager y su decodificación con NumPy.</span>
+<span class="ln"></span>
+<span class="ln">Construye una matriz de control dispersa H (cada columna con dv unos, cada fila con dc), codifica</span>
+<span class="ln">bits al azar, los manda por un canal con ruido gaussiano (modulación BPSK: cada bit es +1 o −1) y los decodifica de dos</span>
+<span class="ln">maneras: cambio de bits (decisiones duras) y propagación de creencias (suma-producto, con probabilidades).</span>
+<span class="ln"></span>
+<span class="ln">Uso:</span>
+<span class="ln">    python ldpc.py                 # n = 504, (3,6), curva de error contra Eb/N0</span>
+<span class="ln">    python ldpc.py 1008 40         # n = 1008 y 40 tramas por punto</span>
+<span class="ln">Necesita numpy (pip install numpy).</span>
+<span class="ln">"""</span>
+<span class="ln">import sys</span>
+<span class="ln">import numpy as np</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def gallager(n: int, dv: int = 3, dc: int = 6, semilla: int = 42) -&gt; np.ndarray:</span>
+<span class="ln">    """Matriz de control H de Gallager (1962): dv bloques de n/dc filas; el primero tiene unos</span>
+<span class="ln">    consecutivos y los demás son permutaciones de columnas de ese."""</span>
+<span class="ln">    rng = np.random.default_rng(semilla)</span>
+<span class="ln">    filas = n // dc</span>
+<span class="ln">    bloque = np.zeros((filas, n), dtype=np.uint8)</span>
+<span class="ln">    for i in range(filas):</span>
+<span class="ln">        bloque[i, i * dc:(i + 1) * dc] = 1</span>
+<span class="ln">    partes = [bloque] + [bloque[:, rng.permutation(n)] for _ in range(dv - 1)]</span>
+<span class="ln">    return np.vstack(partes)</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def forma_reducida(H: np.ndarray):</span>
+<span class="ln">    """Eliminación gaussiana sobre GF(2) (forma escalonada reducida). Devuelve (R, pivotes):</span>
+<span class="ln">    R son las filas independientes y pivotes[i] es la columna de la fila i; cada bit pivote</span>
+<span class="ln">    queda como suma de los bits no pivote, que es justo lo que necesita el codificador."""</span>
+<span class="ln">    R = H.copy() % 2</span>
+<span class="ln">    m, n = R.shape</span>
+<span class="ln">    pivotes, fila = [], 0</span>
+<span class="ln">    for c in range(n):</span>
+<span class="ln">        if fila == m:</span>
+<span class="ln">            break</span>
+<span class="ln">        sel = np.nonzero(R[fila:, c])[0]</span>
+<span class="ln">        if sel.size == 0:</span>
+<span class="ln">            continue</span>
+<span class="ln">        R[[fila, fila + sel[0]]] = R[[fila + sel[0], fila]]</span>
+<span class="ln">        for f in np.nonzero(R[:, c])[0]:</span>
+<span class="ln">            if f != fila:</span>
+<span class="ln">                R[f] ^= R[fila]</span>
+<span class="ln">        pivotes.append(c)</span>
+<span class="ln">        fila += 1</span>
+<span class="ln">    return R[:fila], pivotes</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">class CodigoLDPC:</span>
+<span class="ln">    def __init__(self, n: int = 504, dv: int = 3, dc: int = 6, semilla: int = 42):</span>
+<span class="ln">        self.H = gallager(n, dv, dc, semilla)</span>
+<span class="ln">        self.n = n</span>
+<span class="ln">        self.R, self.pivotes = forma_reducida(self.H)</span>
+<span class="ln">        self.rango = len(self.pivotes)</span>
+<span class="ln">        self.libres = [c for c in range(n) if c not in set(self.pivotes)]</span>
+<span class="ln">        self.k = n - self.rango</span>
+<span class="ln">        self.tasa = self.k / n</span>
+<span class="ln"></span>
+<span class="ln">    def codificar(self, info: np.ndarray) -&gt; np.ndarray:</span>
+<span class="ln">        """info: k bits. Los bits libres llevan la información; los pivotes, la paridad."""</span>
+<span class="ln">        palabra = np.zeros(self.n, dtype=np.uint8)</span>
+<span class="ln">        palabra[self.libres] = info</span>
+<span class="ln">        palabra[self.pivotes] = (self.R[:, self.libres].astype(int) @ info.astype(int)) % 2</span>
+<span class="ln">        return palabra</span>
+<span class="ln"></span>
+<span class="ln">    def sindrome(self, bits: np.ndarray) -&gt; np.ndarray:</span>
+<span class="ln">        return (self.H.astype(int) @ bits.astype(int)) % 2</span>
+<span class="ln"></span>
+<span class="ln">    # --- decodificación dura: cambio de bits (Gallager, algoritmo A de decisión por mayoría) ---</span>
+<span class="ln">    def cambio_de_bits(self, bits: np.ndarray, iteraciones: int = 50) -&gt; np.ndarray:</span>
+<span class="ln">        bits = bits.copy()</span>
+<span class="ln">        H = self.H.astype(int)</span>
+<span class="ln">        for _ in range(iteraciones):</span>
+<span class="ln">            s = (H @ bits) % 2</span>
+<span class="ln">            if not s.any():</span>
+<span class="ln">                break</span>
+<span class="ln">            malas = H.T @ s  # a cuántas de sus ecuaciones está insatisfecho cada bit</span>
+<span class="ln">            cambiar = 2 * malas &gt; H.sum(axis=0)  # la mayoría de sus ecuaciones dicen que está mal</span>
+<span class="ln">            if not cambiar.any():</span>
+<span class="ln">                break</span>
+<span class="ln">            bits[cambiar] ^= 1</span>
+<span class="ln">        return bits</span>
+<span class="ln"></span>
+<span class="ln">    # --- decodificación blanda: propagación de creencias (suma-producto) ---</span>
+<span class="ln">    def suma_producto(self, llr: np.ndarray, iteraciones: int = 50) -&gt; np.ndarray:</span>
+<span class="ln">        """llr[v] = log P(bit=0)/P(bit=1) que da el canal. Devuelve los bits decididos."""</span>
+<span class="ln">        H = self.H.astype(bool)</span>
+<span class="ln">        m, n = H.shape</span>
+<span class="ln">        r = np.zeros((m, n))  # mensajes de los nodos de control a los de variable</span>
+<span class="ln">        for _ in range(iteraciones):</span>
+<span class="ln">            total = llr + r.sum(axis=0)</span>
+<span class="ln">            if not ((H @ (total &lt; 0).astype(int)) % 2).any():</span>
+<span class="ln">                break</span>
+<span class="ln">            q = np.where(H, total[None, :] - r, 0.0)  # mensaje de variable a control (sin eco)</span>
+<span class="ln">            t = np.where(H, np.tanh(np.clip(q, -30, 30) / 2), 1.0)</span>
+<span class="ln">            prod = t.prod(axis=1, keepdims=True)</span>
+<span class="ln">            with np.errstate(divide="ignore", invalid="ignore"):</span>
+<span class="ln">                otros = np.where(H, prod / np.where(t == 0, 1e-12, t), 0.0)</span>
+<span class="ln">            r = np.where(H, 2 * np.arctanh(np.clip(otros, -0.999999, 0.999999)), 0.0)</span>
+<span class="ln">        return ((llr + r.sum(axis=0)) &lt; 0).astype(np.uint8)</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def ber_curva(codigo, ebn0_db_lista, tramas: int = 20, semilla: int = 42):</span>
+<span class="ln">    rng = np.random.default_rng(semilla)</span>
+<span class="ln">    filas = []</span>
+<span class="ln">    for ebn0_db in ebn0_db_lista:</span>
+<span class="ln">        ebn0 = 10 ** (ebn0_db / 10)</span>
+<span class="ln">        sigma = np.sqrt(1 / (2 * codigo.tasa * ebn0))  # BPSK de energía 1 por bit transmitido</span>
+<span class="ln">        sin, blando = 0, 0</span>
+<span class="ln">        for _ in range(tramas):</span>
+<span class="ln">            info = rng.integers(0, 2, codigo.k, dtype=np.uint8)</span>
+<span class="ln">            palabra = codigo.codificar(info)</span>
+<span class="ln">            x = 1 - 2.0 * palabra  # 0 -&gt; +1, 1 -&gt; -1</span>
+<span class="ln">            y = x + sigma * rng.standard_normal(codigo.n)</span>
+<span class="ln">            duras = (y &lt; 0).astype(np.uint8)</span>
+<span class="ln">            sin += int((duras != palabra).sum())</span>
+<span class="ln">            blando += int((codigo.suma_producto(2 * y / sigma**2) != palabra).sum())</span>
+<span class="ln">        bits = tramas * codigo.n</span>
+<span class="ln">        filas.append((ebn0_db, sin / bits, blando / bits))</span>
+<span class="ln">    return filas</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def demo_bsc(codigo, probabilidades, tramas: int = 20, semilla: int = 42):</span>
+<span class="ln">    """Canal binario simétrico: el cambio de bits (decisiones duras) contra las creencias (con LLR)."""</span>
+<span class="ln">    rng = np.random.default_rng(semilla)</span>
+<span class="ln">    print("\n  p       errores del canal   tras cambio de bits   tras propagación de creencias")</span>
+<span class="ln">    for p in probabilidades:</span>
+<span class="ln">        a = b = c = 0</span>
+<span class="ln">        for _ in range(tramas):</span>
+<span class="ln">            palabra = codigo.codificar(rng.integers(0, 2, codigo.k, dtype=np.uint8))</span>
+<span class="ln">            y = palabra ^ (rng.random(codigo.n) &lt; p).astype(np.uint8)</span>
+<span class="ln">            llr = (1 - 2.0 * y) * np.log((1 - p) / p)</span>
+<span class="ln">            a += int((y != palabra).sum())</span>
+<span class="ln">            b += int((codigo.cambio_de_bits(y) != palabra).sum())</span>
+<span class="ln">            c += int((codigo.suma_producto(llr) != palabra).sum())</span>
+<span class="ln">        bits = tramas * codigo.n</span>
+<span class="ln">        print(f"  {p:&lt;6}  {a / bits:.5f}             {b / bits:.5f}               {c / bits:.5f}")</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">if __name__ == "__main__":</span>
+<span class="ln">    n = int(sys.argv[1]) if len(sys.argv) &gt; 1 else 504</span>
+<span class="ln">    tramas = int(sys.argv[2]) if len(sys.argv) &gt; 2 else 20</span>
+<span class="ln">    c = CodigoLDPC(n)</span>
+<span class="ln">    print(f"LDPC (3,6) con n = {n}: rango de H = {c.rango}, k = {c.k}, tasa = {c.tasa:.3f}")</span>
+<span class="ln">    prueba = np.random.default_rng(1).integers(0, 2, c.k, dtype=np.uint8)</span>
+<span class="ln">    assert not c.sindrome(c.codificar(prueba)).any(), "la palabra codificada debe cumplir H·c = 0"</span>
+<span class="ln">    print(f"capacidad del BSC con p = 0,05: {1 - (-0.05 * np.log2(0.05) - 0.95 * np.log2(0.95)):.3f} (la tasa del código es {c.tasa:.3f})")</span>
+<span class="ln">    demo_bsc(c, [0.01, 0.02, 0.05, 0.08], tramas)</span>
+<span class="ln">    print("\n  Eb/N0 (dB)   error en el canal   tras propagación de creencias")</span>
+<span class="ln">    for ebn0, a, d in ber_curva(c, [1.0, 1.5, 2.0, 2.5, 3.0], tramas):</span>
+<span class="ln">        print(f"    {ebn0:4.1f}         {a:.5f}             {d:.5f}")</span></code></pre><button type="button" class="ver-todo" aria-expanded="false">Ver las 152 líneas</button><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Actívalo y ejecútalo (tarda unos 20 segundos):</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><div class="cmd-l"><code>cd $HOME\informacion</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>.venv\Scripts\activate</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python ldpc.py</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>cd ~/informacion</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>source .venv/bin/activate</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 ldpc.py</code><button type="button" class="copiar">Copiar</button></div></div></div><p><b>Qué observar:</b> el código tiene <span class="math">k = 254</span> bits de mensaje en <span class="math">n = 504</span>: tasa 0,504. En un canal binario simétrico, el cambio de bits corrige con <span class="math">p = 0{,}01</span> (el error baja de 0,0102 a 0,0021) y falla con <span class="math">p = 0{,}02</span> (baja a 0,135, y con 0,05 se vuelve basura, 0,498: cambia demasiados bits a la vez). La propagación de creencias, en cambio, corrige <b>todo</b> con <span class="math">p = 0{,}01</span>, <span class="math">0{,}02</span> y <span class="math">0{,}05</span> (error 0): con <span class="math">p=0{,}05</span> la capacidad es 0,714, mucho mayor que la tasa 0,504 del código. Con <span class="math">p = 0{,}08</span> empieza a fallar (error 0,032): el umbral teórico de BP para los códigos (3,6) en un canal binario simétrico es 0,084, mientras que el límite de Shannon a tasa 1/2 es <span class="math">p = 0{,}11</span> (el <span class="math">h(0{,}11) = 0{,}5</span> del capítulo 2). En el canal gaussiano, el error por bit a <span class="math">E_b/N_0 = 2</span> dB es 0,0044 y a 2,5 dB y más, 0 en las 20 tramas simuladas. Las cifras pueden variar un poco con otras semillas y tramas.</p></div></section>
+<section><h2>Códigos polares (Arıkan, 2009): la polarización del canal y la primera construcción que alcanza la capacidad</h2><div class="prose"><p>Turbo y LDPC se acercan a la capacidad pero se diseñan y se miden con simulaciones. En 2009, Erdal Arıkan, en la Universidad de Bilkent (Turquía), publicó la primera construcción de códigos con <b>demostración</b> de que alcanza la capacidad de cualquier canal binario simétrico (<i>Channel polarization</i>, IEEE Transactions on Information Theory, 55(7)). La idea es <b>polarizar</b>: transformar <span class="math">N</span> copias de un canal mediocre en <span class="math">N</span> canales sintéticos de los cuales casi todos son <b>perfectos</b> o <b>inútiles</b>. Entonces se manda un bit de mensaje por cada canal perfecto y un cero conocido (un bit <b>congelado</b>, <i>frozen</i>) por cada inútil.</p><p>La transformación básica combina dos usos del canal <span class="math">W</span> con una compuerta XOR: se envían <span class="math">u_1\oplus u_2</span> y <span class="math">u_2</span>. De ahí salen dos canales sintéticos: <span class="math">W^{-}</span>, que estima <span class="math">u_1</span> sin conocer <span class="math">u_2</span> (peor que <span class="math">W</span>) y <span class="math">W^{+}</span>, que estima <span class="math">u_2</span> <b>conociendo</b> <span class="math">u_1</span> (mejor que <span class="math">W</span>). Para un canal de borrado con probabilidad <span class="math">\varepsilon</span> las cuentas son exactas:</p><ul><li><span class="math">W^{-}</span> es un canal de borrado con probabilidad <span class="math">2\varepsilon - \varepsilon^{2}</span>: se pierde <span class="math">u_1</span> si falla cualquiera de las dos entradas.</li><li><span class="math">W^{+}</span> es un canal de borrado con probabilidad <span class="math">\varepsilon^{2}</span>: se pierde <span class="math">u_2</span> solo si fallan las dos.</li></ul><p>Y la capacidad se <b>conserva</b>: <span class="math">(1-(2\varepsilon-\varepsilon^2)) + (1-\varepsilon^2) = 2(1-\varepsilon)</span>. Se gana de un lado lo que se pierde del otro. Repetir la operación sobre cada canal <span class="math">n</span> veces da <span class="math">N = 2^n</span> canales, cuyas capacidades se reparten hacia los extremos. Es la <b>transformada de Arıkan</b> <span class="math">x = u\,F^{\otimes n}</span>, con <span class="math">F = \begin{pmatrix}1&amp;0\\1&amp;1\end{pmatrix}</span>, una mariposa de <span class="math">n</span> etapas de XOR (la misma estructura que la transformada rápida de Fourier).</p></div><figure class="fig fig-esquema" id="12-diagrama-5"><div class="lienzo"><svg viewBox="0 0 940 482" style="min-width:760px" role="img" aria-label="Códigos polares de largo 8. A la izquierda, la mariposa que calcula x igual a u por la transformada de Arikan en tres etapas, con compuertas XOR. A la derecha, la capacidad de cada uno de los ocho canales polarizados cuando el canal original es un borrado con probabilidad un medio: los canales se separan, unos casi perfectos y otros casi inútiles. Los cuatro mejores, posiciones 4, 6, 7 y 8, llevan los bits de información y los otros cuatro se congelan en cero." xmlns="http://www.w3.org/2000/svg"><defs><marker id="f125-n" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="f125-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="f125-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker><marker id="f125-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">LA TRANSFORMADA DE ARIKAN, N = 8</text>
+<text x="30" y="64" class="t t-s t-b" text-anchor="middle">u1</text>
+<text x="370" y="64" class="t t-s t-b" text-anchor="start">x1</text>
+<line x1="60" y1="60" x2="330" y2="60" style="stroke:var(--muted);stroke-width:1.2"/>
+<text x="30" y="106" class="t t-s t-b" text-anchor="middle">u2</text>
+<text x="370" y="106" class="t t-s t-b" text-anchor="start">x2</text>
+<line x1="60" y1="102" x2="330" y2="102" style="stroke:var(--muted);stroke-width:1.2"/>
+<text x="30" y="148" class="t t-s t-b" text-anchor="middle">u3</text>
+<text x="370" y="148" class="t t-s t-b" text-anchor="start">x3</text>
+<line x1="60" y1="144" x2="330" y2="144" style="stroke:var(--muted);stroke-width:1.2"/>
+<text x="30" y="190" class="t t-s t-b" text-anchor="middle">u4</text>
+<text x="370" y="190" class="t t-s t-b" text-anchor="start">x4</text>
+<line x1="60" y1="186" x2="330" y2="186" style="stroke:var(--muted);stroke-width:1.2"/>
+<text x="30" y="232" class="t t-s t-b" text-anchor="middle">u5</text>
+<text x="370" y="232" class="t t-s t-b" text-anchor="start">x5</text>
+<line x1="60" y1="228" x2="330" y2="228" style="stroke:var(--muted);stroke-width:1.2"/>
+<text x="30" y="274" class="t t-s t-b" text-anchor="middle">u6</text>
+<text x="370" y="274" class="t t-s t-b" text-anchor="start">x6</text>
+<line x1="60" y1="270" x2="330" y2="270" style="stroke:var(--muted);stroke-width:1.2"/>
+<text x="30" y="316" class="t t-s t-b" text-anchor="middle">u7</text>
+<text x="370" y="316" class="t t-s t-b" text-anchor="start">x7</text>
+<line x1="60" y1="312" x2="330" y2="312" style="stroke:var(--muted);stroke-width:1.2"/>
+<text x="30" y="358" class="t t-s t-b" text-anchor="middle">u8</text>
+<text x="370" y="358" class="t t-s t-b" text-anchor="start">x8</text>
+<line x1="60" y1="354" x2="330" y2="354" style="stroke:var(--muted);stroke-width:1.2"/>
+<line x1="105" y1="102" x2="105" y2="60" style="stroke:var(--accent);stroke-width:1.8"/>
+<circle cx="105" cy="102" r="3.5" style="fill:var(--accent)"/>
+<circle cx="105" cy="60" r="9" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1.5"/>
+<text x="105" y="64" class="t t-xs t-b" text-anchor="middle">⊕</text>
+<line x1="105" y1="186" x2="105" y2="144" style="stroke:var(--accent);stroke-width:1.8"/>
+<circle cx="105" cy="186" r="3.5" style="fill:var(--accent)"/>
+<circle cx="105" cy="144" r="9" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1.5"/>
+<text x="105" y="148" class="t t-xs t-b" text-anchor="middle">⊕</text>
+<line x1="105" y1="270" x2="105" y2="228" style="stroke:var(--accent);stroke-width:1.8"/>
+<circle cx="105" cy="270" r="3.5" style="fill:var(--accent)"/>
+<circle cx="105" cy="228" r="9" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1.5"/>
+<text x="105" y="232" class="t t-xs t-b" text-anchor="middle">⊕</text>
+<line x1="105" y1="354" x2="105" y2="312" style="stroke:var(--accent);stroke-width:1.8"/>
+<circle cx="105" cy="354" r="3.5" style="fill:var(--accent)"/>
+<circle cx="105" cy="312" r="9" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1.5"/>
+<text x="105" y="316" class="t t-xs t-b" text-anchor="middle">⊕</text>
+<line x1="195" y1="144" x2="195" y2="60" style="stroke:var(--accent);stroke-width:1.8"/>
+<circle cx="195" cy="144" r="3.5" style="fill:var(--accent)"/>
+<circle cx="195" cy="60" r="9" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1.5"/>
+<text x="195" y="64" class="t t-xs t-b" text-anchor="middle">⊕</text>
+<line x1="195" y1="186" x2="195" y2="102" style="stroke:var(--accent);stroke-width:1.8"/>
+<circle cx="195" cy="186" r="3.5" style="fill:var(--accent)"/>
+<circle cx="195" cy="102" r="9" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1.5"/>
+<text x="195" y="106" class="t t-xs t-b" text-anchor="middle">⊕</text>
+<line x1="195" y1="312" x2="195" y2="228" style="stroke:var(--accent);stroke-width:1.8"/>
+<circle cx="195" cy="312" r="3.5" style="fill:var(--accent)"/>
+<circle cx="195" cy="228" r="9" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1.5"/>
+<text x="195" y="232" class="t t-xs t-b" text-anchor="middle">⊕</text>
+<line x1="195" y1="354" x2="195" y2="270" style="stroke:var(--accent);stroke-width:1.8"/>
+<circle cx="195" cy="354" r="3.5" style="fill:var(--accent)"/>
+<circle cx="195" cy="270" r="9" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1.5"/>
+<text x="195" y="274" class="t t-xs t-b" text-anchor="middle">⊕</text>
+<line x1="285" y1="228" x2="285" y2="60" style="stroke:var(--accent);stroke-width:1.8"/>
+<circle cx="285" cy="228" r="3.5" style="fill:var(--accent)"/>
+<circle cx="285" cy="60" r="9" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1.5"/>
+<text x="285" y="64" class="t t-xs t-b" text-anchor="middle">⊕</text>
+<line x1="285" y1="270" x2="285" y2="102" style="stroke:var(--accent);stroke-width:1.8"/>
+<circle cx="285" cy="270" r="3.5" style="fill:var(--accent)"/>
+<circle cx="285" cy="102" r="9" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1.5"/>
+<text x="285" y="106" class="t t-xs t-b" text-anchor="middle">⊕</text>
+<line x1="285" y1="312" x2="285" y2="144" style="stroke:var(--accent);stroke-width:1.8"/>
+<circle cx="285" cy="312" r="3.5" style="fill:var(--accent)"/>
+<circle cx="285" cy="144" r="9" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1.5"/>
+<text x="285" y="148" class="t t-xs t-b" text-anchor="middle">⊕</text>
+<line x1="285" y1="354" x2="285" y2="186" style="stroke:var(--accent);stroke-width:1.8"/>
+<circle cx="285" cy="354" r="3.5" style="fill:var(--accent)"/>
+<circle cx="285" cy="186" r="9" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1.5"/>
+<text x="285" y="190" class="t t-xs t-b" text-anchor="middle">⊕</text>
+<text x="190" y="412" class="t t-s" text-anchor="middle">Cada etapa suma (XOR) pares de bits a distancia 1, 2 y 4.</text>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">LA TRANSFORMADA DE ARIKAN, N = 8</text>
+<text x="500" y="22" class="t t-xs t-b t-m" text-anchor="start">CAPACIDAD DE LOS 8 CANALES POLARIZADOS (BORRADO, ε = 1/2)</text>
+<rect x="520" y="363.9" width="34" height="1.1" rx="3" style="fill:var(--muted);fill-opacity:0.35;stroke:var(--muted);stroke-width:1.5"/>
+<text x="537" y="381" class="t t-xs t-b" text-anchor="middle">u1</text>
+<text x="537" y="357.908" class="t t-xs" text-anchor="middle">0,00</text>
+<rect x="566" y="331.1" width="34" height="33.9" rx="3" style="fill:var(--muted);fill-opacity:0.35;stroke:var(--muted);stroke-width:1.5"/>
+<text x="583" y="381" class="t t-xs t-b" text-anchor="middle">u2</text>
+<text x="583" y="325.092" class="t t-xs" text-anchor="middle">0,12</text>
+<rect x="612" y="311.4" width="34" height="53.6" rx="3" style="fill:var(--muted);fill-opacity:0.35;stroke:var(--muted);stroke-width:1.5"/>
+<text x="629" y="381" class="t t-xs t-b" text-anchor="middle">u3</text>
+<text x="629" y="305.408" class="t t-xs" text-anchor="middle">0,19</text>
+<rect x="658" y="173.6" width="34" height="191.4" rx="3" style="fill:var(--good);fill-opacity:0.55;stroke:var(--good);stroke-width:1.5"/>
+<text x="675" y="381" class="t t-xs t-b" text-anchor="middle">u4</text>
+<text x="675" y="167.592" class="t t-xs" text-anchor="middle">0,68</text>
+<rect x="704" y="276.4" width="34" height="88.6" rx="3" style="fill:var(--muted);fill-opacity:0.35;stroke:var(--muted);stroke-width:1.5"/>
+<text x="721" y="381" class="t t-xs t-b" text-anchor="middle">u5</text>
+<text x="721" y="270.408" class="t t-xs" text-anchor="middle">0,32</text>
+<rect x="750" y="138.6" width="34" height="226.4" rx="3" style="fill:var(--good);fill-opacity:0.55;stroke:var(--good);stroke-width:1.5"/>
+<text x="767" y="381" class="t t-xs t-b" text-anchor="middle">u6</text>
+<text x="767" y="132.592" class="t t-xs" text-anchor="middle">0,81</text>
+<rect x="796" y="118.9" width="34" height="246.1" rx="3" style="fill:var(--good);fill-opacity:0.55;stroke:var(--good);stroke-width:1.5"/>
+<text x="813" y="381" class="t t-xs t-b" text-anchor="middle">u7</text>
+<text x="813" y="112.908" class="t t-xs" text-anchor="middle">0,88</text>
+<rect x="842" y="86.1" width="34" height="278.9" rx="3" style="fill:var(--good);fill-opacity:0.55;stroke:var(--good);stroke-width:1.5"/>
+<text x="859" y="381" class="t t-xs t-b" text-anchor="middle">u8</text>
+<text x="859" y="80.092" class="t t-xs" text-anchor="middle">1,00</text>
+<line x1="514" y1="365" x2="888" y2="365" style="stroke:var(--ink);stroke-width:1.2"/>
+<text x="704" y="398" class="t t-s" text-anchor="middle">verde: bits de información (los 4 mejores) · gris: bits congelados en 0</text>
+<text x="684" y="52" class="t t-s t-m" text-anchor="middle">la capacidad del canal original es 0,5; el promedio de las ocho es 0,5</text>
+<rect x="490" y="408" width="440" height="62" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1.5"/>
+<text x="710" y="427" class="t t-xs" text-anchor="middle">Con N creciente, casi todos los canales se vuelven</text>
+<text x="710" y="443" class="t t-xs" text-anchor="middle">perfectos (capacidad 1) o inútiles (0). La fracción de</text>
+<text x="710" y="459" class="t t-xs" text-anchor="middle">buenos tiende a la capacidad del canal original.</text>
+</svg></div><figcaption><b>Polarización con <span class="math">N = 8</span>.</b> A la izquierda, la mariposa de tres etapas que calcula <span class="math">x = uF^{\otimes 3}</span>. A la derecha, la capacidad de cada uno de los ocho canales sintéticos cuando el canal original es un borrado con <span class="math">\varepsilon = 1/2</span> (capacidad 0,5): van de 0,004 a 0,996, y su suma es exactamente <span class="math">8\cdot 0{,}5 = 4</span>. Los cuatro mejores (verdes: posiciones 4, 6, 7 y 8) llevan el mensaje; los otros cuatro se congelan en 0.</figcaption></figure><div class="enunciado enunciado-teorema" id="c12-polar"><p class="enunciado-t"><b>Teorema 12.3</b> <span class="nombre">(polarización (Arıkan, 2009))</span></p><p>Para todo canal binario simétrico <span class="math">W</span> de capacidad <span class="math">C</span> y todo <span class="math">\delta&gt;0</span>, la fracción de los <span class="math">N = 2^n</span> canales sintéticos con capacidad mayor que <span class="math">1-\delta</span> tiende a <span class="math">C</span> cuando <span class="math">n\to\infty</span>, y la de los de capacidad menor que <span class="math">\delta</span> tiende a <span class="math">1-C</span>.</p></div><div class="prose"><p>La demostración completa es larga, pero su espina cabe en un párrafo. Si se elige uno de los <span class="math">N</span> canales al azar (lanzando una moneda en cada etapa para decidir <span class="math">W^{-}</span> o <span class="math">W^{+}</span>), su capacidad <span class="math">I_n</span> es una <b>martingala</b> acotada entre 0 y 1: en promedio no cambia, porque <span class="math">\tfrac12\bigl(I(W^-) + I(W^+)\bigr) = I(W)</span>. Toda martingala acotada <b>converge</b>, y como <span class="math">I(W^{-}) &lt; I(W) &lt; I(W^{+})</span> salvo que <span class="math">I(W)</span> valga 0 o 1, solo puede quedar quieta en esos dos valores. Entonces <span class="math">I_n \to I_\infty\in\{0,1\}</span>, y como el promedio se conserva, <span class="math">P(I_\infty = 1) = C</span>.</p><p>La <b>decodificación por cancelación sucesiva</b> (<i>successive cancellation</i>) decide <span class="math">u_1</span>, luego <span class="math">u_2</span> usando lo decidido, y así hasta <span class="math">u_N</span>, con un costo de <span class="math">O(N\log N)</span>: los bits congelados se conocen y no se decide nada. Con bloques cortos o moderados hace falta algo más: la <b>decodificación por lista asistida por CRC</b> de Tal y Vardy (2011-2015), que sigue varias hipótesis a la vez y elige la que cumple un CRC del capítulo 11.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Mira la polarización de un canal de borrado con Python</h3></div><p>Vas a calcular, con la recurrencia exacta <span class="math">\varepsilon \mapsto (2\varepsilon-\varepsilon^2,\ \varepsilon^2)</span>, las capacidades de los canales polarizados, elegir el conjunto de información y contar cuántos canales quedan «a medias». Solo biblioteca estándar. Guárdalo como <code>polar.py</code>:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">"""polar.py (capítulo 12): la polarización de un canal de borrado.</span>
+<span class="ln"></span>
+<span class="ln">Para un canal de borrado con probabilidad e, los dos canales que crea la transformada de Arıkan</span>
+<span class="ln">son, exactamente, otro canal de borrado con probabilidad 2e - e^2 (el peor) y otro con e^2 (el mejor).</span>
+<span class="ln">Repetirlo n veces da N = 2^n canales: casi todos o perfectos o inútiles.</span>
+<span class="ln">Solo biblioteca estándar:  python polar.py</span>
+<span class="ln">"""</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def polarizar(e: float, n: int) -&gt; list:</span>
+<span class="ln">    """z[i] = probabilidad de borrado del canal polarizado i (0 = perfecto, 1 = inútil)."""</span>
+<span class="ln">    z = [e]</span>
+<span class="ln">    for _ in range(n):</span>
+<span class="ln">        z = [w for x in z for w in (2 * x - x * x, x * x)]</span>
+<span class="ln">    return z</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def conjunto_de_informacion(z: list, k: int) -&gt; list:</span>
+<span class="ln">    """Los k canales más confiables llevan bits de mensaje; el resto se congela en 0."""</span>
+<span class="ln">    return sorted(sorted(range(len(z)), key=lambda i: z[i])[:k])</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def transformar(u: list) -&gt; list:</span>
+<span class="ln">    """x = u · F^(⊗n) con F = [[1,0],[1,1]]: n etapas de mariposas con XOR (largo potencia de 2)."""</span>
+<span class="ln">    x, paso = list(u), 1</span>
+<span class="ln">    while paso &lt; len(x):</span>
+<span class="ln">        for i in range(len(x)):</span>
+<span class="ln">            if (i // paso) % 2 == 0:</span>
+<span class="ln">                x[i] ^= x[i + paso]</span>
+<span class="ln">        paso *= 2</span>
+<span class="ln">    return x</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">if __name__ == "__main__":</span>
+<span class="ln">    e = 0.5</span>
+<span class="ln">    z = polarizar(e, 3)</span>
+<span class="ln">    print("N = 8, canal de borrado con e = 0.5")</span>
+<span class="ln">    for i, v in enumerate(z, 1):</span>
+<span class="ln">        print(f"  canal {i}: borrado {v:.4f}, capacidad {1 - v:.4f}")</span>
+<span class="ln">    print("  suma de capacidades:", round(sum(1 - v for v in z), 4), "= 8 x 0.5")</span>
+<span class="ln">    print("  conjunto de información (k = 4):", [i + 1 for i in conjunto_de_informacion(z, 4)])</span>
+<span class="ln">    print("  u = 0 0 0 1 0 1 1 1 -&gt;  x =", transformar([0, 0, 0, 1, 0, 1, 1, 1]))</span>
+<span class="ln"></span>
+<span class="ln">    print("\nQué fracción de los canales queda a medias (borrado entre 0.001 y 0.999):")</span>
+<span class="ln">    for n in (4, 6, 8, 10, 12, 14):</span>
+<span class="ln">        z = polarizar(e, n)</span>
+<span class="ln">        buenos = sum(v &lt; 1e-3 for v in z)</span>
+<span class="ln">        malos = sum(v &gt; 1 - 1e-3 for v in z)</span>
+<span class="ln">        print(f"  N = {2 ** n:6d}: buenos {buenos / len(z):.3f}  inútiles {malos / len(z):.3f}  a medias {1 - (buenos + malos) / len(z):.3f}")</span>
+<span class="ln"></span>
+<span class="ln">    print("\nTasa 0.4 sobre el mismo canal (capacidad 0.5): cota de la prob. de error de bloque")</span>
+<span class="ln">    for n in (8, 10, 12, 14, 16):</span>
+<span class="ln">        z = polarizar(e, n)</span>
+<span class="ln">        k = int(0.4 * len(z))</span>
+<span class="ln">        cota = sum(z[i] for i in conjunto_de_informacion(z, k))</span>
+<span class="ln">        print(f"  N = {2 ** n:6d}: error de bloque &lt;= {cota:.2e}")</span></code></pre><button type="button" class="ver-todo" aria-expanded="false">Ver las 56 líneas</button><button type="button" class="copiar copiar-todo">Copiar</button></div><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><div class="cmd-l"><code>cd $HOME\informacion</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>.venv\Scripts\activate</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python polar.py</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>cd ~/informacion</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>source .venv/bin/activate</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 polar.py</code><button type="button" class="copiar">Copiar</button></div></div></div><p><b>Qué observar:</b> con <span class="math">N=8</span> salen las capacidades de la figura (0,0039 a 0,9961), su suma es 4,0 (se conserva) y el conjunto de información para <span class="math">k=4</span> es <span class="math">\{4,6,7,8\}</span>. La fracción de canales <b>a medias</b> (borrado entre 0,001 y 0,999) baja con <span class="math">N</span> pero despacio: 0,875 con <span class="math">N = 16</span>, 0,328 con <span class="math">N = 1.024</span> y 0,158 con <span class="math">N=16.384</span>. Por eso los polares necesitan bloques largos, y por eso el último bloque muestra la cota de error de bloque de una tasa 0,4 sobre un canal de capacidad 0,5: 0,93 con <span class="math">N=256</span>, 0,17 con <span class="math">N = 4.096</span>, 0,0054 con <span class="math">N=16.384</span> y <span class="math">4\cdot10^{-6}</span> con <span class="math">N = 65.536</span>. La teoría dice que el error cae como <span class="math">2^{-N^{\beta}}</span> para cualquier <span class="math">\beta&lt;1/2</span> si la tasa es menor que la capacidad: es la primera demostración de capacidad con complejidad <span class="math">O(N\log N)</span>.</p></div></section>
+<section><h2>Dónde están: Wi-Fi, 5G, discos y comunicaciones espaciales (las redes móviles están en Cómo funciona un telco)</h2><div class="prose"><p>Cada familia encontró su nicho, y casi todos los equipos modernos llevan varias.</p><ul><li><b>Móviles.</b> Los turbo fueron el código de datos de 3G (UMTS) y 4G (LTE). En <b>5G NR</b> (<i>New Radio</i>) el <b>3GPP</b> (<i>3rd Generation Partnership Project</i>, proyecto de asociación de tercera generación, el consorcio que escribe los estándares móviles) escogió en noviembre de 2016 <b>LDPC para los canales de datos</b> y <b>polares para los de control</b> (el estándar se completó en 2018, con la versión 15): los LDPC escalan mejor en velocidades altísimas y los polares funcionan muy bien con mensajes cortos. Detalle de las redes móviles en <a href="https://aaramirez.github.io/telco/" target="_blank" rel="noopener">Cómo funciona un telco</a>.</li><li><b>Wi-Fi y cable.</b> El estándar de Wi-Fi incluyó LDPC como opción desde 802.11n (2009) y lo conservó en las versiones siguientes, y el Ethernet de cobre de 10 Gbit/s (10GBASE-T) lo usa.</li><li><b>Televisión por satélite.</b> <b>DVB-S2</b> (<i>Digital Video Broadcasting - Satellite, Second Generation</i>, difusión de video digital por satélite, segunda generación; 2005) combina LDPC con un código <b>BCH</b> (de Bose, Ray-Chaudhuri y Hocquenghem) externo, a menos de 1 dB de la capacidad.</li><li><b>Discos y memorias.</b> Los discos duros usan Reed-Solomon y LDPC; los discos de estado sólido (<b>SSD</b>, <i>solid-state drive</i>) corrigen con LDPC y recurren a decisiones blandas cuando una lectura falla, porque las celdas de memoria se desgastan y aumentan los errores.</li><li><b>Espacio.</b> Las sondas usan la receta clásica, un convolucional con Viterbi más Reed-Solomon, y los estándares de la CCSDS incluyen también turbo y LDPC.</li></ul><p>En todos hay un mismo esquema: bloques largos, probabilidades en vez de decisiones, y decodificadores iterativos que se detienen cuando las paridades se cumplen.</p></div><div class="lab" id="12-lab-3"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Curvas de tasa de error: compara Hamming, un código de repetición, LDPC y el límite de Shannon al subir el ruido</h3></div><p class="hint">Son las curvas con las que se juzga cualquier código: el error por bit contra <span class="math">E_b/N_0</span>, la medida de energía por bit de mensaje frente al ruido que se explicó en la sección de los turbo, en el canal gaussiano. Sin código, el error baja despacio. La repetición ×3 y el Hamming (7,4) bajan algo más, pero desperdician tasa. El LDPC de 252 bits (tasa 1/2, con propagación de creencias) tiene un «precipicio»: con 150 tramas, el error se desploma entre 3 y 4 dB. Las dos líneas verticales son el límite de Shannon para la tasa 1/2 con entrada binaria (0,19 dB) y el límite absoluto, <span class="math">-1{,}59</span> dB, de la sección 6 del capítulo 10. Cambia las tramas por punto (más tramas, curva más fina y más lenta) y las iteraciones máximas (con 1 o 2 la curva casi no baja, con 20 y más ya no mejora). Un LDPC de bloque corto como este queda a unos 3,5 dB del límite; los de 64.800 bits de DVB-S2 o los del 5G quedan a menos de 1 dB.</p><style>
+[id="12-lab-3"] .t12l3-caja{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px;min-width:0;margin-top:12px}
+[id="12-lab-3"] .t12l3-rot{font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:block;margin:0 0 6px}
+[id="12-lab-3"] canvas{width:100%;height:auto;display:block;max-width:720px}
+[id="12-lab-3"] .t12l3-chk{display:flex;flex-wrap:wrap;gap:4px 14px;margin:8px 0}
+[id="12-lab-3"] .t12l3-chk label{font:500 .85rem var(--f-display);display:flex;align-items:center;gap:6px}
+[id="12-lab-3"] .t12l3-sw{display:inline-block;width:18px;height:4px;border-radius:2px}
+[id="12-lab-3"] .t12l3-prog{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:6px}
+[id="12-lab-3"] .t12l3-prog i{display:block;height:100%;width:0;background:var(--accent)}
+</style>
+<div class="opciones">
+  <label>Tramas por punto (LDPC): <output id="t12l3-fo">150</output>
+    <input type="range" id="t12l3-f" min="20" max="400" step="10" value="150">
+  </label>
+  <label>Iteraciones máximas de la propagación de creencias: <output id="t12l3-io">30</output>
+    <input type="range" id="t12l3-i" min="1" max="50" step="1" value="30">
+  </label>
+  <label>Leer en E<sub>b</sub>/N<sub>0</sub> = <output id="t12l3-eo">3,0 dB</output>
+    <input type="range" id="t12l3-e" min="0" max="8" step="0.5" value="3">
+  </label>
+</div>
+<div class="t12l3-chk" role="group" aria-label="Curvas visibles">
+  <label><input type="checkbox" id="t12l3-c0" checked><span class="t12l3-sw" style="background:var(--muted)"></span>Sin código (BPSK)</label>
+  <label><input type="checkbox" id="t12l3-c1" checked><span class="t12l3-sw" style="background:var(--warm)"></span>Repetición ×3 (tasa 1/3)</label>
+  <label><input type="checkbox" id="t12l3-c2" checked><span class="t12l3-sw" style="background:var(--accent)"></span>Hamming (7,4) (tasa 4/7)</label>
+  <label><input type="checkbox" id="t12l3-c3" checked><span class="t12l3-sw" style="background:var(--good)"></span>LDPC (3,6), n = 252 (tasa 1/2)</label>
+</div>
+<div class="btns" role="group" aria-label="Simulación">
+  <button type="button" class="primary" id="t12l3-go">Simular de nuevo</button>
+  <button type="button" id="t12l3-otra">Otra semilla</button>
+</div>
+<div class="t12l3-caja"><span class="t12l3-rot">Tasa de error por bit contra E<sub>b</sub>/N<sub>0</sub> (canal gaussiano, modulación BPSK)</span>
+  <canvas id="t12l3-c" width="720" height="440" role="img" aria-label="Curvas de tasa de error por bit contra Eb sobre N0 en decibelios para el sistema sin código, la repetición por tres, el Hamming (7,4) y un LDPC, con dos líneas verticales: el límite de Shannon para tasa un medio y el límite absoluto de menos 1,59 decibelios."></canvas>
+  <div class="t12l3-prog" aria-hidden="true"><i id="t12l3-pr"></i></div></div>
+<div class="readout texto" id="t12l3-out" aria-live="polite"><span>Cargando…</span></div>
+<p class="hint">Todos los códigos usan el mismo canal gaussiano con ruido y la misma energía por bit de mensaje (por eso el eje horizontal es E<sub>b</sub>/N<sub>0</sub> y la comparación es justa aunque las tasas difieran). Repetición y Hamming deciden cada bit con umbral (decisión dura); el LDPC usa propagación de creencias con las probabilidades (decisión blanda). Se envía siempre la palabra de ceros, lo que es válido porque el canal y el decodificador son simétricos. Un punto hueco en la base de la gráfica significa «ningún error en las tramas simuladas»: el error real es menor que 1 entre los bits simulados. La línea verde es el límite de Shannon para la tasa 1/2 con entrada binaria (0,19 dB); la naranja, el límite absoluto de −1,59 dB.</p></div></section>
+<section><h2>Cierre: el compresor y el código, los dos límites de Shannon en un mismo sistema</h2><div class="prose"><p>El curso empezó con una pregunta: ¿cuánto se puede comprimir un archivo? Y terminó con otra: ¿cuánto se puede enviar por un canal con ruido? Alicia quiere mandarle a Beto el Quijote por un canal binario simétrico con <span class="math">p = 0{,}01</span>. Los dos límites de Shannon dicen exactamente lo que cuesta.</p></div><figure class="fig fig-flujo" id="12-diagrama-6"><div class="lienzo"><svg viewBox="0 0 960 470" style="min-width:760px" role="img" aria-label="El sistema completo con los dos límites de Shannon. Alicia tiene un texto de 8 bits por byte. El compresor lo reduce hacia la entropía H, el primer límite: 4,53 bits por byte para el Quijote con modelo de orden cero. El código corrector lo expande hacia la capacidad C, el segundo límite: con un canal binario simétrico de probabilidad 0,01, C vale 0,919 y se necesitan como mínimo 4,92 bits por byte. Hamming (7,4) gasta 7,92 y los códigos modernos LDPC, turbo y polares se acercan a 4,92. El canal con ruido corrompe bits y el decodificador y el descompresor reconstruyen el texto para Beto." xmlns="http://www.w3.org/2000/svg"><defs><marker id="f126-n" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="f126-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="f126-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker><marker id="f126-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker></defs>
+<rect x="10" y="130" width="125" height="72" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1.5"/>
+<text x="72.5" y="163" class="t t-s t-b" text-anchor="middle">Alicia</text>
+<text x="72.5" y="177" class="t t-s t-b" text-anchor="middle">texto: 8 bits/byte</text>
+<rect x="168" y="130" width="125" height="72" rx="6" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5"/>
+<text x="230.5" y="163" class="t t-s t-b" text-anchor="middle">Compresor</text>
+<text x="230.5" y="177" class="t t-s t-b" text-anchor="middle">→ entropía H</text>
+<rect x="326" y="130" width="125" height="72" rx="6" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5"/>
+<text x="388.5" y="163" class="t t-s t-b" text-anchor="middle">Código corrector</text>
+<text x="388.5" y="177" class="t t-s t-b" text-anchor="middle">→ capacidad C</text>
+<rect x="484" y="130" width="125" height="72" rx="6" class="caja" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1.5"/>
+<text x="546.5" y="163" class="t t-s t-b" text-anchor="middle">Canal binario</text>
+<text x="546.5" y="177" class="t t-s t-b" text-anchor="middle">simétrico, p = 0,01</text>
+<rect x="642" y="130" width="125" height="72" rx="6" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+<text x="704.5" y="163" class="t t-s t-b" text-anchor="middle">Decodificador</text>
+<text x="704.5" y="177" class="t t-s t-b" text-anchor="middle">LDPC, turbo, polar</text>
+<rect x="800" y="130" width="125" height="72" rx="6" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+<text x="862.5" y="163" class="t t-s t-b" text-anchor="middle">Descompresor</text>
+<text x="862.5" y="177" class="t t-s t-b" text-anchor="middle">texto de Beto</text>
+<line x1="135" y1="166" x2="168" y2="166" style="stroke:var(--muted);stroke-width:1.8" marker-end="url(#f126-n)"/>
+<line x1="293" y1="166" x2="326" y2="166" style="stroke:var(--muted);stroke-width:1.8" marker-end="url(#f126-n)"/>
+<line x1="451" y1="166" x2="484" y2="166" style="stroke:var(--muted);stroke-width:1.8" marker-end="url(#f126-n)"/>
+<line x1="609" y1="166" x2="642" y2="166" style="stroke:var(--muted);stroke-width:1.8" marker-end="url(#f126-n)"/>
+<line x1="767" y1="166" x2="800" y2="166" style="stroke:var(--muted);stroke-width:1.8" marker-end="url(#f126-n)"/>
+<text x="151" y="154" class="t t-xs t-b" text-anchor="middle">8,00</text>
+<text x="309" y="154" class="t t-xs t-b" text-anchor="middle">4,53</text>
+<text x="467" y="154" class="t t-xs t-b" text-anchor="middle">4,92</text>
+<text x="625" y="154" class="t t-xs t-b" text-anchor="middle">4,92</text>
+<text x="783" y="154" class="t t-xs t-b" text-anchor="middle">4,53</text>
+<text x="480" y="112" class="t t-xs t-m" text-anchor="middle">bits por byte original en cada tramo, con el canal de p = 0,01</text>
+<rect x="20" y="240" width="440" height="100" rx="6" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5"/>
+<text x="240" y="264" class="t t-s" text-anchor="middle">Primer límite: la entropía (capítulos 1 a 9)</text>
+<text x="240" y="284" class="t t-s" text-anchor="middle">Ningún compresor baja de H bits por símbolo sin pérdida.</text>
+<text x="240" y="304" class="t t-s" text-anchor="middle">Orden 0 sobre el libro: 4,527. Con contexto, gzip y bzip2:</text>
+<text x="240" y="324" class="t t-s" text-anchor="middle">2,93 y 2,18 bits por byte.</text>
+<rect x="500" y="240" width="440" height="100" rx="6" class="caja" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1.5"/>
+<text x="720" y="264" class="t t-s" text-anchor="middle">Segundo límite: la capacidad (capítulos 10 a 12)</text>
+<text x="720" y="284" class="t t-s" text-anchor="middle">Con p = 0,01, C = 1 − h(p) = 0,919 bits por uso:</text>
+<text x="720" y="304" class="t t-s" text-anchor="middle">se necesitan al menos 4,53 / 0,919 = 4,92 bits por byte.</text>
+<text x="720" y="324" class="t t-s" text-anchor="middle">Hamming (7,4): 7,92. Un LDPC largo de tasa 0,9: ≈ 5,03.</text>
+<rect x="20" y="365" width="920" height="80" rx="6" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+<text x="480" y="387" class="t t-s" text-anchor="middle">Teorema de separación: se pueden diseñar el compresor y el código por separado, sin mirar uno al otro.</text>
+<text x="480" y="409" class="t t-s" text-anchor="middle">Comprimir hasta H y proteger a tasa menor que C es óptimo: si H &lt; C, Alicia y Beto se entienden con error tan pequeño como se quiera.</text>
+<text x="480" y="431" class="t t-s" text-anchor="middle">Lo que cada uno hace mal se paga en bits: un compresor flojo gasta bits de más, y un código flojo, también.</text>
+</svg></div><figcaption><b>El sistema completo.</b> Alicia comprime con un modelo (capítulos 1 a 9: el límite es la entropía <span class="math">H</span>), protege el resultado con un código corrector (capítulos 10 a 12: el límite es la capacidad <span class="math">C</span>), el canal corrompe bits, y Beto corrige y descomprime. Los dos recuadros de abajo son los dos teoremas de Shannon con las cifras del curso.</figcaption></figure><div class="prose"><ul><li><b>Primer límite, la compresión.</b> El libro tiene 8 bits por byte sin comprimir. Con la entropía de orden 0, <span class="math">H_0 = 4{,}527</span>; el compresor v2 llega a 4,526 bits por byte en el prefijo de 100.000 bytes (y a 4,529 en el libro entero), con contexto bajan <code>gzip</code> a 2,93, <code>zstd -19</code> a 2,30, <code>xz</code> a 2,28 y <code>bzip2</code> a 2,18, y los capítulos 7 a 9 llevaron el modelo más lejos todavía.</li><li><b>Segundo límite, el canal.</b> Con <span class="math">p=0{,}01</span>, la capacidad es <span class="math">C = 1 - h(0{,}01) = 0{,}919</span> bits por uso. Para mandar un archivo de <span class="math">4{,}526</span> bits por byte hace falta, <b>como mínimo</b>, <span class="math">4{,}526/0{,}919 = 4{,}92</span> bits por byte de canal; con la compresión de <code>bzip2</code>, <span class="math">2{,}18/0{,}919 = 2{,}37</span>. Ningún código lo baja.</li><li><b>Lo que se logra.</b> Sin proteger, 4,526 bits por byte no sobreviven (v5, capítulo 11: un solo bit malo rompe el archivo). El Hamming (7,4) gasta 7,92 bits por byte y, con <span class="math">p=0{,}01</span>, falla en el 0,2 % de los bloques, suficiente para destruir el archivo. Un LDPC o polar largo de tasa 0,9 (cerca de <span class="math">C=0{,}919</span>) lo manda con <span class="math">4{,}526/0{,}9 \approx 5{,}03</span> bits por byte, a un 2 % del mínimo teórico y sin errores. Los códigos de este capítulo son lo que separa el 7,92 del 5,03.</li></ul><p>Los dos límites se juntan en el teorema de separación del capítulo 10: <b>se puede diseñar el compresor sin mirar el canal y el código sin mirar la fuente</b>, y el resultado es óptimo. Si la fuente tiene entropía <span class="math">H</span> bits por símbolo y el canal capacidad <span class="math">C</span> bits por uso, hay comunicación sin errores si y solo si <span class="math">H &lt; C</span>. Todo lo que construimos, capítulo a capítulo, es un intento concreto de acercarse a uno de esos dos números: Huffman, aritmético, Lempel-Ziv y el modelo que predice, al primero; Hamming, Reed-Solomon, turbo, LDPC y polares, al segundo. Y como en el comienzo, el límite no es una barrera de la técnica sino una propiedad de la información. En 1948 Shannon no dio códigos que alcanzaran la capacidad y, en tres cuartos de siglo, cada celular, cada disco y cada enlace al espacio terminó apostando a que él tenía razón.</p></div><div class="caso"><b>Un caso real</b><p>Un operador de telecomunicaciones de la región diseña un enlace de radio de 20 MHz. La fórmula de Shannon-Hartley le da el techo según la señal-ruido medida en campo, y los equipos escogen en cada instante la modulación y la tasa del código LDPC más altas que aguantan la señal que hay en ese momento, quedando cerca pero siempre debajo de <span class="math">C</span>. Cuando llueve y baja la señal-ruido, el equipo no «pierde calidad»: baja de modulación y sube la redundancia, y la velocidad cae a lo que el canal permite. Los dos límites de Shannon, la capacidad y la tasa del código, se renegocian cientos de veces por segundo, sin que el usuario lo note.</p></div></section>
+<section><h2>La idea clave</h2><div class="prose"><p>Los códigos que llegaron a la capacidad comparten un secreto: no deciden bit por bit, <b>intercambian probabilidades</b> entre piezas sencillas. El trellis de Viterbi da el decodificador exacto de los convolucionales, los turbo pasan información extrínseca por un intercalador, los LDPC mandan mensajes en un grafo disperso y los polares transforman el canal hasta que sus partes son perfectas o inútiles. <b>Decodificar iterando sobre un grafo disperso, con probabilidades y no con decisiones duras, es lo que llevó los códigos hasta la capacidad.</b> Con eso se cierra el curso: la entropía dice cuánto hay que enviar, la capacidad dice cuánto se puede enviar, y entre los dos números caben todos los compresores y todos los códigos que alguien construyó o construirá.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>¿Por qué Viterbi no necesita probar los <span class="math">2^k</span> caminos?</summary><p>Porque el mejor camino a un nodo contiene el mejor camino a cualquier nodo previo por el que pase (subestructura óptima): en cada nodo basta conservar el sobreviviente de costo mínimo, con lo que el trabajo es <span class="math">O(T\cdot 2^m)</span>.</p></details><details><summary>Un código convolucional tiene distancia libre 5. ¿Cuántos errores corrige y por qué una ráfaga de tres puede engañarlo?</summary><p>Corrige 2, porque <span class="math">\lfloor (5-1)/2\rfloor = 2</span>. Con tres errores seguidos, lo recibido queda a distancia 3 del camino enviado pero puede quedar a solo 2 de otro camino que está a distancia 5 del enviado (basta que los tres errores caigan donde difieren), y el decodificador elige ese otro.</p></details><details><summary>¿Qué hace el intercalador en un código turbo?</summary><p>Baraja el mensaje antes del segundo codificador, de modo que las palabras de bajo peso (las que hacen fallar a un código) rara vez lo son para los dos codificadores a la vez; además hace que los vecinos de un bit en un decodificador sean distintos en el otro, y por eso la información extrínseca es nueva.</p></details><details><summary>¿Por qué el mensaje de un nodo a otro excluye lo que el destinatario acaba de decir?</summary><p>Para no contar dos veces la misma información: en un árbol, así el resultado es exactamente la probabilidad posterior; con ciclos, es una aproximación que funciona bien si los ciclos son largos.</p></details><details><summary>En la regla de la tangente hiperbólica, si una ecuación tiene un bit casi seguro (<span class="math">L_1=10</span>) y otro casi aleatorio (<span class="math">L_2 = 0</span>), ¿qué dice la suma de los dos?</summary><p><span class="math">\tanh(5)\cdot\tanh(0) = 0</span>, así que <span class="math">L(s) = 0</span>: la suma es tan incierta como el bit más dudoso. Una ecuación solo informa con fuerza si <b>todos</b> sus otros bits son confiables.</p></details><details><summary>Para un canal de borrado con <span class="math">\varepsilon=0{,}5</span>, ¿cuál es la capacidad de <span class="math">W^{-}</span> y de <span class="math">W^{+}</span>?</summary><p><span class="math">W^{-}</span> es un borrado con <span class="math">2(0{,}5)-0{,}25 = 0{,}75</span>: capacidad 0,25. <span class="math">W^{+}</span> es un borrado con <span class="math">0{,}25</span>: capacidad 0,75. La suma es 1, el doble de 0,5.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué es una cota de unión (<i>union bound</i>) sobre la distribución de pesos de un código y por qué en el canal gaussiano da la forma de la curva de error a <span class="math">E_b/N_0</span> alto?<small>Pista: busca «union bound weight enumerator AWGN error floor».</small></li><li>¿Qué es el «piso de error» (<i>error floor</i>) de los LDPC y los turbo, y por qué aparece?<small>Pista: busca «LDPC error floor trapping sets».</small></li><li>¿Qué es la evolución de densidades (<i>density evolution</i>) y cómo calcula el umbral de un LDPC sin simular?<small>Pista: busca «density evolution Richardson Urbanke threshold».</small></li><li>¿Qué son los códigos espacialmente acoplados (<i>spatially coupled LDPC</i>) y por qué alcanzan la capacidad con propagación de creencias?<small>Pista: busca «spatially coupled LDPC threshold saturation».</small></li><li>¿Qué son los códigos de fuente rápida (<i>fountain codes</i>, como LT y Raptor) y para qué sirven en la difusión de datos?<small>Pista: busca «Luby LT codes Raptor codes erasure».</small></li><li>¿Cómo logran los códigos de las comunicaciones por fibra óptica a 400 Gbit/s la corrección con decisiones blandas?<small>Pista: busca «soft-decision FEC optical coherent LDPC».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://en.wikipedia.org/wiki/Turbo_code" target="_blank" rel="noopener">Turbo code (Wikipedia) <small>los códigos de Berrou, Glavieux y Thitimajshima (1993), en inglés</small></a><a class="vid" href="https://www.rle.mit.edu/rgallager/documents/ldpc.pdf" target="_blank" rel="noopener">Gallager (1962): Low-density parity-check codes <small>la tesis original de los LDPC (1963), en inglés</small></a><a class="vid" href="https://arxiv.org/abs/0807.3917" target="_blank" rel="noopener">Arıkan (2009): Channel polarization <small>el artículo de los códigos polares, en inglés</small></a><a class="vid" href="https://en.wikipedia.org/wiki/Low-density_parity-check_code" target="_blank" rel="noopener">LDPC (Wikipedia) <small>resumen de LDPC y propagación de creencias, en inglés</small></a><a class="vid" href="https://www.inference.org.uk/mackay/itila/book.html" target="_blank" rel="noopener">MacKay: Information Theory, Inference, and Learning Algorithms <small>los capítulos 47 a 50 cubren LDPC y turbo, libro gratuito en inglés</small></a><a class="vid" href="https://aaramirez.github.io/telco/" target="_blank" rel="noopener">Cómo funciona un telco <small>cómo se usan estos códigos en las redes móviles</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+var raiz=document.querySelector('[id="12-lab-1"]');
+function $(s){return raiz.querySelector(s);}
+function azar(semilla){var a=semilla>>>0;return function(){a=(a+0x6D2B79F5)>>>0;var t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
+var rng=azar(42);
+function col(n){return getComputedStyle(raiz).getPropertyValue(n).trim()||'#888';}
+var ET=['00','01','10','11']; // estado = a*2+b, con a = bit anterior, b = el de antes
+var msg=[1,0,1,1],T=6,env=[],rx=[],stage=0,timer=0,V=null;
+function codifica(bits){var a=0,b=0,out=[];bits.forEach(function(u){out.push([u^a^b,u^b]);b=a;a=u;});return out;}
+function parseMsg(){var s=$('#t12l1-m').value.replace(/[^01]/g,'').slice(0,8);if(!s)s='1';return s.split('').map(Number);}
+function inicia(conErr){
+  msg=parseMsg();var bits=msg.concat([0,0]);T=bits.length;env=codifica(bits);
+  rx=env.map(function(p){return p.slice();});
+  if(conErr!==false&&T>=6){rx[1][0]^=1;rx[3][1]^=1;}
+  stage=0;para();viterbi();dibuja();
+}
+function viterbi(){
+  var INF=1e9,met=[[0,INF,INF,INF]],surv=[],cand=[];
+  for(var t=0;t<T;t++){
+    var nm=[INF,INF,INF,INF],ns=[null,null,null,null],cs=[];
+    for(var s=0;s<4;s++){if(met[t][s]>=INF)continue;var a=s>>1,b=s&1;
+      for(var u=0;u<2;u++){var o=[u^a^b,u^b],n2=u*2+a,c=(o[0]!==rx[t][0])+(o[1]!==rx[t][1]),m=met[t][s]+c;
+        cs.push({de:s,a:n2,u:u,o:o,m:m,c:c,ganadora:false});
+        if(m<nm[n2]){nm[n2]=m;ns[n2]={de:s,u:u};}}}
+    cs.forEach(function(e){e.ganadora=(ns[e.a]&&ns[e.a].de===e.de&&ns[e.a].u===e.u);});
+    met.push(nm);surv.push(ns);cand.push(cs);
+  }
+  // camino: traceback desde el estado 00 al final
+  var cam=[0],s2=0,dec=[];for(var k=T-1;k>=0;k--){var p=surv[k][s2];if(!p){break;}dec.unshift(p.u);s2=p.de;cam.unshift(s2);}
+  V={met:met,surv:surv,cand:cand,cam:cam,dec:dec,INF:INF};
+}
+function dibuja(){
+  // filas de bits
+  var E=$('#t12l1-env');E.innerHTML='';var R=$('#t12l1-rx');R.innerHTML='';
+  env.forEach(function(p,t){var d=document.createElement('div');d.className='t12l1-par env';d.innerHTML='<span>'+p[0]+'</span><span>'+p[1]+'</span>';E.appendChild(d);
+    var r=document.createElement('div');r.className='t12l1-par'+(stage===t+1?' act':'');
+    for(var j=0;j<2;j++){(function(j){var b=document.createElement('button');b.type='button';var mal=rx[t][j]!==env[t][j];b.className=mal?'mal':'';b.textContent=rx[t][j];
+      b.setAttribute('aria-label','paso '+(t+1)+', bit '+(j+1)+' recibido '+rx[t][j]+(mal?' (volteado)':'')+'; pulsa para voltearlo');
+      b.addEventListener('click',function(){rx[t][j]^=1;stage=0;para();viterbi();dibuja();});r.appendChild(b);})(j);}
+    R.appendChild(r);});
+  // trellis
+  var cols=T+1,W=70+cols*70,Hh=290,x0=60,dx=(W-90)/T,yS=[70,125,180,235];
+  var ink=col('--ink'),mu=col('--muted'),acc=col('--accent'),good=col('--good'),warm=col('--warm'),card=col('--card'),ln=col('--line');
+  var h='<defs></defs>';
+  function X(t){return x0+t*dx;}
+  for(var t=0;t<=T;t++){h+='<text x="'+X(t)+'" y="18" text-anchor="middle" font-size="11" fill="'+mu+'" font-family="'+col('--f-mono')+'">t='+t+'</text>';
+    if(t>0)h+='<text x="'+X(t)+'" y="34" text-anchor="middle" font-size="12" font-weight="700" fill="'+(stage===t?acc:ink)+'" font-family="'+col('--f-mono')+'">rx '+rx[t-1][0]+rx[t-1][1]+'</text>';}
+  for(var s=0;s<4;s++)h+='<text x="14" y="'+(yS[s]+4)+'" font-size="12" fill="'+mu+'" font-family="'+col('--f-mono')+'">'+ET[s]+'</text>';
+  var fin=stage>T;
+  var shown=Math.min(stage,T);
+  // ramas
+  for(var k=0;k<T;k++){
+    var vivo=k<shown;
+    V.cand[k].forEach(function(e){
+      var xa=X(k),ya=yS[e.de],xb=X(k+1),yb=yS[e.a];
+      var enCam=fin&&V.cam[k]===e.de&&V.cam[k+1]===e.a&&e.ganadora;
+      var estilo;
+      if(!vivo)estilo='stroke="'+ln+'" stroke-width="1" opacity="0.8"';
+      else if(enCam)estilo='stroke="'+good+'" stroke-width="5"';
+      else if(e.ganadora)estilo='stroke="'+acc+'" stroke-width="2.4"';
+      else estilo='stroke="'+mu+'" stroke-width="1.2" stroke-dasharray="4 4" opacity="0.7"';
+      h+='<line x1="'+xa+'" y1="'+ya+'" x2="'+xb+'" y2="'+yb+'" '+estilo+'/>';
+      if(vivo||k===0||true){var lx=xa+(xb-xa)*0.28,ly=ya+(yb-ya)*0.28-3;
+        h+='<text x="'+lx+'" y="'+ly+'" font-size="9.5" text-anchor="middle" fill="'+(vivo&&e.ganadora?ink:mu)+'" font-family="'+col('--f-mono')+'" opacity="'+(vivo?1:0.55)+'">'+e.o[0]+e.o[1]+'</text>';}
+    });
+  }
+  // nodos
+  for(var t2=0;t2<=T;t2++)for(var s3=0;s3<4;s3++){
+    var m=V.met[t2][s3],ok=m<V.INF,vis=t2<=shown;
+    var enCam2=fin&&V.cam[t2]===s3;
+    h+='<circle cx="'+X(t2)+'" cy="'+yS[s3]+'" r="15" fill="'+(enCam2?col('--good-soft'):card)+'" stroke="'+(enCam2?good:(vis&&ok?ink:ln))+'" stroke-width="'+(enCam2?3:1.5)+'"/>';
+    h+='<text x="'+X(t2)+'" y="'+(yS[s3]+4)+'" text-anchor="middle" font-size="12" font-weight="700" fill="'+(vis&&ok?ink:mu)+'" font-family="'+col('--f-mono')+'">'+(vis?(ok?m:'—'):'')+'</text>';
+  }
+  var svg=$('#t12l1-svg');svg.setAttribute('viewBox','0 0 '+W+' '+Hh);svg.innerHTML=h;
+  lectura();
+}
+function lectura(){
+  var nerr=0;rx.forEach(function(p,t){p.forEach(function(b,j){if(b!==env[t][j])nerr++;});});
+  var t;
+  if(stage===0)t='Tienes '+nerr+(nerr===1?' error':' errores')+' en los '+(2*T)+' bits recibidos (los bits naranjas). Pulsa «Paso»: en cada columna, cada estado conserva solo la rama que llega con menor costo.';
+  else if(stage<=T){
+    var k=stage-1,best=Math.min.apply(null,V.met[stage]),pr='En el paso '+stage+' se recibió '+rx[k][0]+rx[k][1]+'. ';
+    var desc=V.cand[k].filter(function(e){return !e.ganadora;}).length;
+    pr+='Cada rama cuesta la distancia de Hamming entre su salida y lo recibido (0, 1 o 2) y se suma al costo del nodo de origen. En cada nodo sobrevive la rama más barata; se descartaron '+desc+'. El menor costo acumulado es '+best+'.';
+    t=pr;
+  } else {
+    var dec=V.dec,bien=dec.slice(0,msg.length).join('')===msg.join('');
+    t='Camino elegido (verde): empieza y termina en el estado 00 con costo '+V.met[T][0]+', es decir, supone '+V.met[T][0]+' bits de la palabra recibida volteados. Mensaje decodificado: '+dec.slice(0,msg.length).join('')+(bien?' = el enviado ✓.':' ≠ el enviado '+msg.join('')+' ✗: con '+nerr+' errores en esta posición el camino más barato es otro (la distancia libre es 5 y no alcanza para esta ráfaga).');
+    if(bien&&nerr>0)t+=' Se corrigieron los '+nerr+' errores.';
+  }
+  $('#t12l1-out').innerHTML='<span>'+t+'</span>';
+}
+function para(){clearInterval(timer);timer=0;var b=$('#t12l1-play');b.textContent='Iniciar';b.setAttribute('aria-pressed','false');}
+function avanza(){if(stage<=T){stage++;dibuja();}else para();}
+$('#t12l1-paso').addEventListener('click',function(){para();avanza();});
+$('#t12l1-play').addEventListener('click',function(){var b=$('#t12l1-play');if(timer){para();return;}if(stage>T)stage=0;b.textContent='Pausa';b.setAttribute('aria-pressed','true');timer=setInterval(avanza,800);avanza();});
+$('#t12l1-rs').addEventListener('click',function(){para();stage=0;dibuja();});
+$('#t12l1-m').addEventListener('change',function(){inicia(true);});
+$('#t12l1-sin').addEventListener('click',function(){rx=env.map(function(p){return p.slice();});stage=0;para();viterbi();dibuja();});
+$('#t12l1-dos').addEventListener('click',function(){rx=env.map(function(p){return p.slice();});var n=0;while(n<2){var i=Math.floor(rng()*T),j=Math.floor(rng()*2);if(rx[i][j]===env[i][j]){rx[i][j]^=1;n++;}}stage=0;para();viterbi();dibuja();});
+$('#t12l1-tres').addEventListener('click',function(){rx=env.map(function(p){return p.slice();});var i=Math.floor(rng()*(T-2));rx[i][0]^=1;rx[i][1]^=1;rx[i+1][0]^=1;stage=0;para();viterbi();dibuja();});
+if(window.matchMedia)window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',dibuja);
+new MutationObserver(dibuja).observe(document.documentElement,{attributes:true});
+inicia(true);
+})();
+</script>
+<script>
+(function(){
+var raiz=document.querySelector('[id="12-lab-2"]');
+function $(s){return raiz.querySelector(s);}
+function azar(semilla){var a=semilla>>>0;return function(){a=(a+0x6D2B79F5)>>>0;var t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
+var rng=azar(42);
+function col(n){return getComputedStyle(raiz).getPropertyValue(n).trim()||'#888';}
+function f(x,d){return x.toFixed(d).replace('.',',');}
+var FILAS=[[0,3,6,9],[0,4,8,10],[0,5,7,11],[1,3,7,10],[1,4,6,11],[1,5,8,9],[2,3,8,11],[2,4,7,9],[2,5,6,10]];
+var n=12,m=9,est=new Array(12).fill(0),it=0,tot,r,llr0,timer=0;
+function lam(){var p=+$('#t12l2-p').value;return Math.log((1-p)/p);}
+function reinicia(){
+  var L=lam();llr0=est.map(function(s){return s===0?L:(s===1?-L:0);});
+  tot=llr0.slice();r=FILAS.map(function(fl){return fl.map(function(){return 0;});});it=0;para();dibuja();
+}
+function iter(){
+  var nr=FILAS.map(function(fl,c){var t=fl.map(function(v,e){var q=tot[v]-r[c][e];q=Math.max(-30,Math.min(30,q));return Math.tanh(q/2);});
+    return fl.map(function(v,e){var p=1;t.forEach(function(x,e2){if(e2!==e)p*=x;});p=Math.max(-0.999999,Math.min(0.999999,p));return 2*Math.atanh(p);});});
+  r=nr;tot=llr0.slice();FILAS.forEach(function(fl,c){fl.forEach(function(v,e){tot[v]+=r[c][e];});});it++;
+}
+function dec(){return tot.map(function(x){return x<0?1:0;});}
+function insat(d){return FILAS.map(function(fl){var s=0;fl.forEach(function(v){s^=d[v];});return s;});}
+function dibuja(){
+  var R=$('#t12l2-rx');R.innerHTML='';
+  est.forEach(function(s,i){var b=document.createElement('button');b.type='button';b.className=s===1?'e1':(s===2?'e2':'');b.innerHTML=(s===0?'0':s===1?'1':'?')+'<small>v'+(i+1)+'</small>';
+    b.setAttribute('aria-label','bit '+(i+1)+': '+(s===0?'recibido correcto':s===1?'recibido volteado':'borrado')+'; pulsa para cambiar');
+    b.addEventListener('click',function(){est[i]=(est[i]+1)%3;reinicia();});R.appendChild(b);});
+  var W=700,xv=function(i){return 40+i*(W-80)/11;},xc=function(c){return 70+c*(W-140)/8;},yv=95,yc=270;
+  var ink=col('--ink'),mu=col('--muted'),good=col('--good'),warm=col('--warm'),card=col('--card'),ln=col('--line');
+  var d=dec(),s=insat(d),h='';
+  FILAS.forEach(function(fl,c){fl.forEach(function(v,e){var msg=r[c][e],a=Math.min(1,Math.abs(msg)/4);
+    var color=it===0?ln:(msg>=0?good:warm),w=it===0?1.2:(0.8+3.2*a);
+    h+='<line x1="'+xv(v)+'" y1="'+(yv+16)+'" x2="'+xc(c)+'" y2="'+(yc-14)+'" stroke="'+color+'" stroke-width="'+w+'" opacity="'+(it===0?1:0.35+0.65*a)+'"/>';});});
+  FILAS.forEach(function(fl,c){var ok=s[c]===0;
+    h+='<rect x="'+(xc(c)-14)+'" y="'+(yc-14)+'" width="28" height="28" rx="4" fill="'+(ok?col('--good-soft'):col('--warm-soft'))+'" stroke="'+(ok?good:warm)+'" stroke-width="2.4"/>';
+    h+='<text x="'+xc(c)+'" y="'+(yc+4)+'" text-anchor="middle" font-size="12" font-weight="700" fill="'+ink+'" font-family="'+col('--f-mono')+'">c'+(c+1)+'</text>';
+    h+='<text x="'+xc(c)+'" y="'+(yc+32)+'" text-anchor="middle" font-size="10" fill="'+(ok?good:warm)+'" font-family="'+col('--f-mono')+'">'+(ok?'par ✓':'impar ✗')+'</text>';});
+  for(var i=0;i<n;i++){var mal=d[i]===1;
+    h+='<circle cx="'+xv(i)+'" cy="'+yv+'" r="16" fill="'+(mal?col('--warm-soft'):card)+'" stroke="'+(mal?warm:good)+'" stroke-width="2.4"/>';
+    h+='<text x="'+xv(i)+'" y="'+(yv+5)+'" text-anchor="middle" font-size="14" font-weight="700" fill="'+ink+'" font-family="'+col('--f-mono')+'">'+d[i]+'</text>';
+    h+='<text x="'+xv(i)+'" y="'+(yv-24)+'" text-anchor="middle" font-size="10.5" fill="'+(tot[i]<0?warm:mu)+'" font-family="'+col('--f-mono')+'">'+f(tot[i],1)+'</text>';
+    h+='<text x="'+xv(i)+'" y="'+(yv-42)+'" text-anchor="middle" font-size="10" fill="'+mu+'" font-family="'+col('--f-mono')+'">v'+(i+1)+(est[i]===1?' ✗':est[i]===2?' ?':'')+'</text>';}
+  h+='<text x="8" y="14" font-size="11" fill="'+mu+'" font-family="'+col('--f-mono')+'">iteración '+it+'  ·  sobre cada bit: su creencia (log-verosimilitud)</text>';
+  $('#t12l2-svg').innerHTML=h;
+  lectura(d,s);
+}
+function lectura(d,s){
+  var ne=est.filter(function(x){return x===1;}).length,nb=est.filter(function(x){return x===2;}).length;
+  var mal=d.reduce(function(a,b){return a+b;},0),ins=s.reduce(function(a,b){return a+b;},0),t;
+  if(it===0){
+    t='Recibido: '+ne+(ne===1?' bit volteado':' bits volteados')+' y '+nb+(nb===1?' borrado':' borrados')+'. Con las creencias del canal, '+mal+' bits se decidirían «1» y '+ins+' de las 9 ecuaciones están insatisfechas. Pulsa «Una iteración».';
+  }else if(mal===0&&ins===0){
+    t='Iteración '+it+': todas las ecuaciones se cumplen y todos los bits quedan en 0. Se recuperó la palabra enviada'+(ne+nb>0?', con '+ne+' errores y '+nb+' borrados de entrada':'')+'.';
+  }else if(ins===0){
+    t='Iteración '+it+': las 9 ecuaciones se cumplen, pero '+mal+' bits están en 1: el decodificador convergió a **otra** palabra de código. Es un error no detectado; con '+(ne+nb)+' bits dañados el ruido se parece demasiado a una palabra válida.'.replace(/\*\*/g,'');
+  }else{
+    t='Iteración '+it+': '+ins+' ecuaciones insatisfechas y '+mal+' bits decididos «1». Cada nodo de control recomienda un valor a sus bits según los otros tres; mira cómo cambian las creencias (los números sobre los bits) y el color de las aristas.';
+    if(it>=15)t+=' Sin convergencia tras muchas iteraciones: este código tiene distancia mínima 6, así que solo garantiza corregir 2 errores; con 3 no se garantiza una respuesta única.';
+  }
+  $('#t12l2-out').innerHTML='<span>'+t+'</span>';
+}
+function para(){clearInterval(timer);timer=0;var b=$('#t12l2-play');b.textContent='Iniciar';b.setAttribute('aria-pressed','false');}
+$('#t12l2-paso').addEventListener('click',function(){para();iter();dibuja();});
+$('#t12l2-play').addEventListener('click',function(){var b=$('#t12l2-play');if(timer){para();return;}b.textContent='Pausa';b.setAttribute('aria-pressed','true');
+  timer=setInterval(function(){if(it>=25||(insat(dec()).every(function(x){return x===0;})&&it>0)){para();return;}iter();dibuja();},900);});
+$('#t12l2-rs').addEventListener('click',reinicia);
+$('#t12l2-p').addEventListener('input',function(){$('#t12l2-po').textContent=f(+this.value,2);reinicia();});
+function pon(k,b){est=new Array(12).fill(0);var q=0;while(q<k){var i=Math.floor(rng()*12);if(est[i]===0){est[i]=1;q++;}}q=0;while(q<b){var j=Math.floor(rng()*12);if(est[j]===0){est[j]=2;q++;}}reinicia();}
+$('#t12l2-n').addEventListener('click',function(){pon(0,0);});
+$('#t12l2-1').addEventListener('click',function(){pon(1,0);});
+$('#t12l2-2').addEventListener('click',function(){pon(2,0);});
+$('#t12l2-3').addEventListener('click',function(){pon(3,0);});
+$('#t12l2-b').addEventListener('click',function(){pon(1,3);});
+if(window.matchMedia)window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',dibuja);
+new MutationObserver(dibuja).observe(document.documentElement,{attributes:true});
+est[1]=1;est[7]=1;reinicia();
+})();
+</script>
+<script>
+(function(){
+var raiz=document.querySelector('[id="12-lab-3"]');
+function $(s){return raiz.querySelector(s);}
+function azar(semilla){var a=semilla>>>0;return function(){a=(a+0x6D2B79F5)>>>0;var t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
+function gauss(r){var u=r()||1e-12,v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+function Qf(x){ // cola de la gaussiana (aprox. de Abramowitz-Stegun 7.1.26 para erfc)
+  var z=Math.abs(x)/Math.SQRT2,t=1/(1+0.3275911*z);
+  var y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-z*z);
+  var e=0.5*(1-y);return x>=0?e:1-e;}
+// Matriz de Gallager (dv,dc) de n columnas: dv bloques de n/dc filas; el primero con unos consecutivos, los demás permutaciones de columnas.
+function gallager(n,dv,dc,semilla){
+  var r=azar(semilla),m1=n/dc,filas=[],b,i,j;
+  for(i=0;i<m1;i++){var f=[];for(j=0;j<dc;j++)f.push(i*dc+j);filas.push(f);}
+  for(b=1;b<dv;b++){
+    var perm=[];for(j=0;j<n;j++)perm.push(j);
+    for(j=n-1;j>0;j--){var k=Math.floor(r()*(j+1)),t=perm[j];perm[j]=perm[k];perm[k]=t;}
+    for(i=0;i<m1;i++){var f2=[];for(j=0;j<dc;j++)f2.push(perm[i*dc+j]);filas.push(f2);}
+  }
+  return filas; // lista de filas: cada una, las columnas con un 1
+}
+// Suma-producto sobre listas de adyacencia. llr[v] > 0 favorece el bit 0.
+function bp(filas,n,llr,iter){
+  var m=filas.length,E=[],i,j,e;
+  var q=[],rr=[]; // mensajes por arista de cada fila
+  for(i=0;i<m;i++){q.push(new Float64Array(filas[i].length));rr.push(new Float64Array(filas[i].length));}
+  var total=new Float64Array(n),dec=new Uint8Array(n),it;
+  for(it=0;it<=iter;it++){
+    for(j=0;j<n;j++)total[j]=llr[j];
+    for(i=0;i<m;i++){var f=filas[i];for(e=0;e<f.length;e++)total[f[e]]+=rr[i][e];}
+    var ok=true;for(j=0;j<n;j++)dec[j]=total[j]<0?1:0;
+    for(i=0;i<m&&ok;i++){var p=0,f3=filas[i];for(e=0;e<f3.length;e++)p^=dec[f3[e]];if(p)ok=false;}
+    if(ok||it===iter)break;
+    for(i=0;i<m;i++){var f4=filas[i],prod=1,t=new Float64Array(f4.length);
+      for(e=0;e<f4.length;e++){var qv=total[f4[e]]-rr[i][e];if(qv>30)qv=30;if(qv<-30)qv=-30;t[e]=Math.tanh(qv/2);q[i][e]=qv;}
+      for(e=0;e<f4.length;e++){var pr=1;for(var e2=0;e2<f4.length;e2++)if(e2!==e)pr*=t[e2];
+        if(pr>0.999999)pr=0.999999;if(pr<-0.999999)pr=-0.999999;rr[i][e]=2*Math.atanh(pr);}
+    }
+  }
+  return {dec:dec,iter:it,ok:ok};
+}
+
+function col(n){return getComputedStyle(raiz).getPropertyValue(n).trim()||'#888';}
+function f(x,d){return x.toFixed(d).replace('.',',');}
+var N=252,H=gallager(N,3,6,42),R_L=0.5;
+var PUNTOS=[];for(var e=0;e<=8;e+=0.5)PUNTOS.push(e);
+var seed=42,res=null,corre=0,idTim=0;
+function nueva(){return {rep:[],ham:[],ldpc:[],cuantos:0};}
+function pHard(ebn0db,R){return Qf(Math.sqrt(2*R*Math.pow(10,ebn0db/10)));}
+function sinCodigo(e){return Qf(Math.sqrt(2*Math.pow(10,e/10)));}
+function repeticion(e){var p=pHard(e,1/3);return p*p*(3-2*p);}
+function hammingPunto(e,bloques,r){
+  var p=pHard(e,4/7),mal=0,i,j;
+  for(i=0;i<bloques;i++){var w=[0,0,0,0,0,0,0],s=0;
+    for(j=0;j<7;j++)if(r()<p){w[j]=1;s^=j+1;}
+    if(s)w[s-1]^=1;
+    mal+=w[2]+w[4]+w[5]+w[6];}
+  return mal/(bloques*4);
+}
+function ldpcPunto(e,frames,iter,r){
+  var sigma=Math.sqrt(1/(2*R_L*Math.pow(10,e/10))),err=0,i,j;
+  for(i=0;i<frames;i++){var llr=new Float64Array(N);
+    for(j=0;j<N;j++){var y=1+sigma*gauss(r);llr[j]=2*y/(sigma*sigma);}
+    var o=bp(H,N,llr,iter);for(j=0;j<N;j++)err+=o.dec[j];}
+  return err/(frames*N);
+}
+function ejes(w,h){return {m:{l:54,r:12,t:12,b:38}};}
+function dibuja(){
+  var c=$('#t12l3-c'),rr=window.devicePixelRatio||1,w=c.clientWidth||720,h=Math.round(w*0.62);c.width=Math.round(w*rr);c.height=Math.round(h*rr);
+  var g=c.getContext('2d');g.setTransform(rr,0,0,rr,0,0);g.clearRect(0,0,w,h);
+  var m={l:54,r:12,t:12,b:38},xmin=-2,xmax=8,ymin=-6;
+  var X=function(v){return m.l+(v-xmin)/(xmax-xmin)*(w-m.l-m.r);},Y=function(b){var y=b<=1e-6?-6:Math.log(b)/Math.LN10;return m.t+(-y/6)*(h-m.t-m.b);};
+  g.font='11px '+col('--f-mono');g.lineWidth=1;g.strokeStyle=col('--line');g.fillStyle=col('--muted');g.textAlign='right';
+  for(var k=0;k<=6;k++){var yy=m.t+k/6*(h-m.t-m.b);g.beginPath();g.moveTo(m.l,yy);g.lineTo(w-m.r,yy);g.stroke();g.fillText('10'+['⁰','⁻¹','⁻²','⁻³','⁻⁴','⁻⁵','⁻⁶'][k],m.l-5,yy+4);}
+  g.textAlign='center';for(var v=xmin;v<=xmax;v+=2){g.beginPath();g.moveTo(X(v),m.t);g.lineTo(X(v),h-m.b);g.stroke();g.fillText(v,X(v),h-m.b+14);}
+  g.fillText('E_b/N_0 (dB)',(m.l+w-m.r)/2,h-6);
+  g.strokeStyle=col('--ink');g.beginPath();g.moveTo(m.l,m.t);g.lineTo(m.l,h-m.b);g.lineTo(w-m.r,h-m.b);g.stroke();
+  // límites
+  g.setLineDash([6,4]);g.lineWidth=2;
+  g.strokeStyle=col('--good');g.beginPath();g.moveTo(X(0.19),m.t);g.lineTo(X(0.19),h-m.b);g.stroke();
+  g.strokeStyle=col('--warm');g.beginPath();g.moveTo(X(-1.59),m.t);g.lineTo(X(-1.59),h-m.b);g.stroke();g.setLineDash([]);
+  g.textAlign='left';g.fillStyle=col('--good');g.fillText('0,19 dB',X(0.19)+4,m.t+12);g.fillStyle=col('--warm');g.fillText('−1,59',X(-1.59)+4,m.t+26);
+  function curva(pts,color,show){if(!show||!pts.length)return;g.strokeStyle=color;g.fillStyle=color;g.lineWidth=2.2;g.beginPath();
+    var first=true;pts.forEach(function(p){var x=X(p[0]),y=Y(p[1]);if(first){g.moveTo(x,y);first=false;}else g.lineTo(x,y);});g.stroke();
+    pts.forEach(function(p){g.beginPath();g.arc(X(p[0]),Y(p[1]),3.2,0,6.3);if(p[1]<=1e-6){g.fillStyle=col('--card');g.fill();g.stroke();g.fillStyle=color;}else g.fill();});}
+  var xs=PUNTOS;
+  curva(xs.map(function(e){return [e,sinCodigo(e)];}),col('--muted'),$('#t12l3-c0').checked);
+  curva(xs.map(function(e){return [e,repeticion(e)];}),col('--warm'),$('#t12l3-c1').checked);
+  if(res){
+    curva(res.ham.map(function(v,i){return [xs[i],v];}),col('--accent'),$('#t12l3-c2').checked);
+    curva(res.ldpc.map(function(v,i){return [xs[i],v];}),col('--good'),$('#t12l3-c3').checked);
+  }
+  var ea=+$('#t12l3-e').value;g.strokeStyle=col('--ink');g.lineWidth=1;g.setLineDash([2,3]);g.beginPath();g.moveTo(X(ea),m.t);g.lineTo(X(ea),h-m.b);g.stroke();g.setLineDash([]);
+}
+function lectura(){
+  var ea=+$('#t12l3-e').value;$('#t12l3-eo').textContent=f(ea,1)+' dB';
+  var i=PUNTOS.indexOf(ea),t='A E_b/N_0 = '+f(ea,1)+' dB: sin código, '+f(sinCodigo(ea),5)+'; repetición ×3, '+f(repeticion(ea),5);
+  if(res&&res.ham[i]!==undefined)t+='; Hamming (7,4), '+f(res.ham[i],5);
+  if(res&&res.ldpc[i]!==undefined){var piso=1/(res.cuantos*N);t+='; LDPC, '+(res.ldpc[i]<=0?'0 errores en '+res.cuantos*N+' bits (menos de '+f(piso,6)+')':f(res.ldpc[i],5));}
+  t+='. ';
+  if(res&&res.ldpc.length===PUNTOS.length){
+    var s=-1;for(var k=0;k<PUNTOS.length;k++)if(res.ldpc[k]<1e-3){s=PUNTOS[k];break;}
+    t+='El LDPC baja de una parte en mil desde '+(s<0?'más de 8':f(s,1))+' dB; el límite de Shannon para su tasa está en 0,19 dB, así que quedan unos '+(s<0?'—':f(s-0.19,1))+' dB de margen con este bloque corto (los de 64.800 bits del 5G y Wi-Fi llegan a menos de 1 dB).';
+  }else t+='Simulando…';
+  $('#t12l3-out').innerHTML='<span>'+t+'</span>';
+}
+function simula(){
+  clearTimeout(idTim);var fr=+$('#t12l3-f').value,it=+$('#t12l3-i').value,r=azar(seed);
+  res=nueva();res.cuantos=fr;var i=0;
+  function paso(){
+    if(i>=PUNTOS.length){$('#t12l3-pr').style.width='100%';dibuja();lectura();return;}
+    var e=PUNTOS[i];
+    res.ham.push(hammingPunto(e,Math.max(2000,fr*N/4),r));
+    res.ldpc.push(ldpcPunto(e,fr,it,r));
+    i++;$('#t12l3-pr').style.width=(100*i/PUNTOS.length)+'%';dibuja();lectura();idTim=setTimeout(paso,0);
+  }
+  paso();
+}
+$('#t12l3-f').addEventListener('input',function(){$('#t12l3-fo').textContent=this.value;});
+$('#t12l3-f').addEventListener('change',simula);
+$('#t12l3-i').addEventListener('input',function(){$('#t12l3-io').textContent=this.value;});
+$('#t12l3-i').addEventListener('change',simula);
+$('#t12l3-e').addEventListener('input',function(){dibuja();lectura();});
+['c0','c1','c2','c3'].forEach(function(k){$('#t12l3-'+k).addEventListener('change',dibuja);});
+$('#t12l3-go').addEventListener('click',simula);
+$('#t12l3-otra').addEventListener('click',function(){seed=(seed*1664525+1013904223)>>>0;simula();});
+window.addEventListener('resize',dibuja);
+if(window.matchMedia)window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',dibuja);
+new MutationObserver(dibuja).observe(document.documentElement,{attributes:true});
+dibuja();lectura();simula();
+})();
+</script>
+</body>
+</html>

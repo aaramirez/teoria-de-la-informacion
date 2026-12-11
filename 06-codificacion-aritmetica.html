@@ -1,0 +1,934 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Codificación aritmética · Teoría de la información · Teoría de la información</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="La medida de Shannon y lo que permite: entropía, información mutua, compresión con Huffman, codificación aritmética y LZ, compresión con pérdida, capacidad de canal y códigos correctores de Hamming a LDPC, con un compresor que se construye en el curso.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous" referrerpolicy="no-referrer">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="codificacion-aritmetica">
+<header class="topbar"><a class="brand" href="index.html">Teoría de la <b>información</b></a><span class="eyebrow">Curso visual e interactivo · Computación</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 06 DE 12</span><h1>Codificación aritmética y ANS</h1><p class="lede">Huffman, en el capítulo 5, llegó a un 0,8 % de la entropía en el libro, pero se queda en 1 bit por símbolo cuando uno domina, porque cada letra paga un número entero de bits. Este capítulo rompe esa regla: el mensaje entero pasa a ser un número dentro de un intervalo, y las letras pagan fracciones de bit. Con eso el compresor llega a su versión 2, un codificador aritmético con modelo adaptativo, y el curso aprende lo más importante de la compresión moderna: separar quien predice las probabilidades (el modelo) de quien las convierte en bits (el codificador).</p></header>
+<p class="aviso-curado" role="note">El material de Computación está en proceso de curado: puede tener errores.</p>
+<section><h2>El mensaje como un subintervalo de [0, 1)</h2><div class="prose"><p>La demostración de Kraft del <a href="04-codigos-de-fuente.html">capítulo 4</a> repartía el intervalo <span class="math">[0, 1)</span> entre las <b>palabras</b> de un código: una palabra de largo <span class="math">\ell</span> se llevaba un trozo de longitud <span class="math">2^{-\ell}</span>. La codificación aritmética (<i>arithmetic coding</i>) hace lo mismo con <b>mensajes enteros</b>, y los trozos ya no tienen que ser potencias de <span class="math">\tfrac12</span>: el trozo de un mensaje mide exactamente su probabilidad.</p></div><div class="analogia"><b>Imagínalo así</b><p>Una biblioteca con un número de entrada para cada libro. Para localizar un libro no se anota su título sino la posición en que se lo encuentra al ir dividiendo la biblioteca: «la mitad de la izquierda, luego el tercio del medio, luego…». Cada paso estrecha el rango de estantes; al final queda un rango tan pequeño que apunta a un solo libro. El mensaje se identifica con la dirección, y las divisiones se hacen proporcionales a lo probable que es cada opción: lo común ocupa un trozo grande y apenas estrecha el rango, lo raro ocupa uno pequeño y lo estrecha mucho.</p></div><div class="prose"><p>El procedimiento es este. Se empieza con el intervalo <span class="math">[0, 1)</span> y se reparte entre los símbolos en el orden de la tabla, cada uno con un trozo del ancho de su probabilidad. Para codificar el primer símbolo se queda uno con su trozo, que pasa a ser el intervalo actual. Para el segundo, se vuelve a repartir <b>ese</b> intervalo en las mismas proporciones y se elige el trozo del segundo símbolo. Y así hasta el final del mensaje. Con ABRACADABRA, cuyas probabilidades son A <span class="math">\tfrac{5}{11}</span>, B <span class="math">\tfrac{2}{11}</span>, C <span class="math">\tfrac{1}{11}</span>, D <span class="math">\tfrac{1}{11}</span> y R <span class="math">\tfrac{2}{11}</span>, repartidas en orden alfabético:</p><ul><li>la A deja <span class="math">[0;\ 0{,}454545)</span>, de ancho <span class="math">\tfrac{5}{11}</span>;</li><li>la B, dentro de él, deja <span class="math">[0{,}206612;\ 0{,}289256)</span>, de ancho <span class="math">\tfrac{5}{11}\cdot\tfrac{2}{11} = 0{,}082645</span>;</li><li>la R deja <span class="math">[0{,}274230;\ 0{,}289256)</span>;</li><li>la segunda A deja <span class="math">[0{,}274230;\ 0{,}281060)</span>…</li></ul></div><figure class="fig fig-esquema" id="06-diagrama-1"><div class="lienzo"><svg viewBox="0 0 990 500" style="min-width:820px" role="img" aria-label="El intervalo que se encoge al codificar ABRACADABRA con las frecuencias A 5, B 2, C 1, D 1, R 2 de 11. Cada franja es el intervalo actual ampliado al ancho completo y dividido en cinco partes proporcionales a las probabilidades, en el orden A, B, C, D, R. Se elige la parte de la letra y se pasa a la franja siguiente. Los intervalos son [0, 1), [0; 0,454545), [0,206612; 0,289256), [0,274230; 0,289256) y [0,274230; 0,281060): cada letra reduce el ancho por la probabilidad de la letra." xmlns="http://www.w3.org/2000/svg"><defs><marker id="f61-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="f61-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="f61-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker><marker id="f61-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">EL MENSAJE COMO UN SUBINTERVALO: CADA LETRA ESTRECHA EL INTERVALO EN PROPORCIÓN A SU PROBABILIDAD</text>
+<rect x="90" y="58" width="336.364" height="36" style="fill:var(--accent-soft);stroke:var(--muted);stroke-width:1.2"/>
+<text x="258.182" y="81" class="t t-b" text-anchor="middle">A</text>
+<rect x="426.364" y="58" width="134.545" height="36" style="fill:var(--line);stroke:var(--muted);stroke-width:1.2;opacity:0.25"/>
+<text x="493.636" y="81" class="t t-m" text-anchor="middle">B</text>
+<rect x="560.909" y="58" width="67.2727" height="36" style="fill:var(--line);stroke:var(--muted);stroke-width:1.2;opacity:0.25"/>
+<text x="594.545" y="81" class="t t-m" text-anchor="middle">C</text>
+<rect x="628.182" y="58" width="67.2727" height="36" style="fill:var(--line);stroke:var(--muted);stroke-width:1.2;opacity:0.25"/>
+<text x="661.818" y="81" class="t t-m" text-anchor="middle">D</text>
+<rect x="695.455" y="58" width="134.545" height="36" style="fill:var(--line);stroke:var(--muted);stroke-width:1.2;opacity:0.25"/>
+<text x="762.727" y="81" class="t t-m" text-anchor="middle">R</text>
+<text x="78" y="80" class="t t-xs t-b t-m" text-anchor="end">inicio</text>
+<text x="90" y="109" class="t t-xs t-mono" text-anchor="start">0,000000</text>
+<text x="830" y="109" class="t t-xs t-mono" text-anchor="end">1,000000</text>
+<text x="850" y="74" class="t t-xs t-mono" text-anchor="start">ancho 1,000000</text>
+<text x="850" y="90" class="t t-xs t-m" text-anchor="start">0,00 bits de sorpresa</text>
+<path d="M90.0 94 L90 142 L830 142 L426.4 94 Z" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.2;stroke-dasharray:5 4;opacity:0.5"/>
+<rect x="90" y="142" width="336.364" height="36" style="fill:var(--line);stroke:var(--muted);stroke-width:1.2;opacity:0.25"/>
+<text x="258.182" y="165" class="t t-m" text-anchor="middle">A</text>
+<rect x="426.364" y="142" width="134.545" height="36" style="fill:var(--accent-soft);stroke:var(--muted);stroke-width:1.2"/>
+<text x="493.636" y="165" class="t t-b" text-anchor="middle">B</text>
+<rect x="560.909" y="142" width="67.2727" height="36" style="fill:var(--line);stroke:var(--muted);stroke-width:1.2;opacity:0.25"/>
+<text x="594.545" y="165" class="t t-m" text-anchor="middle">C</text>
+<rect x="628.182" y="142" width="67.2727" height="36" style="fill:var(--line);stroke:var(--muted);stroke-width:1.2;opacity:0.25"/>
+<text x="661.818" y="165" class="t t-m" text-anchor="middle">D</text>
+<rect x="695.455" y="142" width="134.545" height="36" style="fill:var(--line);stroke:var(--muted);stroke-width:1.2;opacity:0.25"/>
+<text x="762.727" y="165" class="t t-m" text-anchor="middle">R</text>
+<text x="78" y="164" class="t t-xs t-b t-m" text-anchor="end">tras A</text>
+<text x="90" y="193" class="t t-xs t-mono" text-anchor="start">0,000000</text>
+<text x="830" y="193" class="t t-xs t-mono" text-anchor="end">0,454545</text>
+<text x="850" y="158" class="t t-xs t-mono" text-anchor="start">ancho 0,454545</text>
+<text x="850" y="174" class="t t-xs t-m" text-anchor="start">1,14 bits de sorpresa</text>
+<path d="M426.4 178 L90 226 L830 226 L560.9 178 Z" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.2;stroke-dasharray:5 4;opacity:0.5"/>
+<rect x="90" y="226" width="336.364" height="36" style="fill:var(--line);stroke:var(--muted);stroke-width:1.2;opacity:0.25"/>
+<text x="258.182" y="249" class="t t-m" text-anchor="middle">A</text>
+<rect x="426.364" y="226" width="134.545" height="36" style="fill:var(--line);stroke:var(--muted);stroke-width:1.2;opacity:0.25"/>
+<text x="493.636" y="249" class="t t-m" text-anchor="middle">B</text>
+<rect x="560.909" y="226" width="67.2727" height="36" style="fill:var(--line);stroke:var(--muted);stroke-width:1.2;opacity:0.25"/>
+<text x="594.545" y="249" class="t t-m" text-anchor="middle">C</text>
+<rect x="628.182" y="226" width="67.2727" height="36" style="fill:var(--line);stroke:var(--muted);stroke-width:1.2;opacity:0.25"/>
+<text x="661.818" y="249" class="t t-m" text-anchor="middle">D</text>
+<rect x="695.455" y="226" width="134.545" height="36" style="fill:var(--accent-soft);stroke:var(--muted);stroke-width:1.2"/>
+<text x="762.727" y="249" class="t t-b" text-anchor="middle">R</text>
+<text x="78" y="248" class="t t-xs t-b t-m" text-anchor="end">tras A B</text>
+<text x="90" y="277" class="t t-xs t-mono" text-anchor="start">0,206612</text>
+<text x="830" y="277" class="t t-xs t-mono" text-anchor="end">0,289256</text>
+<text x="850" y="242" class="t t-xs t-mono" text-anchor="start">ancho 0,082645</text>
+<text x="850" y="258" class="t t-xs t-m" text-anchor="start">3,60 bits de sorpresa</text>
+<path d="M695.5 262 L90 310 L830 310 L830.0 262 Z" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.2;stroke-dasharray:5 4;opacity:0.5"/>
+<rect x="90" y="310" width="336.364" height="36" style="fill:var(--accent-soft);stroke:var(--muted);stroke-width:1.2"/>
+<text x="258.182" y="333" class="t t-b" text-anchor="middle">A</text>
+<rect x="426.364" y="310" width="134.545" height="36" style="fill:var(--line);stroke:var(--muted);stroke-width:1.2;opacity:0.25"/>
+<text x="493.636" y="333" class="t t-m" text-anchor="middle">B</text>
+<rect x="560.909" y="310" width="67.2727" height="36" style="fill:var(--line);stroke:var(--muted);stroke-width:1.2;opacity:0.25"/>
+<text x="594.545" y="333" class="t t-m" text-anchor="middle">C</text>
+<rect x="628.182" y="310" width="67.2727" height="36" style="fill:var(--line);stroke:var(--muted);stroke-width:1.2;opacity:0.25"/>
+<text x="661.818" y="333" class="t t-m" text-anchor="middle">D</text>
+<rect x="695.455" y="310" width="134.545" height="36" style="fill:var(--line);stroke:var(--muted);stroke-width:1.2;opacity:0.25"/>
+<text x="762.727" y="333" class="t t-m" text-anchor="middle">R</text>
+<text x="78" y="332" class="t t-xs t-b t-m" text-anchor="end">tras A B R</text>
+<text x="90" y="361" class="t t-xs t-mono" text-anchor="start">0,274230</text>
+<text x="830" y="361" class="t t-xs t-mono" text-anchor="end">0,289256</text>
+<text x="850" y="326" class="t t-xs t-mono" text-anchor="start">ancho 0,015026</text>
+<text x="850" y="342" class="t t-xs t-m" text-anchor="start">6,06 bits de sorpresa</text>
+<path d="M90.0 346 L90 394 L830 394 L426.4 346 Z" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.2;stroke-dasharray:5 4;opacity:0.5"/>
+<rect x="90" y="394" width="336.364" height="36" style="fill:var(--line);stroke:var(--muted);stroke-width:1.2;opacity:0.25"/>
+<text x="258.182" y="417" class="t t-m" text-anchor="middle">A</text>
+<rect x="426.364" y="394" width="134.545" height="36" style="fill:var(--line);stroke:var(--muted);stroke-width:1.2;opacity:0.25"/>
+<text x="493.636" y="417" class="t t-m" text-anchor="middle">B</text>
+<rect x="560.909" y="394" width="67.2727" height="36" style="fill:var(--line);stroke:var(--muted);stroke-width:1.2;opacity:0.25"/>
+<text x="594.545" y="417" class="t t-m" text-anchor="middle">C</text>
+<rect x="628.182" y="394" width="67.2727" height="36" style="fill:var(--line);stroke:var(--muted);stroke-width:1.2;opacity:0.25"/>
+<text x="661.818" y="417" class="t t-m" text-anchor="middle">D</text>
+<rect x="695.455" y="394" width="134.545" height="36" style="fill:var(--line);stroke:var(--muted);stroke-width:1.2;opacity:0.25"/>
+<text x="762.727" y="417" class="t t-m" text-anchor="middle">R</text>
+<text x="78" y="416" class="t t-xs t-b t-m" text-anchor="end">tras A B R A</text>
+<text x="90" y="445" class="t t-xs t-mono" text-anchor="start">0,274230</text>
+<text x="830" y="445" class="t t-xs t-mono" text-anchor="end">0,281060</text>
+<text x="850" y="410" class="t t-xs t-mono" text-anchor="start">ancho 0,006830</text>
+<text x="850" y="426" class="t t-xs t-m" text-anchor="start">7,19 bits de sorpresa</text>
+<text x="495" y="484" class="t t-s" text-anchor="middle">Al final, tras las 11 letras, el ancho es 1,7525·10⁻⁷ = 2^(−22,44): bastan 24 bits para señalar un punto dentro del intervalo.</text>
+</svg></div><figcaption><b>El intervalo que se encoge.</b> Cada franja es el intervalo actual ampliado al ancho completo y dividido en cinco partes proporcionales a las probabilidades, en el orden A, B, C, D, R. Se elige la parte de la letra del mensaje (en azul) y se pasa a la franja siguiente: un trapecio lleva ese trozo a toda la anchura. A la derecha, el ancho en cada paso y su equivalente en bits de sorpresa.</figcaption></figure><div class="prose"><p>Tras las once letras, el ancho del intervalo es el producto de todas las probabilidades, <span class="math">\prod p = \tfrac{5^5 \cdot 2^2 \cdot 2^2 \cdot 1 \cdot 1}{11^{11}} = 1{,}7525\cdot10^{-7}</span>, y su sorpresa <span class="math">-\log_2</span> vale 22,44 bits: la suma de las sorpresas de las letras. El intervalo final es <span class="math">[0{,}27878865;\ 0{,}27878883)</span>. Cualquier número dentro de él <b>identifica el mensaje</b>. Para enviarlo basta escoger un número binario corto que caiga dentro, y esa es la compresión.</p><p><b>¿Cuántos bits?</b> Un número de <span class="math">k</span> bits es de la forma <span class="math">m/2^k</span> y ocupa en realidad el intervalo <span class="math">[m/2^k,\ (m+1)/2^k)</span> de ancho <span class="math">2^{-k}</span>, por si el decodificador sigue leyendo ceros. Hay que escoger <span class="math">k</span> de modo que algún intervalo de esa forma quepa dentro del del mensaje, de ancho <span class="math">w</span>. Con <span class="math">k = \lceil -\log_2 w \rceil + 1</span> la cuadrícula tiene paso <span class="math">2^{-k} \le w/2</span>, así que siempre cae un punto de ella dentro del intervalo (y su trozo, de ancho <span class="math">2^{-k}</span>, no se sale). Para ABRACADABRA, <span class="math">k = \lceil 22{,}44 \rceil + 1 = 24</span> y la palabra es <code>010001110101111010110010</code> (en este caso concreto un bit menos bastaba). Compárese con los 23 de Huffman: Huffman ganó por un bit (23 contra 24), pero eso se arregla con más texto, como se verá.</p><p><b>Decodificar</b> es la misma operación al revés. El receptor tiene el número, por ejemplo <span class="math">0{,}2788</span>, y la misma tabla. Ve en qué trozo de <span class="math">[0, 1)</span> cae: está en <span class="math">[0;\ 0{,}4545)</span>, la A. Reescala (resta el inicio del trozo y divide entre su ancho): <span class="math">0{,}2788 / 0{,}4545 = 0{,}6134</span>, que cae en <span class="math">[0{,}4545;\ 0{,}6364)</span>, la B. Reescala otra vez: <span class="math">(0{,}6134 - 0{,}4545)/0{,}1818 = 0{,}874</span>, que cae en la R. Y así hasta decodificar todas las letras. Hay que saber cuándo parar: los scripts guardan el largo del mensaje al principio (4 bytes), y otros formatos usan un símbolo especial de fin.</p><p><b>De dónde viene.</b> La idea de usar un intervalo como código se atribuye a Peter Elias, que no la publicó: la cita como suya el libro de Abramson (1963) y la desarrolló Jelinek (1968). La versión con enteros de tamaño fijo, la que se puede programar, la dieron por separado Richard Pasco y Jorma Rissanen en 1976, y Witten, Neal y Cleary la popularizaron en 1987.</p></div><figure class="fig fig-flujo" id="06-diagrama-6"><div class="lienzo"><svg viewBox="0 0 900 436" style="min-width:780px" role="img" aria-label="Decodificación aritmética de ABRACADABRA con el número 0,2788. El receptor pregunta a la tabla de probabilidades en qué trozo de cero a uno cae el número y la tabla responde que en el de la A, de 0 a 0,4545. El receptor reescala: resta el inicio del trozo y divide entre su ancho, y obtiene 0,6134. Con ese número repite la pregunta y la tabla responde que cae en el trozo de la B. Reescala otra vez y obtiene 0,874, que cae en la R. El proceso se repite una vez por letra hasta completar el largo del mensaje, que se guardó al principio." xmlns="http://www.w3.org/2000/svg"><defs><marker id="f66-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="f66-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="f66-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">DECODIFICAR UN NÚMERO: PREGUNTAR EN QUÉ TROZO CAE Y REESCALAR</text>
+<rect x="100" y="40" width="160" height="36" rx="8" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:2"/><text x="180" y="63" class="t t-b" text-anchor="middle">Receptor</text>
+<line x1="180" y1="76" x2="180" y2="404" style="stroke:var(--muted);stroke-width:1.4;stroke-dasharray:5 4"/>
+<rect x="620" y="40" width="200" height="36" rx="8" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:2"/><text x="720" y="63" class="t t-b" text-anchor="middle">Tabla de probabilidades</text>
+<line x1="720" y1="76" x2="720" y2="404" style="stroke:var(--muted);stroke-width:1.4;stroke-dasharray:5 4"/>
+<line x1="180" y1="110" x2="720" y2="110" style="stroke:var(--accent);stroke-width:2" marker-end="url(#f66-a)"/><circle cx="200" cy="110" r="10" style="fill:var(--accent);stroke:none"/><text x="200" y="114" class="t t-xs t-b" text-anchor="middle" style="fill:var(--paper)">1</text><rect x="300" y="96" width="300" height="28" rx="6" class="caja" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1.4"/><text x="450" y="115" class="t t-s t-mono" text-anchor="middle">¿en qué trozo cae 0,2788?</text>
+<line x1="720" y1="152" x2="180" y2="152" style="stroke:var(--good);stroke-width:2" marker-end="url(#f66-g)"/><circle cx="700" cy="152" r="10" style="fill:var(--accent);stroke:none"/><text x="700" y="156" class="t t-xs t-b" text-anchor="middle" style="fill:var(--paper)">2</text><rect x="300" y="138" width="300" height="28" rx="6" class="caja" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1.4"/><text x="450" y="157" class="t t-s t-mono" text-anchor="middle">[0; 0,4545): la A</text>
+<rect x="30" y="183" width="370" height="26" rx="5" class="caja" style=""/><text x="215" y="200" class="t t-xs" text-anchor="middle">reescala: (0,2788 − 0) / 0,4545 = 0,6134</text><circle cx="20" cy="196" r="10" style="fill:var(--accent);stroke:none"/><text x="20" y="200" class="t t-xs t-b" text-anchor="middle" style="fill:var(--paper)">3</text>
+<line x1="180" y1="244" x2="720" y2="244" style="stroke:var(--accent);stroke-width:2" marker-end="url(#f66-a)"/><circle cx="200" cy="244" r="10" style="fill:var(--accent);stroke:none"/><text x="200" y="248" class="t t-xs t-b" text-anchor="middle" style="fill:var(--paper)">4</text><rect x="300" y="230" width="300" height="28" rx="6" class="caja" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1.4"/><text x="450" y="249" class="t t-s t-mono" text-anchor="middle">¿y en cuál cae 0,6134?</text>
+<line x1="720" y1="286" x2="180" y2="286" style="stroke:var(--good);stroke-width:2" marker-end="url(#f66-g)"/><circle cx="700" cy="286" r="10" style="fill:var(--accent);stroke:none"/><text x="700" y="290" class="t t-xs t-b" text-anchor="middle" style="fill:var(--paper)">5</text><rect x="300" y="272" width="300" height="28" rx="6" class="caja" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1.4"/><text x="450" y="291" class="t t-s t-mono" text-anchor="middle">[0,4545; 0,6364): la B</text>
+<rect x="30" y="317" width="370" height="26" rx="5" class="caja" style=""/><text x="215" y="334" class="t t-xs" text-anchor="middle">reescala: (0,6134 − 0,4545) / 0,1818 = 0,874</text><circle cx="20" cy="330" r="10" style="fill:var(--accent);stroke:none"/><text x="20" y="334" class="t t-xs t-b" text-anchor="middle" style="fill:var(--paper)">6</text>
+<text x="450" y="418" class="t t-xs t-m" text-anchor="middle">Con 0,874 la tabla responde la R, y así hasta la letra número n, el largo que se guardó al principio.</text>
+<line x1="760" y1="98" x2="760" y2="210" style="stroke:var(--muted);stroke-width:1.6"/><text x="772" y="158" class="t t-xs t-m" text-anchor="start">primera letra</text>
+<line x1="760" y1="232" x2="760" y2="344" style="stroke:var(--muted);stroke-width:1.6"/><text x="772" y="292" class="t t-xs t-m" text-anchor="start">segunda letra</text>
+
+</svg></div><figcaption><b>El decodificador paso a paso.</b> Dos participantes: el receptor, que tiene el número 0,2788, y la tabla de probabilidades. Cada letra son tres movimientos numerados (1 a 3 para la primera, 4 a 6 para la segunda): el receptor pregunta en qué trozo cae el número, la tabla responde con el trozo y la letra, y el receptor reescala, es decir, resta el inicio del trozo y divide entre su ancho; con el resultado empieza la letra siguiente. Las flechas azules son preguntas y las verdes, respuestas; a la derecha se marca qué letra se decodifica en cada tramo.</figcaption></figure><div class="lab" id="06-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>El intervalo que se encoge: escribe una palabra y mira cada letra estrechar el intervalo, con los bits que ya quedan fijos</h3></div><p class="hint">Escribe un texto o pulsa «ABRACADABRA» y avanza letra por letra. Arriba ves <span class="math">[0, 1)</span> con el intervalo actual en naranja; abajo, el mismo intervalo ampliado y dividido en partes proporcionales a las letras, con la siguiente en azul. A un lado, los <b>bits que ya no cambian</b>: los que comparten el extremo bajo y el alto. Las cuentas son exactas, con enteros grandes. Al final lee cuántos bits bastan (24 para ABRACADABRA), compáralos con los 23 de Huffman y con la entropía, y prueba con el párrafo del curso: ahí el aritmético queda dentro de 2 bits de <span class="math">n \cdot H</span>.</p><style>
+[id="06-lab-1"] .t6l1-caja{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px;min-width:0}
+[id="06-lab-1"] .t6l1-rot{font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:block;margin:0 0 6px}
+[id="06-lab-1"] textarea{width:100%;min-height:3.2rem;font:500 .85rem var(--f-mono);padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);resize:vertical;box-sizing:border-box}
+[id="06-lab-1"] svg.t6l1-svg{width:100%;height:auto;display:block;max-width:700px;margin:0 auto}
+[id="06-lab-1"] .t6l1-pan{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;align-items:start}
+[id="06-lab-1"] .t6l1-bits{font:500 .8rem var(--f-mono);overflow-wrap:anywhere;margin:2px 0}
+[id="06-lab-1"] .t6l1-bits b{color:var(--good);font-weight:700}
+[id="06-lab-1"] .t6l1-bits i{color:var(--muted);font-style:normal}
+[id="06-lab-1"] .t6l1-tbl{border-collapse:collapse;font:500 .74rem var(--f-mono);width:100%}
+[id="06-lab-1"] .t6l1-tbl th,[id="06-lab-1"] .t6l1-tbl td{border:1px solid var(--line);padding:2px 5px;text-align:right}
+[id="06-lab-1"] .t6l1-tbl th{font:600 .64rem var(--f-display);color:var(--muted);background:var(--paper)}
+[id="06-lab-1"] .t6l1-tbl td:first-child,[id="06-lab-1"] .t6l1-tbl th:first-child{text-align:center}
+[id="06-lab-1"] .t6l1-tbl tr.act td{background:var(--accent-soft)}
+</style>
+<label for="t6l1-txt" style="font:600 .82rem var(--f-display);color:var(--muted)">Palabra o texto a codificar (las probabilidades salen de sus propias letras)</label>
+<textarea id="t6l1-txt" spellcheck="false" aria-label="Texto a codificar con el intervalo"></textarea>
+<div class="ctls">
+  <div class="ctl"><label for="t6l1-k">Letras ya codificadas</label><output id="t6l1-ko">0</output>
+    <input type="range" id="t6l1-k" min="0" max="11" step="1" value="0"></div>
+</div>
+<div class="btns" role="group" aria-label="Control de la codificación">
+  <button type="button" class="primary" id="t6l1-paso">Paso</button>
+  <button type="button" id="t6l1-play" aria-pressed="false">Iniciar</button>
+  <button type="button" id="t6l1-fin">Hasta el final</button>
+  <button type="button" id="t6l1-rs">Reiniciar</button>
+  <button type="button" id="t6l1-abra">ABRACADABRA</button>
+  <button type="button" id="t6l1-parr">Volver al párrafo</button>
+</div>
+<div class="t6l1-caja"><span class="t6l1-rot">Arriba, el intervalo dentro de [0, 1) (marcado en naranja). Abajo, el mismo intervalo ampliado: la siguiente letra es la parte azul</span>
+  <svg class="t6l1-svg" id="t6l1-svg" viewBox="0 0 640 190" role="img" aria-label="Intervalo actual dentro de cero y uno, y su ampliación dividida en partes proporcionales a las probabilidades de las letras"></svg>
+</div>
+<div class="t6l1-pan">
+  <div class="t6l1-caja"><span class="t6l1-rot">Bits que ya no cambian (el prefijo común de los extremos)</span>
+    <p class="t6l1-bits" id="t6l1-bits"></p></div>
+  <div class="t6l1-caja"><span class="t6l1-rot">Los últimos pasos</span>
+    <table class="t6l1-tbl" id="t6l1-tbl" aria-label="Intervalo después de cada letra"></table></div>
+</div>
+<div class="readout texto" id="t6l1-out" aria-live="polite"><span>Cargando…</span></div>
+<p class="hint">Modelo estático: la probabilidad de cada letra es su frecuencia en el propio texto y los intervalos acumulados siguen el orden de los símbolos (por punto de código). Las cuentas son exactas (números enteros grandes, sin errores de redondeo): la letra con frecuencia <i>f</i> de un total <i>N</i> deja el ancho multiplicado por <i>f</i>/<i>N</i>. Los bits fijos son los que comparten el extremo bajo y el alto, y ya no pueden cambiar sin importar lo que venga. Para señalar un punto dentro del intervalo bastan ⌈−log₂ ancho⌉ + 1 bits. No se cuenta la tabla de frecuencias, que el receptor también necesita. Tu texto no sale del navegador.</p></div></section>
+<section><h2>Codificar y decodificar con precisión finita: renormalizar el intervalo</h2><div class="prose"><p>La descripción de arriba tiene un problema práctico: el intervalo se hace cada vez más pequeño, y hay que representarlo con muchísima precisión. Para un mensaje de un millón de letras habría que manejar números con millones de dígitos. La solución, de Witten, Neal y Cleary (1987, en <i>Communications of the ACM</i>), usa enteros de tamaño fijo y <i>va soltando bits</i> a medida que se decide su valor. Ese ajuste se llama <b>renormalización</b> (<i>renormalization</i>): ampliar el intervalo y soltar los bits que ya no cambian.</p><p>Se trabaja con dos enteros de 32 bits, <code>bajo</code> y <code>alto</code>, que representan el intervalo <span class="math">[0,\ 1)</span> escalado a <span class="math">[0,\ 2^{32})</span> (el límite <code>alto</code> es inclusivo). Para cada símbolo el modelo da tres números enteros: el acumulado de los símbolos anteriores <code>a</code>, el acumulado hasta él inclusive <code>b</code>, y el <code>total</code>. El intervalo se estrecha con la misma regla de siempre, solo que con enteros:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">rango = alto - bajo + 1</span>
+<span class="ln">alto  = bajo + rango * b // total - 1</span>
+<span class="ln">bajo  = bajo + rango * a // total</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Después viene la renormalización, que se repite mientras se pueda:</p><ul><li>Si <code>alto &lt; MITAD</code>, el intervalo cae entero en la mitad baja: el primer bit del número final <b>es un 0</b>, sin importar lo que siga. Se emite un 0 y se amplía el intervalo al doble (<code>bajo</code>, <code>alto</code> <span class="math">\to</span> <span class="math">2\cdot</span><code>bajo</code>, <span class="math">2\cdot</span><code>alto</code> <span class="math">+ 1</span>): se ve la mitad baja con una lupa.</li><li>Si <code>bajo &gt;= MITAD</code>, cae entero en la mitad alta: se emite un 1, se resta <code>MITAD</code> y se amplía.</li><li>Si <code>bajo &gt;= CUARTO</code> y <code>alto &lt; MITAD + CUARTO</code>, el intervalo cruza el punto medio pero está metido en el cuarto central: todavía <b>no se sabe</b> si el próximo bit será 0 o 1, pero se sabe que el siguiente dirá lo contrario. Se amplía alrededor del centro y se anota un <b>bit pendiente</b> (<i>pending bit</i>, un bit por decidir). Cuando por fin se decide un bit, se emite seguido de tantos bits opuestos como pendientes haya.</li></ul></div><figure class="fig fig-esquema" id="06-diagrama-2"><div class="lienzo"><svg viewBox="0 0 900 430" style="min-width:780px" role="img" aria-label="Las tres situaciones de la renormalización del codificador aritmético entero. Si el intervalo cae entero en la mitad baja se emite 0 y se amplía al doble; si cae entero en la mitad alta se emite 1 y se amplía; si cruza la mitad pero cabe en el cuarto central, todavía no se sabe qué bit será, se anota un bit pendiente y se amplía alrededor del centro. Así el intervalo nunca se hace demasiado pequeño para la precisión de 32 bits." xmlns="http://www.w3.org/2000/svg"><defs><marker id="f62-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="f62-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="f62-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker><marker id="f62-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">RENORMALIZAR: EL INTERVALO SE AMPLÍA Y LOS BITS YA DECIDIDOS SALEN</text>
+<rect x="30" y="40" width="280" height="350" rx="10" class="caja" style=""/>
+<text x="170" y="64" class="t t-s t-b" text-anchor="middle" style="fill:var(--warm)">mitad baja</text>
+<text x="170" y="84" class="t t-xs t-mono" text-anchor="middle">alto &lt; MITAD</text>
+<rect x="40" y="130" width="260" height="26" style="fill:var(--line);stroke:var(--muted);stroke-width:1.2;opacity:0.2"/>
+<line x1="40" y1="156" x2="40" y2="163" style="stroke:var(--muted);stroke-width:1"/>
+<text x="40" y="176" class="t t-xs t-m" text-anchor="middle">0</text>
+<line x1="105" y1="156" x2="105" y2="163" style="stroke:var(--muted);stroke-width:1"/>
+<text x="105" y="176" class="t t-xs t-m" text-anchor="middle">¼</text>
+<line x1="170" y1="156" x2="170" y2="163" style="stroke:var(--muted);stroke-width:1"/>
+<text x="170" y="176" class="t t-xs t-m" text-anchor="middle">½</text>
+<line x1="235" y1="156" x2="235" y2="163" style="stroke:var(--muted);stroke-width:1"/>
+<text x="235" y="176" class="t t-xs t-m" text-anchor="middle">¾</text>
+<line x1="300" y1="156" x2="300" y2="163" style="stroke:var(--muted);stroke-width:1"/>
+<text x="300" y="176" class="t t-xs t-m" text-anchor="middle">1</text>
+<line x1="170" y1="122" x2="170" y2="156" style="stroke:var(--ink);stroke-width:1.2;stroke-dasharray:5 4"/>
+<rect x="66" y="130" width="78" height="26" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1.6"/>
+<rect x="40" y="270" width="260" height="26" style="fill:var(--line);stroke:var(--muted);stroke-width:1.2;opacity:0.2"/>
+<line x1="40" y1="296" x2="40" y2="303" style="stroke:var(--muted);stroke-width:1"/>
+<text x="40" y="316" class="t t-xs t-m" text-anchor="middle">0</text>
+<line x1="105" y1="296" x2="105" y2="303" style="stroke:var(--muted);stroke-width:1"/>
+<text x="105" y="316" class="t t-xs t-m" text-anchor="middle">¼</text>
+<line x1="170" y1="296" x2="170" y2="303" style="stroke:var(--muted);stroke-width:1"/>
+<text x="170" y="316" class="t t-xs t-m" text-anchor="middle">½</text>
+<line x1="235" y1="296" x2="235" y2="303" style="stroke:var(--muted);stroke-width:1"/>
+<text x="235" y="316" class="t t-xs t-m" text-anchor="middle">¾</text>
+<line x1="300" y1="296" x2="300" y2="303" style="stroke:var(--muted);stroke-width:1"/>
+<text x="300" y="316" class="t t-xs t-m" text-anchor="middle">1</text>
+<line x1="170" y1="262" x2="170" y2="296" style="stroke:var(--ink);stroke-width:1.2;stroke-dasharray:5 4"/>
+<rect x="92" y="270" width="156" height="26" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1.6"/>
+<text x="170" y="118" class="t t-xs t-m" text-anchor="middle">intervalo [bajo, alto]</text>
+<text x="170" y="258" class="t t-xs t-m" text-anchor="middle">después de ampliar</text>
+<line x1="170" y1="196" x2="170" y2="236" style="stroke:var(--warm);stroke-width:2.2" marker-end="url(#f62-w)"/>
+<text x="180" y="212" class="t t-xs t-b" text-anchor="start">se emite 0</text>
+<text x="170" y="354" class="t t-xs t-mono" text-anchor="middle">bajo, alto = 2·bajo, 2·alto + 1</text>
+<text x="170" y="374" class="t t-xs" text-anchor="middle"></text>
+<rect x="320" y="40" width="280" height="350" rx="10" class="caja" style=""/>
+<text x="460" y="64" class="t t-s t-b" text-anchor="middle" style="fill:var(--good)">mitad alta</text>
+<text x="460" y="84" class="t t-xs t-mono" text-anchor="middle">bajo ≥ MITAD</text>
+<rect x="330" y="130" width="260" height="26" style="fill:var(--line);stroke:var(--muted);stroke-width:1.2;opacity:0.2"/>
+<line x1="330" y1="156" x2="330" y2="163" style="stroke:var(--muted);stroke-width:1"/>
+<text x="330" y="176" class="t t-xs t-m" text-anchor="middle">0</text>
+<line x1="395" y1="156" x2="395" y2="163" style="stroke:var(--muted);stroke-width:1"/>
+<text x="395" y="176" class="t t-xs t-m" text-anchor="middle">¼</text>
+<line x1="460" y1="156" x2="460" y2="163" style="stroke:var(--muted);stroke-width:1"/>
+<text x="460" y="176" class="t t-xs t-m" text-anchor="middle">½</text>
+<line x1="525" y1="156" x2="525" y2="163" style="stroke:var(--muted);stroke-width:1"/>
+<text x="525" y="176" class="t t-xs t-m" text-anchor="middle">¾</text>
+<line x1="590" y1="156" x2="590" y2="163" style="stroke:var(--muted);stroke-width:1"/>
+<text x="590" y="176" class="t t-xs t-m" text-anchor="middle">1</text>
+<line x1="460" y1="122" x2="460" y2="156" style="stroke:var(--ink);stroke-width:1.2;stroke-dasharray:5 4"/>
+<rect x="486" y="130" width="78" height="26" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.6"/>
+<rect x="330" y="270" width="260" height="26" style="fill:var(--line);stroke:var(--muted);stroke-width:1.2;opacity:0.2"/>
+<line x1="330" y1="296" x2="330" y2="303" style="stroke:var(--muted);stroke-width:1"/>
+<text x="330" y="316" class="t t-xs t-m" text-anchor="middle">0</text>
+<line x1="395" y1="296" x2="395" y2="303" style="stroke:var(--muted);stroke-width:1"/>
+<text x="395" y="316" class="t t-xs t-m" text-anchor="middle">¼</text>
+<line x1="460" y1="296" x2="460" y2="303" style="stroke:var(--muted);stroke-width:1"/>
+<text x="460" y="316" class="t t-xs t-m" text-anchor="middle">½</text>
+<line x1="525" y1="296" x2="525" y2="303" style="stroke:var(--muted);stroke-width:1"/>
+<text x="525" y="316" class="t t-xs t-m" text-anchor="middle">¾</text>
+<line x1="590" y1="296" x2="590" y2="303" style="stroke:var(--muted);stroke-width:1"/>
+<text x="590" y="316" class="t t-xs t-m" text-anchor="middle">1</text>
+<line x1="460" y1="262" x2="460" y2="296" style="stroke:var(--ink);stroke-width:1.2;stroke-dasharray:5 4"/>
+<rect x="382" y="270" width="156" height="26" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.6"/>
+<text x="460" y="118" class="t t-xs t-m" text-anchor="middle">intervalo [bajo, alto]</text>
+<text x="460" y="258" class="t t-xs t-m" text-anchor="middle">después de ampliar</text>
+<line x1="460" y1="196" x2="460" y2="236" style="stroke:var(--good);stroke-width:2.2" marker-end="url(#f62-g)"/>
+<text x="470" y="212" class="t t-xs t-b" text-anchor="start">se emite 1</text>
+<text x="460" y="354" class="t t-xs t-mono" text-anchor="middle">resta MITAD y luego ×2</text>
+<text x="460" y="374" class="t t-xs" text-anchor="middle"></text>
+<rect x="610" y="40" width="280" height="350" rx="10" class="caja" style=""/>
+<text x="750" y="64" class="t t-s t-b" text-anchor="middle" style="fill:var(--accent)">cruza la mitad, pero está en el cuarto central</text>
+<text x="750" y="84" class="t t-xs t-mono" text-anchor="middle">bajo ≥ CUARTO y alto &lt; MITAD + CUARTO</text>
+<rect x="620" y="130" width="260" height="26" style="fill:var(--line);stroke:var(--muted);stroke-width:1.2;opacity:0.2"/>
+<line x1="620" y1="156" x2="620" y2="163" style="stroke:var(--muted);stroke-width:1"/>
+<text x="620" y="176" class="t t-xs t-m" text-anchor="middle">0</text>
+<line x1="685" y1="156" x2="685" y2="163" style="stroke:var(--muted);stroke-width:1"/>
+<text x="685" y="176" class="t t-xs t-m" text-anchor="middle">¼</text>
+<line x1="750" y1="156" x2="750" y2="163" style="stroke:var(--muted);stroke-width:1"/>
+<text x="750" y="176" class="t t-xs t-m" text-anchor="middle">½</text>
+<line x1="815" y1="156" x2="815" y2="163" style="stroke:var(--muted);stroke-width:1"/>
+<text x="815" y="176" class="t t-xs t-m" text-anchor="middle">¾</text>
+<line x1="880" y1="156" x2="880" y2="163" style="stroke:var(--muted);stroke-width:1"/>
+<text x="880" y="176" class="t t-xs t-m" text-anchor="middle">1</text>
+<line x1="750" y1="122" x2="750" y2="156" style="stroke:var(--ink);stroke-width:1.2;stroke-dasharray:5 4"/>
+<rect x="711" y="130" width="78" height="26" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.6"/>
+<rect x="620" y="270" width="260" height="26" style="fill:var(--line);stroke:var(--muted);stroke-width:1.2;opacity:0.2"/>
+<line x1="620" y1="296" x2="620" y2="303" style="stroke:var(--muted);stroke-width:1"/>
+<text x="620" y="316" class="t t-xs t-m" text-anchor="middle">0</text>
+<line x1="685" y1="296" x2="685" y2="303" style="stroke:var(--muted);stroke-width:1"/>
+<text x="685" y="316" class="t t-xs t-m" text-anchor="middle">¼</text>
+<line x1="750" y1="296" x2="750" y2="303" style="stroke:var(--muted);stroke-width:1"/>
+<text x="750" y="316" class="t t-xs t-m" text-anchor="middle">½</text>
+<line x1="815" y1="296" x2="815" y2="303" style="stroke:var(--muted);stroke-width:1"/>
+<text x="815" y="316" class="t t-xs t-m" text-anchor="middle">¾</text>
+<line x1="880" y1="296" x2="880" y2="303" style="stroke:var(--muted);stroke-width:1"/>
+<text x="880" y="316" class="t t-xs t-m" text-anchor="middle">1</text>
+<line x1="750" y1="262" x2="750" y2="296" style="stroke:var(--ink);stroke-width:1.2;stroke-dasharray:5 4"/>
+<rect x="672" y="270" width="156" height="26" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.6"/>
+<text x="750" y="118" class="t t-xs t-m" text-anchor="middle">intervalo [bajo, alto]</text>
+<text x="750" y="258" class="t t-xs t-m" text-anchor="middle">después de ampliar</text>
+<line x1="750" y1="196" x2="750" y2="236" style="stroke:var(--accent);stroke-width:2.2" marker-end="url(#f62-a)"/>
+<text x="760" y="212" class="t t-xs t-b" text-anchor="start">pendientes += 1</text>
+<text x="750" y="354" class="t t-xs t-mono" text-anchor="middle">resta CUARTO y luego ×2</text>
+<text x="750" y="374" class="t t-xs" text-anchor="middle"></text>
+<text x="450" y="414" class="t t-xs t-m" text-anchor="middle">Los bits pendientes se emiten cuando por fin se decide hacia dónde cae el intervalo: un 0 va seguido de tantos 1 como pendientes, y un 1 de tantos 0.</text>
+</svg></div><figcaption><b>Las tres ampliaciones.</b> El intervalo <span class="math">[\text{bajo}, \text{alto}]</span> de arriba se ensancha hasta el de abajo. En las dos mitades se emite el bit ya decidido; en el cuarto central se pospone la decisión con un contador de bits pendientes. Con cada ampliación el intervalo vuelve a ocupar entre un cuarto y todo el rango, que es lo que garantiza que quepan 32 bits de precisión.</figcaption></figure><div class="prose"><p>Después de renormalizar, el rango siempre es mayor que un cuarto de <span class="math">2^{32}</span>, es decir, mayor que <span class="math">2^{30}</span>. Si el modelo mantiene su <code>total</code> por debajo de <span class="math">2^{16}</span>, cada símbolo con al menos una cuenta recibe un trozo de al menos <span class="math">2^{30}/2^{16} - 1 &gt; 0</span> valores enteros: nunca se queda vacío. El redondeo de las divisiones enteras cuesta menos de <span class="math">2^{16}/2^{30} = 2^{-14}</span> de eficiencia por símbolo, una fracción despreciable. Por eso el modelo de este capítulo divide sus conteos entre 2 al pasar de 65.536.</p><p>Al final, tras el último símbolo, se emite un bit más (más los pendientes) que identifica un punto dentro del intervalo final, y se rellena con ceros hasta completar el byte. El decodificador hace el espejo: lee 32 bits para empezar, y para cada símbolo calcula en qué parte del rango cae su valor (con una división), actualiza <code>bajo</code>, <code>alto</code> y <code>valor</code> igual que el codificador, y desplaza hacia adentro un bit nuevo cada vez que el codificador habría emitido uno. El <code>valor</code> siempre vive dentro de <span class="math">[\text{bajo}, \text{alto}]</span>, el mismo intervalo que tiene el codificador.</p></div></section>
+<section><h2>Por qué se acerca a la entropía incluso con probabilidades sesgadas</h2><div class="prose"><p>Aquí está la ganancia sobre Huffman, y se demuestra en dos líneas.</p></div><div class="enunciado enunciado-teorema" id="c6-aritmetico"><p class="enunciado-t"><b>Teorema 6.1</b> <span class="nombre">(longitud de la codificación aritmética)</span></p><p>Sea <span class="math">P(x^n) = \prod_{i} p(x_i)</span> la probabilidad del mensaje bajo el modelo. La codificación aritmética lo escribe con a lo sumo <span class="math">-\log_2 P(x^n) + 2</span> bits.</p></div><details class="demostracion" open><summary>Demostración · <a class="ref" href="#c6-aritmetico">Teorema 6.1</a></summary><p>El intervalo final tiene ancho <span class="math">w = P(x^n)</span> (cada símbolo lo multiplicó por su probabilidad). Se envía un número de <span class="math">k = \lceil -\log_2 w \rceil + 1</span> bits, que basta por el argumento de la sección anterior. Entonces</p><div class="math-display">k &lt; -\log_2 w + 1 + 1 = -\log_2 P(x^n) + 2.\qquad\blacksquare</div><p class="qed" aria-hidden="true">∎</p></details><div class="prose"><p>Cuando los símbolos son independientes con entropía <span class="math">H</span>, el valor esperado de <span class="math">-\log_2 P(X^n)</span> es <span class="math">nH</span>, así que la longitud esperada es a lo sumo <span class="math">nH + 2</span> bits para el <b>mensaje entero</b>, y por símbolo,</p><div class="math-display">\frac{L_n}{n} \;\le\; H + \frac{2}{n}.</div><p>Compárese con Huffman: <span class="math">H + 1</span> por <b>símbolo</b>. La codificación aritmética paga el redondeo <b>una vez por mensaje</b>, no una vez por letra: con mil símbolos son dos milésimas de bit por símbolo, y con un archivo de millones, nada. No hace falta codificar por bloques ni construir tablas de <span class="math">2^n</span> palabras: el intervalo ya es un código de bloque del mensaje completo, que se construye sin enumerar nada.</p></div><figure class="fig fig-comparacion" id="06-diagrama-4"><div class="lienzo"><svg viewBox="0 0 900 350" style="min-width:780px" role="img" aria-label="Bits por símbolo de la entropía, de Huffman y de la codificación aritmética en dos fuentes sesgadas. En la primera, con probabilidades 0,9, 0,05 y 0,05, la entropía es 0,569, Huffman gasta 1,100 y el aritmético, con la cota H + 2/n y n = 1000, 0,571. En la segunda, una moneda con probabilidad 0,99, la entropía es 0,081, Huffman gasta 1,000 y el aritmético, con la cota H + 2/n y n = 1000, 0,083." xmlns="http://www.w3.org/2000/svg"><defs><marker id="f64-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="f64-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="f64-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker><marker id="f64-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">HUFFMAN CONTRA ARITMÉTICO EN UNA FUENTE CON UN SÍMBOLO DOMINANTE (BITS POR SÍMBOLO)</text>
+<text x="20" y="60" class="t t-s t-b" text-anchor="start">tres símbolos: 0,9 · 0,05 · 0,05</text>
+<text x="190" y="94" class="t t-s" text-anchor="end">entropía H</text>
+<rect x="200" y="74" width="318.64" height="26" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.6"/>
+<text x="528.64" y="93" class="t t-s t-mono t-b" text-anchor="start">0,5690</text>
+<text x="190" y="128" class="t t-s" text-anchor="end">Huffman</text>
+<rect x="200" y="108" width="616" height="26" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1.6"/>
+<text x="826" y="127" class="t t-s t-mono t-b" text-anchor="start">1,1000</text>
+<text x="190" y="162" class="t t-s" text-anchor="end">aritmético (H + 2/n)</text>
+<rect x="200" y="142" width="319.76" height="26" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.6"/>
+<text x="529.76" y="161" class="t t-s t-mono t-b" text-anchor="start">0,5710</text>
+<text x="20" y="210" class="t t-s t-b" text-anchor="start">moneda con p = 0,99</text>
+<text x="190" y="244" class="t t-s" text-anchor="end">entropía H</text>
+<rect x="200" y="224" width="45.248" height="26" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.6"/>
+<text x="255.248" y="243" class="t t-s t-mono t-b" text-anchor="start">0,0808</text>
+<text x="190" y="278" class="t t-s" text-anchor="end">Huffman</text>
+<rect x="200" y="258" width="560" height="26" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1.6"/>
+<text x="770" y="277" class="t t-s t-mono t-b" text-anchor="start">1,0000</text>
+<text x="190" y="312" class="t t-s" text-anchor="end">aritmético (H + 2/n)</text>
+<rect x="200" y="292" width="46.368" height="26" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.6"/>
+<text x="256.368" y="311" class="t t-s t-mono t-b" text-anchor="start">0,0828</text>
+<line x1="760" y1="56" x2="760" y2="324" style="stroke:var(--muted);stroke-width:1;stroke-dasharray:5 4"/>
+<text x="760" y="336" class="t t-xs t-m" text-anchor="middle">1 bit</text>
+<text x="200" y="336" class="t t-xs t-m" text-anchor="middle">0</text>
+</svg></div><figcaption><b>Con un símbolo dominante.</b> En la fuente de tres símbolos con probabilidades 0,9, 0,05 y 0,05, Huffman gasta 1,100 bits y el aritmético, según la cota <span class="math">H + 2/n</span> con mil símbolos, 0,571, casi la entropía (0,569). En la moneda con <span class="math">p = 0{,}99</span> la diferencia es la de 1 bit contra 0,083 (esa misma cota; la entropía es <span class="math">h(0{,}99) = 0{,}081</span>). Son valores esperados, no una medición: el laboratorio de arriba cuenta sobre una muestra concreta y sus cifras salen un poco distintas.</figcaption></figure><div class="lab" id="06-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Huffman frente a aritmético en un texto con una letra muy frecuente: mira los bits por símbolo de cada uno contra la entropía</h3></div><p class="hint">Elige una fuente sintética con una letra dominante (mueve su probabilidad de 0,3 a 0,995, con 2, 3, 4 u 8 letras) o pega tu propio texto. El laboratorio calcula sobre la misma muestra la entropía, el largo medio de Huffman, el costo del aritmético si conociera las frecuencias y el del aritmético <b>adaptativo</b> que va aprendiendo, y dibuja cómo baja este último a medida que codifica. Con <span class="math">p = 0{,}99</span> y dos letras, Huffman gasta 1 bit contra una entropía de 0,08. Con el párrafo del curso, los tres quedan cerca, porque las probabilidades ya no son extremas.</p><style>
+[id="06-lab-2"] .t6l2-caja{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px;min-width:0}
+[id="06-lab-2"] .t6l2-rot{font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:block;margin:0 0 6px}
+[id="06-lab-2"] textarea{width:100%;min-height:4rem;font:500 .85rem var(--f-mono);padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);resize:vertical;box-sizing:border-box}
+[id="06-lab-2"] svg.t6l2-svg{width:100%;height:auto;display:block;max-width:680px;margin:0 auto}
+[id="06-lab-2"] .t6l2-pan{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;align-items:start}
+[id="06-lab-2"] .t6l2-barras{display:grid;gap:6px}
+[id="06-lab-2"] .t6l2-b{display:grid;grid-template-columns:9.5rem 1fr auto;gap:8px;align-items:center;font:600 .76rem var(--f-display)}
+[id="06-lab-2"] .t6l2-b i{display:block;height:16px;border-radius:4px;min-width:2px}
+[id="06-lab-2"] .t6l2-b output{font:600 .76rem var(--f-mono)}
+[id="06-lab-2"] .t6l2-ley{font:500 .74rem var(--f-display);color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 14px;margin:4px 0 0}
+[id="06-lab-2"] .t6l2-ley i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:4px}
+</style>
+<div class="opciones">
+  <label>Fuente
+    <select id="t6l2-modo">
+      <option value="sint" selected>Sintética: una letra domina</option>
+      <option value="txt">Mi texto (de abajo)</option>
+    </select>
+  </label>
+  <label>Alfabeto (solo sintética)
+    <select id="t6l2-K">
+      <option value="2">2 letras</option>
+      <option value="3" selected>3 letras</option>
+      <option value="4">4 letras</option>
+      <option value="8">8 letras</option>
+    </select>
+  </label>
+  <label>Largo de la muestra (solo sintética)
+    <select id="t6l2-n">
+      <option value="200">200 símbolos</option>
+      <option value="1000" selected>1.000 símbolos</option>
+      <option value="5000">5.000 símbolos</option>
+    </select>
+  </label>
+</div>
+<div class="ctls">
+  <div class="ctl"><label for="t6l2-p">Probabilidad de la letra dominante (solo sintética)</label><output id="t6l2-po">0,900</output>
+    <input type="range" id="t6l2-p" min="300" max="995" step="5" value="900"></div>
+</div>
+<label for="t6l2-txt" style="font:600 .82rem var(--f-display);color:var(--muted)">Tu texto (para la fuente «Mi texto»)</label>
+<textarea id="t6l2-txt" spellcheck="false" aria-label="Texto para comparar Huffman con la codificación aritmética"></textarea>
+<div class="btns" role="group" aria-label="Muestra">
+  <button type="button" class="primary" id="t6l2-otra">Otra muestra</button>
+  <button type="button" id="t6l2-parr">Volver al párrafo</button>
+</div>
+<div class="t6l2-pan">
+  <div class="t6l2-caja"><span class="t6l2-rot">Bits por símbolo según lo que ya se codificó</span>
+    <svg class="t6l2-svg" id="t6l2-svg" viewBox="0 0 520 290" role="img" aria-label="Bits por símbolo acumulados del codificador aritmético adaptativo, comparados con la entropía y con Huffman"></svg>
+    <div class="t6l2-ley"><span><i style="background:var(--good)"></i>entropía H</span><span><i style="background:var(--warm)"></i>Huffman</span><span><i style="background:var(--accent)"></i>aritmético adaptativo</span></div></div>
+  <div class="t6l2-caja"><span class="t6l2-rot">Resultado sobre la muestra completa</span>
+    <div class="t6l2-barras" id="t6l2-barras"></div></div>
+</div>
+<div class="readout texto" id="t6l2-out" aria-live="polite"><span>Cargando…</span></div>
+<p class="hint">Todos trabajan con la misma muestra. <b>Huffman</b>: el largo medio del código óptimo de las frecuencias de la muestra (la tabla no se cuenta). <b>Aritmético estático</b>: conoce las frecuencias; gasta ⌈−log₂ de la probabilidad del mensaje⌉ + 1 bits. <b>Aritmético adaptativo</b>: empieza sin saber nada (conteos 1 para cada letra) y aprende mientras codifica con la regla de sucesión de Laplace (cuenta inicial 1, incremento 1; el <code>aritmetico.py</code> del capítulo usa una variante con incremento 32); el costo es la suma de −log₂ de la probabilidad que el modelo daba a cada letra. La curva azul empieza alta y baja hacia la entropía. Muestras con <code>mulberry32</code> y semilla 42; «Otra muestra» cambia la semilla.</p></div><div class="prose"><p>Dos precauciones. La cota <span class="math">H + 2/n</span> supone que el <b>modelo</b> acierta con las probabilidades: si el modelo cree que <span class="math">q(x)</span> y la fuente real es <span class="math">p(x)</span>, lo que se paga por símbolo es la <b>entropía cruzada</b> (<i>cross-entropy</i>) <span class="math">H(p, q) = H(p) + D(p \,\|\, q)</span> del <a href="03-informacion-mutua-y-divergencia.html">capítulo 3</a>, y el excedente es la divergencia <span class="math">D(p\|q)</span>. Y el costo de <span class="math">n \to \infty</span> no es gratis en la práctica: el codificador necesita aritmética de enteros, una multiplicación y una división por símbolo, bastante más que mirar una tabla de Huffman. Eso explica por qué se siguen usando los dos.</p></div></section>
+<section><h2>Separar el modelo del codificador: la idea más importante de la compresión moderna</h2><div class="prose"><p>Hasta ahora, la codificación aritmética se presentó con probabilidades fijas, la tabla del texto. Pero el codificador solo necesita, en cada paso, tres enteros: <span class="math">(a, b, \text{total})</span> para el símbolo que va a codificar. No le importa de dónde salen. Puede ser una tabla fija, una cuenta que se actualiza con cada símbolo, la predicción de un modelo de contexto, o la salida de una red neuronal que mira los 2.000 símbolos anteriores. <b>El codificador es una pieza genérica, y toda la inteligencia está en el modelo.</b></p></div><figure class="fig fig-flujo" id="06-diagrama-3"><div class="lienzo"><svg viewBox="0 0 900 400" style="min-width:780px" role="img" aria-label="Separación entre modelo y codificador. En la compresión, el codificador aritmético pregunta al modelo el intervalo del símbolo, que responde con tres números (a, b, total), y después le avisa con actualizar. En la descompresión, el decodificador le pregunta al modelo qué símbolo corresponde a un valor objetivo y también actualiza. Las dos copias del modelo reciben los mismos símbolos en el mismo orden, así que siempre coinciden. El modelo puede ser de orden 0, de contexto o una red neuronal." xmlns="http://www.w3.org/2000/svg"><defs><marker id="f63-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="f63-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="f63-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker><marker id="f63-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">MODELO Y CODIFICADOR: DOS PIEZAS CON UNA INTERFAZ MÍNIMA</text>
+<text x="20" y="52" class="t t-xs t-b t-m" text-anchor="start">COMPRIMIR</text>
+<rect x="20" y="76" width="110" height="60" rx="8" class="caja" style=""/>
+<text x="75" y="112" class="t t-b" text-anchor="middle">símbolos</text>
+<line x1="130" y1="106" x2="200" y2="106" style="stroke:var(--muted);stroke-width:2" marker-end="url(#f63-m)"/>
+<rect x="200" y="66" width="220" height="80" rx="10" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:2"/>
+<text x="310" y="98" class="t t-b" text-anchor="middle">Codificador aritmético</text>
+<text x="310" y="118" class="t t-xs t-m" text-anchor="middle">bajo, alto, bits pendientes</text>
+<text x="310" y="132" class="t t-xs t-m" text-anchor="middle">renormaliza</text>
+<line x1="420" y1="86" x2="560" y2="86" style="stroke:var(--warm);stroke-width:1.8" marker-end="url(#f63-w)"/>
+<line x1="560" y1="106" x2="420" y2="106" style="stroke:var(--good);stroke-width:1.8" marker-end="url(#f63-g)"/>
+<line x1="420" y1="126" x2="560" y2="126" style="stroke:var(--warm);stroke-width:1.8" marker-end="url(#f63-w)"/>
+<text x="490" y="80" class="t t-xs t-mono" text-anchor="middle">intervalo(s)</text>
+<text x="490" y="100" class="t t-xs t-mono" text-anchor="middle">(a, b, total)</text>
+<text x="490" y="120" class="t t-xs t-mono" text-anchor="middle">actualizar(s)</text>
+<rect x="560" y="66" width="190" height="80" rx="10" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:2"/>
+<text x="655" y="98" class="t t-b" text-anchor="middle">Modelo</text>
+<text x="655" y="118" class="t t-xs t-m" text-anchor="middle">predice las probabilidades</text>
+<text x="655" y="132" class="t t-xs t-m" text-anchor="middle">y aprende de lo visto</text>
+<line x1="310" y1="146" x2="310" y2="170" style="stroke:var(--muted);stroke-width:1.8" marker-end="url(#f63-m)"/>
+<text x="310" y="188" class="t t-s t-b" text-anchor="middle">bits</text>
+<text x="20" y="232" class="t t-xs t-b t-m" text-anchor="start">DESCOMPRIMIR</text>
+<rect x="20" y="256" width="110" height="60" rx="8" class="caja" style=""/>
+<text x="75" y="292" class="t t-b" text-anchor="middle">bits</text>
+<line x1="130" y1="286" x2="200" y2="286" style="stroke:var(--muted);stroke-width:2" marker-end="url(#f63-m)"/>
+<rect x="200" y="246" width="220" height="80" rx="10" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:2"/>
+<text x="310" y="278" class="t t-b" text-anchor="middle">Decodificador aritmético</text>
+<text x="310" y="298" class="t t-xs t-m" text-anchor="middle">bajo, alto, bits pendientes</text>
+<text x="310" y="312" class="t t-xs t-m" text-anchor="middle">renormaliza</text>
+<line x1="420" y1="266" x2="560" y2="266" style="stroke:var(--warm);stroke-width:1.8" marker-end="url(#f63-w)"/>
+<line x1="560" y1="286" x2="420" y2="286" style="stroke:var(--good);stroke-width:1.8" marker-end="url(#f63-g)"/>
+<line x1="420" y1="306" x2="560" y2="306" style="stroke:var(--warm);stroke-width:1.8" marker-end="url(#f63-w)"/>
+<text x="490" y="260" class="t t-xs t-mono" text-anchor="middle">simbolo(objetivo)</text>
+<text x="490" y="280" class="t t-xs t-mono" text-anchor="middle">s, (a, b, total)</text>
+<text x="490" y="300" class="t t-xs t-mono" text-anchor="middle">actualizar(s)</text>
+<rect x="560" y="246" width="190" height="80" rx="10" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:2"/>
+<text x="655" y="278" class="t t-b" text-anchor="middle">Modelo</text>
+<text x="655" y="298" class="t t-xs t-m" text-anchor="middle">predice las probabilidades</text>
+<text x="655" y="312" class="t t-xs t-m" text-anchor="middle">y aprende de lo visto</text>
+<line x1="310" y1="326" x2="310" y2="350" style="stroke:var(--muted);stroke-width:1.8" marker-end="url(#f63-m)"/>
+<text x="310" y="368" class="t t-s t-b" text-anchor="middle">símbolos</text>
+<text x="655" y="192" class="t t-xs t-m" text-anchor="middle">las dos copias ven los mismos símbolos:</text>
+<text x="655" y="206" class="t t-xs t-m" text-anchor="middle">quedan en el mismo estado</text>
+<line x1="655" y1="150" x2="655" y2="180" style="stroke:var(--muted);stroke-width:1.2;stroke-dasharray:5 4"/>
+<rect x="770" y="46" width="110" height="160" rx="8" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.4"/>
+<text x="825" y="70" class="t t-xs t-b" text-anchor="middle">enchufable:</text>
+<text x="825" y="94" class="t t-xs" text-anchor="middle">orden 0 (cap. 6)</text>
+<text x="825" y="116" class="t t-xs" text-anchor="middle">con contexto</text>
+<text x="825" y="138" class="t t-xs" text-anchor="middle">(cap. 7 y 9)</text>
+<text x="825" y="160" class="t t-xs" text-anchor="middle">una red neuronal</text>
+<text x="825" y="182" class="t t-xs" text-anchor="middle">(cap. 9)</text>
+</svg></div><figcaption><b>Dos piezas con una interfaz mínima.</b> Para comprimir, el codificador le pide al modelo el intervalo del símbolo, <code>intervalo(s)</code>, y después le avisa con <code>actualizar(s)</code>. Para descomprimir, el decodificador le pasa un valor objetivo y el modelo responde qué símbolo corresponde, <code>simbolo(objetivo)</code>; luego también actualiza. Como las dos copias del modelo reciben los mismos símbolos en el mismo orden, siempre están en el mismo estado.</figcaption></figure><div class="prose"><p>La interfaz es la del script de este capítulo, y tiene cuatro funciones: <code>intervalo(s)</code> (el <span class="math">(a, b, \text{total})</span> del símbolo <span class="math">s</span>), <code>simbolo(objetivo)</code> (qué símbolo contiene el valor), <code>actualizar(s)</code> y el atributo <code>total</code>. Cambiar de modelo es cambiar una clase, sin tocar el codificador. El capítulo 9 enchufará un modelo de contexto con <b>esa misma interfaz</b>, y se verá que la compresión mejora solo porque la predicción mejora.</p><p>Lo que el codificador garantiza es esto: si el modelo le da al mensaje la probabilidad <span class="math">Q(x^n) = \prod_i q(x_i \mid x_1 \dots x_{i-1})</span> (por la regla de la cadena, cualquier modelo que prediga letra a letra define una probabilidad para el mensaje entero), el archivo mide <span class="math">-\log_2 Q(x^n) + 2</span> bits. Cuanto mejor prediga, más corto queda. <b>Mejorar la compresión es mejorar la predicción</b>: con la misma máquina de intervalos, solo cambia quién da los números.</p><p>En la práctica esta separación se nota por todas partes. La versión de bytes del algoritmo, el <b>codificador de rango</b> (<i>range coder</i>, de Martin, 1979), es el que usan <b>LZMA</b> (<i>Lempel-Ziv-Markov chain Algorithm</i>, el método de xz y 7-Zip) con modelos binarios adaptativos; los estándares de video <b>H.264</b> (<i>Advanced Video Coding</i>) y <b>HEVC</b> (<i>High Efficiency Video Coding</i>, H.265) usan <b>CABAC</b> (<i>Context-Adaptive Binary Arithmetic Coding</i>, codificación aritmética binaria adaptativa al contexto). El <b>JPEG</b> (<i>Joint Photographic Experts Group</i>, el formato de fotografías) original admite codificación aritmética en lugar de Huffman, pero casi ninguna aplicación la implementa: la técnica estuvo cubierta por patentes de IBM durante años, y por esa razón bzip2 abandonó la aritmética por Huffman (las patentes ya expiraron).</p></div></section>
+<section><h2>Modelos adaptativos: aprender las probabilidades mientras se comprime</h2><div class="prose"><p>Un modelo estático necesita las probabilidades antes de empezar (y mandarlas). Uno <b>adaptativo</b> (<i>adaptive model</i>) las aprende sobre la marcha, como el espejo de Huffman adaptativo en el capítulo 5: empieza sin saber nada y, después de cada símbolo, sube su cuenta. El codificador y el decodificador hacen lo mismo con los mismos símbolos, así que sus tablas coinciden.</p><p>El modelo del compresor del curso es de orden 0 (cada byte se mira solo) y tiene tres reglas:</p><ul><li><b>Todos empiezan con cuenta 1.</b> Si una letra empezara con cuenta 0 tendría probabilidad 0, un intervalo vacío, y no se podría codificar cuando apareciera. La cuenta inicial 1, sumando 1 por cada símbolo visto, es la <b>regla de sucesión de Laplace</b> (<i>Laplace's rule of succession</i>): la probabilidad de <span class="math">s</span> tras <span class="math">i</span> símbolos con <span class="math">K</span> posibles es <span class="math">(c_s + 1)/(i + K)</span>. Resuelve el «problema de la frecuencia cero» (<i>zero-frequency problem</i>).</li><li><b>Cada símbolo visto suma 32</b> a su cuenta. Es una variante de la regla de Laplace, que suma 1: así el script aprende más rápido de la experiencia. Es la manera de que la experiencia pese más que el valor inicial: tras ver una vez una letra, su cuenta es 33, contra 1 de cada letra no vista.</li><li><b>Al pasar el total de 65.536, todas las cuentas se dividen entre 2.</b> Mantiene el total dentro de lo que cabe en la precisión de 32 bits, y de paso olvida lentamente lo antiguo: el modelo se adapta si las estadísticas cambian a mitad del archivo.</li></ul><p>La estructura de datos que pide el codificador es: dado un símbolo <span class="math">s</span>, la <b>suma de las cuentas de los menores</b> (para <code>bajo</code>), y dado un valor, el símbolo cuyo rango lo contiene. Hacerlo con un arreglo cuesta recorrer 256 posiciones. El script usa un <b>árbol de Fenwick</b> (<i>Fenwick tree</i>, o árbol indexado binario, Fenwick 1994, inventado justo para tablas de frecuencias acumuladas en codificación aritmética): las dos operaciones cuestan <span class="math">O(\log 256) = 8</span> pasos.</p><p>¿Cuánto cuesta aprender? Sobre el párrafo del curso (554 caracteres, 34 símbolos), un modelo con la regla de Laplace pura (cuentas <span class="math">+1</span>, que es la que usa el laboratorio del capítulo) gasta <b>4,360 bits por carácter</b>, contra los 4,198 de la entropía del propio texto y los 4,240 de Huffman con su tabla ya conocida. El sobrante, unos 90 bits en total, es el precio de no conocer las frecuencias; crece como el logaritmo de la longitud (del orden de <span class="math">\tfrac{K-1}{2}\log_2 n</span> bits en el peor caso), y sobre un archivo largo se vuelve invisible. Con textos cortos es otra historia: el modelo del script, que aprende 256 bytes en vez de 34 letras, gasta 335 bytes para los 566 del párrafo (4,735 bits por byte), y sobre ABRACADABRA, 12 bytes, de los cuales 4 son el largo del mensaje. Y el contexto, que se verá en el capítulo siguiente, no paga con poco texto: sobre el párrafo, un modelo adaptativo de orden 1 da 4,289, uno de orden 2 empeora a 4,681 y uno de orden 3, a 4,880 bits por carácter (las cuatro cifras, con incremento 1; el script, con incremento 32, da otras), porque los contextos largos casi nunca se repiten en 554 letras.</p></div></section>
+<section><h2>Sistemas numéricos asimétricos (ANS, Duda): la velocidad de Huffman con la eficiencia aritmética, en zstd</h2><div class="prose"><p>El aritmético comprime mejor, pero cada símbolo cuesta una multiplicación y una división sobre dos enteros que dependen del símbolo anterior. Huffman es una consulta a una tabla. En 2009, Jarek Duda, entonces en la Universidad Jaguelónica de Cracovia, publicó una idea que reúne lo mejor: los <b>sistemas numéricos asimétricos</b> (<i>Asymmetric Numeral Systems</i>, ANS; arXiv 0902.0271, y la versión completa de 2013, arXiv 1311.2540).</p><p>La idea parte de algo conocido, el cambio de base. Si los <span class="math">M</span> símbolos son igual de probables, codificar <span class="math">s</span> en un número <span class="math">x</span> es <span class="math">x' = x \cdot M + s</span>: se agrega <span class="math">s</span> como un dígito en base <span class="math">M</span>. Con probabilidades distintas, Duda reparte las <b>posiciones</b> de los naturales: en cada bloque de <span class="math">M</span> posiciones consecutivas, el símbolo <span class="math">s</span> ocupa <span class="math">f_s</span> de ellas (donde <span class="math">f_s / M</span> es su probabilidad), consecutivas, a partir de <span class="math">c_s</span> (la suma de las <span class="math">f</span> de los símbolos anteriores). Codificar <span class="math">s</span> sobre el estado <span class="math">x</span> es <b>tomar la <span class="math">x</span>-ésima posición marcada con <span class="math">s</span></b>:</p><div class="math-display">x' = C(s, x) = \left\lfloor \frac{x}{f_s} \right\rfloor \cdot M + c_s + (x \bmod f_s).</div><p>Como cada <span class="math">M</span> posiciones hay <span class="math">f_s</span> marcadas con <span class="math">s</span>, el número crece en un factor de aproximadamente <span class="math">M/f_s = 1/p_s</span>: suma <span class="math">-\log_2 p_s</span> bits al tamaño de <span class="math">x</span>. Como en la aritmética, el costo es la sorpresa. Y decodificar es mirar la marca: la posición <span class="math">x'</span> tiene la etiqueta de la ranura <span class="math">r = x' \bmod M</span>, y el <span class="math">x</span> anterior se recupera contando cuántas posiciones con esa etiqueta hay antes:</p><div class="math-display">s = \text{la etiqueta de } (x' \bmod M),\qquad x = f_s \cdot \lfloor x'/M \rfloor + (x' \bmod M) - c_s.</div><p>Esta es la variante <b>rANS</b> (<i>range ANS</i>). Para ABRACADABRA, con <span class="math">f = (5, 2, 1, 1, 2)</span> y <span class="math">M = 11</span>, y empezando en <span class="math">x = 1</span>, las once letras llevan el estado a <span class="math">5.173.729</span>, que se escribe con 23 bits (la sorpresa total es 22,44).</p></div><figure class="fig fig-flujo" id="06-diagrama-5"><div class="lienzo"><svg viewBox="0 0 900 470" style="min-width:780px" role="img" aria-label="Codificación con rANS de ABRACADABRA con las frecuencias A 5, B 2, C 1, D 1, R 2 y M = 11. El estado x es un entero que empieza en 1. Para cada letra, de la última a la primera, x pasa a (x dividido entre f, parte entera) por 11, más c, más (x módulo f). Los estados son 1, 1, 10, 60, 132, 1460, 3212, 35339, 77741, 427580, 2351695 y 5173729, que ocupa 23 bits. El decodificador invierte cada paso con x módulo 11." xmlns="http://www.w3.org/2000/svg"><defs><marker id="f65-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="f65-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="f65-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker><marker id="f65-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">rANS: UN ENTERO QUE CRECE, UN PASO POR LETRA, DE LA ÚLTIMA A LA PRIMERA</text>
+<rect x="20" y="44" width="860" height="70" rx="10" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.6"/>
+<text x="40" y="68" class="t t-s t-b" text-anchor="start">codificar la letra s:</text>
+<text x="220" y="68" class="t t-s t-mono t-b" text-anchor="start">x' = (x // f_s) · M + c_s + (x mod f_s)</text>
+<text x="40" y="92" class="t t-s t-b" text-anchor="start">decodificar:</text>
+<text x="220" y="92" class="t t-s t-mono" text-anchor="start">ranura = x mod M;  s = la letra con c_s ≤ ranura &lt; c_s + f_s;  x = f_s · (x // M) + ranura − c_s</text>
+<text x="40" y="108" class="t t-xs" text-anchor="middle"></text>
+<text x="60" y="140" class="t t-xs t-b t-m" text-anchor="middle">letra</text>
+<text x="130" y="140" class="t t-xs t-b t-m" text-anchor="middle">f</text>
+<text x="190" y="140" class="t t-xs t-b t-m" text-anchor="middle">c</text>
+<text x="330" y="140" class="t t-xs t-b t-m" text-anchor="end">x antes</text>
+<text x="520" y="140" class="t t-xs t-b t-m" text-anchor="end">x después</text>
+<rect x="30" y="150" width="520" height="20" rx="4" class="caja" style=""/>
+<text x="60" y="165" class="t t-s t-b" text-anchor="middle">A</text>
+<text x="130" y="165" class="t t-s t-mono" text-anchor="middle">5</text>
+<text x="190" y="165" class="t t-s t-mono" text-anchor="middle">0</text>
+<text x="330" y="165" class="t t-s t-mono" text-anchor="end">1</text>
+<text x="520" y="165" class="t t-s t-mono t-b" text-anchor="end">1</text>
+<text x="540" y="165" class="t t-xs" text-anchor="middle"></text>
+<rect x="30" y="174" width="520" height="20" rx="4" class="caja" style=""/>
+<text x="60" y="189" class="t t-s t-b" text-anchor="middle">R</text>
+<text x="130" y="189" class="t t-s t-mono" text-anchor="middle">2</text>
+<text x="190" y="189" class="t t-s t-mono" text-anchor="middle">9</text>
+<text x="330" y="189" class="t t-s t-mono" text-anchor="end">1</text>
+<text x="520" y="189" class="t t-s t-mono t-b" text-anchor="end">10</text>
+<text x="540" y="189" class="t t-xs" text-anchor="middle"></text>
+<rect x="30" y="198" width="520" height="20" rx="4" class="caja" style=""/>
+<text x="60" y="213" class="t t-s t-b" text-anchor="middle">B</text>
+<text x="130" y="213" class="t t-s t-mono" text-anchor="middle">2</text>
+<text x="190" y="213" class="t t-s t-mono" text-anchor="middle">5</text>
+<text x="330" y="213" class="t t-s t-mono" text-anchor="end">10</text>
+<text x="520" y="213" class="t t-s t-mono t-b" text-anchor="end">60</text>
+<text x="540" y="213" class="t t-xs" text-anchor="middle"></text>
+<rect x="30" y="222" width="520" height="20" rx="4" class="caja" style=""/>
+<text x="60" y="237" class="t t-s t-b" text-anchor="middle">A</text>
+<text x="130" y="237" class="t t-s t-mono" text-anchor="middle">5</text>
+<text x="190" y="237" class="t t-s t-mono" text-anchor="middle">0</text>
+<text x="330" y="237" class="t t-s t-mono" text-anchor="end">60</text>
+<text x="520" y="237" class="t t-s t-mono t-b" text-anchor="end">132</text>
+<text x="540" y="237" class="t t-xs" text-anchor="middle"></text>
+<rect x="30" y="246" width="520" height="20" rx="4" class="caja" style=""/>
+<text x="60" y="261" class="t t-s t-b" text-anchor="middle">D</text>
+<text x="130" y="261" class="t t-s t-mono" text-anchor="middle">1</text>
+<text x="190" y="261" class="t t-s t-mono" text-anchor="middle">8</text>
+<text x="330" y="261" class="t t-s t-mono" text-anchor="end">132</text>
+<text x="520" y="261" class="t t-s t-mono t-b" text-anchor="end">1.460</text>
+<text x="540" y="261" class="t t-xs" text-anchor="middle"></text>
+<rect x="30" y="270" width="520" height="20" rx="4" class="caja" style=""/>
+<text x="60" y="285" class="t t-s t-b" text-anchor="middle">A</text>
+<text x="130" y="285" class="t t-s t-mono" text-anchor="middle">5</text>
+<text x="190" y="285" class="t t-s t-mono" text-anchor="middle">0</text>
+<text x="330" y="285" class="t t-s t-mono" text-anchor="end">1.460</text>
+<text x="520" y="285" class="t t-s t-mono t-b" text-anchor="end">3.212</text>
+<text x="540" y="285" class="t t-xs" text-anchor="middle"></text>
+<rect x="30" y="294" width="520" height="20" rx="4" class="caja" style=""/>
+<text x="60" y="309" class="t t-s t-b" text-anchor="middle">C</text>
+<text x="130" y="309" class="t t-s t-mono" text-anchor="middle">1</text>
+<text x="190" y="309" class="t t-s t-mono" text-anchor="middle">7</text>
+<text x="330" y="309" class="t t-s t-mono" text-anchor="end">3.212</text>
+<text x="520" y="309" class="t t-s t-mono t-b" text-anchor="end">35.339</text>
+<text x="540" y="309" class="t t-xs" text-anchor="middle"></text>
+<rect x="30" y="318" width="520" height="20" rx="4" class="caja" style=""/>
+<text x="60" y="333" class="t t-s t-b" text-anchor="middle">A</text>
+<text x="130" y="333" class="t t-s t-mono" text-anchor="middle">5</text>
+<text x="190" y="333" class="t t-s t-mono" text-anchor="middle">0</text>
+<text x="330" y="333" class="t t-s t-mono" text-anchor="end">35.339</text>
+<text x="520" y="333" class="t t-s t-mono t-b" text-anchor="end">77.741</text>
+<text x="540" y="333" class="t t-xs" text-anchor="middle"></text>
+<rect x="30" y="342" width="520" height="20" rx="4" class="caja" style=""/>
+<text x="60" y="357" class="t t-s t-b" text-anchor="middle">R</text>
+<text x="130" y="357" class="t t-s t-mono" text-anchor="middle">2</text>
+<text x="190" y="357" class="t t-s t-mono" text-anchor="middle">9</text>
+<text x="330" y="357" class="t t-s t-mono" text-anchor="end">77.741</text>
+<text x="520" y="357" class="t t-s t-mono t-b" text-anchor="end">427.580</text>
+<text x="540" y="357" class="t t-xs" text-anchor="middle"></text>
+<rect x="30" y="366" width="520" height="20" rx="4" class="caja" style=""/>
+<text x="60" y="381" class="t t-s t-b" text-anchor="middle">B</text>
+<text x="130" y="381" class="t t-s t-mono" text-anchor="middle">2</text>
+<text x="190" y="381" class="t t-s t-mono" text-anchor="middle">5</text>
+<text x="330" y="381" class="t t-s t-mono" text-anchor="end">427.580</text>
+<text x="520" y="381" class="t t-s t-mono t-b" text-anchor="end">2.351.695</text>
+<text x="540" y="381" class="t t-xs" text-anchor="middle"></text>
+<rect x="30" y="390" width="520" height="20" rx="4" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="60" y="405" class="t t-s t-b" text-anchor="middle">A</text>
+<text x="130" y="405" class="t t-s t-mono" text-anchor="middle">5</text>
+<text x="190" y="405" class="t t-s t-mono" text-anchor="middle">0</text>
+<text x="330" y="405" class="t t-s t-mono" text-anchor="end">2.351.695</text>
+<text x="520" y="405" class="t t-s t-mono t-b" text-anchor="end">5.173.729</text>
+<text x="540" y="405" class="t t-xs" text-anchor="middle"></text>
+<rect x="590" y="140" width="290" height="160" rx="10" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.6"/>
+<text x="735" y="162" class="t t-s t-b" text-anchor="middle" style="fill:var(--good)">tabla de frecuencias (M = 11)</text>
+<text x="620" y="186" class="t t-s t-mono" text-anchor="start">A:  f = 5,  c = 0</text>
+<text x="620" y="206" class="t t-s t-mono" text-anchor="start">B:  f = 2,  c = 5</text>
+<text x="620" y="226" class="t t-s t-mono" text-anchor="start">C:  f = 1,  c = 7</text>
+<text x="620" y="246" class="t t-s t-mono" text-anchor="start">D:  f = 1,  c = 8</text>
+<text x="620" y="266" class="t t-s t-mono" text-anchor="start">R:  f = 2,  c = 9</text>
+<text x="620" y="290" class="t t-xs t-m" text-anchor="start">c = suma de las f anteriores</text>
+<rect x="590" y="316" width="290" height="120" rx="10" class="caja" style=""/>
+<text x="735" y="338" class="t t-s t-b" text-anchor="middle">decodificar el 5.173.729</text>
+<text x="610" y="360" class="t t-s t-mono" text-anchor="start">5173729 mod 11 = 0 → A</text>
+<text x="610" y="378" class="t t-s t-mono" text-anchor="start">x = 5·470339 + 0 = 2351695</text>
+<text x="610" y="396" class="t t-s t-mono" text-anchor="start">2351695 mod 11 = 5 → B ...</text>
+<text x="610" y="420" class="t t-xs t-m" text-anchor="start">sale ABRACADABRA, en orden</text>
+<text x="30" y="446" class="t t-s" text-anchor="start">El estado final necesita 23 bits (−log₂ P = 22,44): lo mismo que el aritmético, con un entero y sin intervalos.</text>
+<text x="30" y="462" class="t t-xs t-m" text-anchor="start">El último en entrar es el primero en salir: se codifica de atrás hacia adelante para decodificar de adelante hacia atrás.</text>
+</svg></div><figcaption><b>rANS de ABRACADABRA.</b> Se codifica de la última letra a la primera, y en cada paso <span class="math">x</span> crece por la regla de arriba. El estado final, <span class="math">5.173.729</span>, contiene todo el mensaje. A la derecha, el decodificador lo desenrolla: primero la última letra que entró, que es la primera del mensaje.</figcaption></figure><div class="prose"><p>Hay dos detalles. ANS es una <b>pila</b>: el último símbolo que entra es el primero que sale, así que se codifica de atrás hacia adelante para decodificar en el orden natural. Y para que <span class="math">x</span> no crezca sin límite, un compresor real lo mantiene en un rango fijo emitiendo bits o bytes cuando se pasa (la renormalización de ANS), de modo que el estado cabe en un entero de 32 o 64 bits. Una versión con tablas, la <b>tANS</b> (<i>tabled ANS</i>), precalcula toda la transición de estados en una tabla, y entonces codificar y decodificar es mirar la tabla y avanzar: ni una multiplicación. Es lo que hace <b>FSE</b> (<i>Finite State Entropy</i>, de Yann Collet), que está en <b>zstd</b> (<i>Zstandard</i>, junto a Huffman, que se usa para los literales), en <b>LZFSE</b>, el compresor de Apple (<i>Lempel-Ziv</i> más FSE), y en JPEG XL, el formato de imagen sucesor de JPEG, con rANS.</p><p>La compresión es la de la aritmética y la velocidad es la de Huffman, con un detalle más: ANS ha sido tema de una polémica, porque se intentó patentar usos de la técnica que su autor había pretendido de dominio público.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Codifica un texto con rANS y comprueba que el estado vuelve a 1</h3></div><p>Vas a ejecutar rANS en veinte líneas de Python sobre ABRACADABRA y sobre el comienzo del libro. El script usa enteros de tamaño ilimitado de Python (sin renormalizar), así que es solo para ver la idea: con un archivo grande se vuelve cuadrático. Guarda esto como <code>rans.py</code> en la carpeta <code>informacion</code>, junto al <code>contar.py</code> del capítulo 1:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">"""ANS en pequeño: rANS con un entero de tamaño ilimitado (capítulo 6).</span>
+<span class="ln"></span>
+<span class="ln">Uso: python rans.py archivo [cuantos_bytes]</span>
+<span class="ln">"""</span>
+<span class="ln">import math</span>
+<span class="ln">import sys</span>
+<span class="ln"></span>
+<span class="ln">from contar import entropia, frecuencias</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def tablas(datos):</span>
+<span class="ln">    """f[s] = frecuencia de s; c[s] = suma de las frecuencias de los símbolos menores; M = total."""</span>
+<span class="ln">    f = frecuencias(datos)</span>
+<span class="ln">    c, acum = {}, 0</span>
+<span class="ln">    for s in sorted(f):</span>
+<span class="ln">        c[s] = acum</span>
+<span class="ln">        acum += f[s]</span>
+<span class="ln">    return f, c, acum</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def codificar(datos, f, c, M):</span>
+<span class="ln">    """x empieza en 1. Se codifica de atrás hacia adelante: el último en entrar es el primero en salir."""</span>
+<span class="ln">    x = 1</span>
+<span class="ln">    for s in reversed(datos):</span>
+<span class="ln">        x = (x // f[s]) * M + c[s] + (x % f[s])</span>
+<span class="ln">    return x</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def decodificar(x, n, f, c, M):</span>
+<span class="ln">    letra_de = {}</span>
+<span class="ln">    for s in f:</span>
+<span class="ln">        for r in range(c[s], c[s] + f[s]):</span>
+<span class="ln">            letra_de[r] = s</span>
+<span class="ln">    salida = bytearray()</span>
+<span class="ln">    for _ in range(n):</span>
+<span class="ln">        r = x % M</span>
+<span class="ln">        s = letra_de[r]</span>
+<span class="ln">        x = f[s] * (x // M) + r - c[s]</span>
+<span class="ln">        salida.append(s)</span>
+<span class="ln">    return bytes(salida), x</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">if __name__ == "__main__":</span>
+<span class="ln">    datos = open(sys.argv[1], "rb").read()</span>
+<span class="ln">    if len(sys.argv) &gt; 2:</span>
+<span class="ln">        datos = datos[: int(sys.argv[2])]</span>
+<span class="ln">    f, c, M = tablas(datos)</span>
+<span class="ln">    x = codificar(datos, f, c, M)</span>
+<span class="ln">    bits = x.bit_length()</span>
+<span class="ln">    n = len(datos)</span>
+<span class="ln">    print(f"{n} bytes, M = {M}, x necesita {bits} bits = {bits / n:.4f} bits/byte")</span>
+<span class="ln">    print(f"entropía H0 = {entropia(f):.4f} bits/byte  (n·H0 = {n * entropia(f):.1f} bits)")</span>
+<span class="ln">    salida, resto = decodificar(x, n, f, c, M)</span>
+<span class="ln">    assert salida == datos and resto == 1</span>
+<span class="ln">    print("decodificar(codificar(x)) == x y el estado vuelve a 1: correcto")</span>
+<span class="ln">    if n &lt; 30:</span>
+<span class="ln">        print(f"x = {x}")</span></code></pre><button type="button" class="ver-todo" aria-expanded="false">Ver las 57 líneas</button><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Y ejecútalo con la palabra corta (el <code>abra.txt</code> del capítulo 5) y con los primeros 20.000 bytes del libro:</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><div class="cmd-l"><code>py rans.py abra.txt</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>py rans.py quijote.txt 20000</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>python3 rans.py abra.txt</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 rans.py quijote.txt 20000</code><button type="button" class="copiar">Copiar</button></div></div></div><p><b>Qué observar:</b> con <code>abra.txt</code> imprime <code>x = 5173729</code>, que necesita 23 bits, el número del diagrama; la entropía da 22,4 bits y la verificación del final confirma que decodificar devuelve el texto y el estado vuelve a 1. Con los primeros 20.000 bytes del libro, el estado necesita unos 89.928 bits (4,4964 bits por byte) contra <span class="math">n \cdot H_0 = 89.918</span>: dentro de 10 bits, es decir, a la altura de la aritmética, sin intervalos ni acarreos. El truco de una consulta por símbolo (la tabla <code>letra_de</code>) es, en esencia, lo que hace la versión rápida de zstd. Pasa de 20.000 a 100.000 bytes y verás el costo cuadrático de usar enteros enormes (unos 35 s): por eso los compresores reales renormalizan.</p></div></section>
+<section><h2>El compresor, versión 2: codificador aritmético con modelo adaptativo</h2><div class="prose"><p>Con todo lo anterior se arma la versión 2. El script <code>aritmetico.py</code> tiene cuatro piezas, las que describen las secciones anteriores: <code>Fenwick</code> (sumas acumuladas en <span class="math">O(\log n)</span>), <code>ModeloAdaptativo</code> (orden 0, cuentas <span class="math">+1</span>, incremento de 32 y mitad al pasar de 65.536), y <code>comprimir_aritmetico</code> y <code>descomprimir_aritmetico</code> (el codificador entero de 32 bits con bits pendientes). Ambos reciben un <code>modelo</code> opcional con la interfaz de la sección 4, así que el capítulo 9 podrá cambiarlo sin tocar el resto. El archivo comprimido es el largo original en 4 bytes y los bits del código, sin tablas.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Comprime <code>quijote.txt</code> con el codificador aritmético adaptativo y compáralo con Huffman y con la entropía</h3></div><p>Ejecutarás la versión 2 sobre el libro. Usa la carpeta <code>informacion</code>, el <code>quijote.txt</code> del capítulo 1 y el <code>contar.py</code> ya escrito (<code>aritmetico.py</code> importa de él <code>frecuencias</code> y <code>entropia</code>). Guarda este programa como <code>aritmetico.py</code> (solo biblioteca estándar):</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">"""Compresor v2: codificador aritmético entero de 32 bits con modelo adaptativo de orden 0 (capítulo 6).</span>
+<span class="ln"></span>
+<span class="ln">Uso: python aritmetico.py quijote.txt     (tarda unos 30 segundos)</span>
+<span class="ln">"""</span>
+<span class="ln">import struct</span>
+<span class="ln">import sys</span>
+<span class="ln"></span>
+<span class="ln">from contar import entropia, frecuencias</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">class Fenwick:</span>
+<span class="ln">    """Sumas acumuladas en O(log n): el modelo pregunta «cuánto suman los símbolos menores que s»."""</span>
+<span class="ln"></span>
+<span class="ln">    def __init__(self, n):</span>
+<span class="ln">        self.n, self.t = n, [0] * (n + 1)</span>
+<span class="ln"></span>
+<span class="ln">    def sumar(self, i, v):</span>
+<span class="ln">        i += 1</span>
+<span class="ln">        while i &lt;= self.n:</span>
+<span class="ln">            self.t[i] += v</span>
+<span class="ln">            i += i &amp; -i</span>
+<span class="ln"></span>
+<span class="ln">    def acumulado(self, i):  # suma de los símbolos 0..i-1</span>
+<span class="ln">        s = 0</span>
+<span class="ln">        while i &gt; 0:</span>
+<span class="ln">            s += self.t[i]</span>
+<span class="ln">            i -= i &amp; -i</span>
+<span class="ln">        return s</span>
+<span class="ln"></span>
+<span class="ln">    def buscar(self, objetivo):  # el símbolo s con acumulado(s) &lt;= objetivo &lt; acumulado(s+1)</span>
+<span class="ln">        pos, paso = 0, 1 &lt;&lt; self.n.bit_length()</span>
+<span class="ln">        while paso:</span>
+<span class="ln">            if pos + paso &lt;= self.n and self.t[pos + paso] &lt;= objetivo:</span>
+<span class="ln">                pos += paso</span>
+<span class="ln">                objetivo -= self.t[pos]</span>
+<span class="ln">            paso &gt;&gt;= 1</span>
+<span class="ln">        return pos</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">class ModeloAdaptativo:</span>
+<span class="ln">    """Orden 0: empieza con conteo 1 para los 256 bytes y suma INCREMENTO a cada byte visto.</span>
+<span class="ln">    Si el total pasa de LIMITE, divide todos los conteos entre 2 (redondeando hacia arriba)."""</span>
+<span class="ln"></span>
+<span class="ln">    INCREMENTO, LIMITE = 32, 1 &lt;&lt; 16</span>
+<span class="ln"></span>
+<span class="ln">    def __init__(self):</span>
+<span class="ln">        self.f = Fenwick(256)</span>
+<span class="ln">        self.c = [1] * 256</span>
+<span class="ln">        for s in range(256):</span>
+<span class="ln">            self.f.sumar(s, 1)</span>
+<span class="ln">        self.total = 256</span>
+<span class="ln"></span>
+<span class="ln">    def intervalo(self, s):</span>
+<span class="ln">        bajo = self.f.acumulado(s)</span>
+<span class="ln">        return bajo, bajo + self.c[s], self.total</span>
+<span class="ln"></span>
+<span class="ln">    def simbolo(self, objetivo):</span>
+<span class="ln">        return self.f.buscar(objetivo)</span>
+<span class="ln"></span>
+<span class="ln">    def actualizar(self, s):</span>
+<span class="ln">        self.c[s] += self.INCREMENTO</span>
+<span class="ln">        self.f.sumar(s, self.INCREMENTO)</span>
+<span class="ln">        self.total += self.INCREMENTO</span>
+<span class="ln">        if self.total &gt; self.LIMITE:</span>
+<span class="ln">            self.f, self.total = Fenwick(256), 0</span>
+<span class="ln">            for i in range(256):</span>
+<span class="ln">                self.c[i] = (self.c[i] + 1) // 2</span>
+<span class="ln">                self.f.sumar(i, self.c[i])</span>
+<span class="ln">                self.total += self.c[i]</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">BITS = 32</span>
+<span class="ln">TOPE, MITAD, CUARTO = (1 &lt;&lt; BITS) - 1, 1 &lt;&lt; (BITS - 1), 1 &lt;&lt; (BITS - 2)</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def comprimir_aritmetico(datos: bytes, modelo=None) -&gt; bytes:</span>
+<span class="ln">    """Codificador aritmético entero de 32 bits (Witten, Neal y Cleary, 1987)."""</span>
+<span class="ln">    modelo = modelo or ModeloAdaptativo()</span>
+<span class="ln">    bajo, alto, pendientes, salida = 0, TOPE, 0, []</span>
+<span class="ln"></span>
+<span class="ln">    def emitir(bit):</span>
+<span class="ln">        nonlocal pendientes</span>
+<span class="ln">        salida.append(bit)</span>
+<span class="ln">        salida.extend([1 - bit] * pendientes)</span>
+<span class="ln">        pendientes = 0</span>
+<span class="ln"></span>
+<span class="ln">    for s in datos:</span>
+<span class="ln">        a, b, total = modelo.intervalo(s)</span>
+<span class="ln">        rango = alto - bajo + 1</span>
+<span class="ln">        alto = bajo + rango * b // total - 1</span>
+<span class="ln">        bajo = bajo + rango * a // total</span>
+<span class="ln">        while True:</span>
+<span class="ln">            if alto &lt; MITAD:</span>
+<span class="ln">                emitir(0)</span>
+<span class="ln">            elif bajo &gt;= MITAD:</span>
+<span class="ln">                emitir(1)</span>
+<span class="ln">                bajo -= MITAD</span>
+<span class="ln">                alto -= MITAD</span>
+<span class="ln">            elif bajo &gt;= CUARTO and alto &lt; MITAD + CUARTO:</span>
+<span class="ln">                pendientes += 1</span>
+<span class="ln">                bajo -= CUARTO</span>
+<span class="ln">                alto -= CUARTO</span>
+<span class="ln">            else:</span>
+<span class="ln">                break</span>
+<span class="ln">            bajo, alto = 2 * bajo, 2 * alto + 1</span>
+<span class="ln">        modelo.actualizar(s)</span>
+<span class="ln">    pendientes += 1</span>
+<span class="ln">    emitir(0 if bajo &lt; CUARTO else 1)</span>
+<span class="ln">    salida += [0] * (-len(salida) % 8)</span>
+<span class="ln">    cuerpo = int("".join(map(str, salida)), 2).to_bytes(len(salida) // 8, "big")</span>
+<span class="ln">    return struct.pack("&gt;I", len(datos)) + cuerpo</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def descomprimir_aritmetico(paquete: bytes, modelo=None) -&gt; bytes:</span>
+<span class="ln">    modelo = modelo or ModeloAdaptativo()</span>
+<span class="ln">    n = struct.unpack("&gt;I", paquete[:4])[0]</span>
+<span class="ln">    bits = iter(format(int.from_bytes(paquete[4:], "big"), "0%db" % (8 * (len(paquete) - 4))))</span>
+<span class="ln">    siguiente = lambda: int(next(bits, "0"))</span>
+<span class="ln">    bajo, alto, valor = 0, TOPE, 0</span>
+<span class="ln">    for _ in range(BITS):</span>
+<span class="ln">        valor = 2 * valor + siguiente()</span>
+<span class="ln">    salida = bytearray()</span>
+<span class="ln">    for _ in range(n):</span>
+<span class="ln">        total = modelo.total</span>
+<span class="ln">        rango = alto - bajo + 1</span>
+<span class="ln">        objetivo = ((valor - bajo + 1) * total - 1) // rango</span>
+<span class="ln">        s = modelo.simbolo(objetivo)</span>
+<span class="ln">        a, b, total = modelo.intervalo(s)</span>
+<span class="ln">        alto = bajo + rango * b // total - 1</span>
+<span class="ln">        bajo = bajo + rango * a // total</span>
+<span class="ln">        while True:</span>
+<span class="ln">            if alto &lt; MITAD:</span>
+<span class="ln">                pass</span>
+<span class="ln">            elif bajo &gt;= MITAD:</span>
+<span class="ln">                bajo, alto, valor = bajo - MITAD, alto - MITAD, valor - MITAD</span>
+<span class="ln">            elif bajo &gt;= CUARTO and alto &lt; MITAD + CUARTO:</span>
+<span class="ln">                bajo, alto, valor = bajo - CUARTO, alto - CUARTO, valor - CUARTO</span>
+<span class="ln">            else:</span>
+<span class="ln">                break</span>
+<span class="ln">            bajo, alto, valor = 2 * bajo, 2 * alto + 1, 2 * valor + siguiente()</span>
+<span class="ln">        salida.append(s)</span>
+<span class="ln">        modelo.actualizar(s)</span>
+<span class="ln">    return bytes(salida)</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">if __name__ == "__main__":</span>
+<span class="ln">    datos = open(sys.argv[1], "rb").read()</span>
+<span class="ln">    n = len(datos)</span>
+<span class="ln">    print(f"original: {n} bytes; H0 = {entropia(frecuencias(datos)):.4f} bits/byte")</span>
+<span class="ln">    paquete = comprimir_aritmetico(datos)</span>
+<span class="ln">    print(f"comprimido: {len(paquete)} bytes ({8 * len(paquete) / n:.4f} bits/byte)")</span>
+<span class="ln">    assert descomprimir_aritmetico(paquete) == datos</span>
+<span class="ln">    print("descomprimir(comprimir(x)) == x: correcto")</span></code></pre><button type="button" class="ver-todo" aria-expanded="false">Ver las 153 líneas</button><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Y ejecútalo, primero con la palabra corta y luego con el libro (el segundo tarda cerca de medio minuto, porque Python hace en cada byte unas decenas de operaciones):</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><div class="cmd-l"><code>py aritmetico.py abra.txt</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>py aritmetico.py quijote.txt</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>python3 aritmetico.py abra.txt</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 aritmetico.py quijote.txt</code><button type="button" class="copiar">Copiar</button></div></div></div><p><b>Qué observar:</b> <code>abra.txt</code> queda en <b>12 bytes</b> (4 del largo y 8 del código, sin tabla de 260 bytes como Huffman, que daba 263) y el programa confirma que se recupera el texto. Con <code>quijote.txt</code>: <span class="math">H_0 = 4{,}5271</span> bits por byte y un archivo de <b>1.259.918 bytes</b>, 4,5285 bits por byte, contra los 1.270.179 de Huffman (4,5653). Son 10.261 bytes menos, el 0,8 %: lo que Huffman pagaba de redondeo, y algo más del orden de 384 bytes por encima de <span class="math">n \cdot H_0 / 8 = 1.259.534</span>, que es lo que cuesta aprender las frecuencias y los 4 del encabezado. Con un modelo de orden 0 el aritmético gana poco sobre Huffman, porque el libro no tiene un símbolo dominante: el límite lo pone el modelo, no el codificador.</p></div><div class="prose"><p>Con esto, la tabla del compresor sobre <code>quijote.txt</code> (2.225.777 bytes, 8 bits por byte al empezar):</p><div class="tbl"><table><thead><tr><th>versión</th><th>qué hace</th><th>tamaño</th><th>bits por byte</th></tr></thead><tbody><tr><td>v0 (<code>contar.py</code>)</td><td>mide <span class="math">H_0</span>, no comprime</td><td>límite del orden 0</td><td>4,527</td></tr><tr><td>v1 (<code>huffman.py</code>)</td><td>Huffman canónico</td><td>1.270.179</td><td>4,565</td></tr><tr><td>v2 (<code>aritmetico.py</code>)</td><td>aritmético adaptativo, orden 0</td><td>1.259.918</td><td>4,529</td></tr></tbody></table></div><p>La v2 llega a <span class="math">H_0</span>, el límite del capítulo 4 para este modelo, y en este texto no pasa de ahí (un modelo adaptativo sí podría bajar de <span class="math">H_0</span> en una fuente cuyas estadísticas cambian con el tiempo): queda lejos de <code>gzip -9</code> (814.130 bytes, 2,93 bits por byte) o de <code>bzip2</code> (605.962, 2,18), que no se contentan con mirar un byte a la vez. <b>El codificador ya está resuelto; falta el modelo.</b> El capítulo 7 le enseña a ver lo repetido (diccionarios) y el contexto, y el capítulo 9 le enchufa un predictor de verdad.</p></div><div class="ml"><b>En la práctica</b><p>La separación de modelo y codificador es la forma de todos los compresores modernos. En <b>zstd</b> y <b>LZFSE</b> el codificador es ANS, que está en la ruta caliente de decodificar gigabytes por segundo; en <b>xz</b> y <b>7-Zip</b> (LZMA) es un codificador de rango con probabilidades binarias que se actualizan bit a bit; en el video <b>H.264/HEVC</b> es CABAC. Cuando se comprime texto con un modelo de lenguaje (capítulo 9), el codificador aritmético es el mismo del script de este capítulo y el modelo es una red neuronal: el tamaño del archivo es, bit a bit, la entropía cruzada del modelo sobre el texto.</p></div></section>
+<section><h2>La idea clave</h2><div class="prose"><p>Un mensaje entero se codifica como un número dentro de un intervalo cuyo ancho es su probabilidad: cuesta <span class="math">-\log_2 P</span> bits más dos de redondeo para <b>todo</b> el mensaje, no uno por letra, y por eso se acerca a la entropía incluso con probabilidades extremas, donde Huffman pierde hasta un bit por símbolo. El codificador solo necesita tres números por símbolo, así que quien predice (el modelo) y quien convierte en bits (el codificador) son piezas independientes. <b>Separar el modelo, que predice probabilidades, del codificador, que las convierte en bits: mejorar la compresión es mejorar la predicción.</b> ANS da la misma eficiencia a la velocidad de una tabla. El capítulo 7 empieza a mejorar el modelo.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>¿Cuántos bits bastan para enviar un mensaje de probabilidad <span class="math">2^{-30}</span> con codificación aritmética?</summary><p><span class="math">\lceil 30 \rceil + 1 = 31</span> bits como máximo (el ancho del intervalo es <span class="math">2^{-30}</span>, la sorpresa es 30 y hay un bit de margen).</p></details><details><summary>¿Por qué la codificación aritmética no pierde «un bit por símbolo» como Huffman cuando un símbolo domina?</summary><p>Porque no asigna una palabra entera a cada símbolo: el intervalo final mide exactamente la probabilidad del mensaje y el redondeo a bits se paga una sola vez por mensaje, no por letra. Cuesta <span class="math">H + 2/n</span> por símbolo.</p></details><details><summary>¿Para qué sirven los bits pendientes en la renormalización?</summary><p>Cuando el intervalo cruza el punto medio pero está en el cuarto central, todavía no se sabe qué será el próximo bit, solo que el siguiente será su opuesto. Se cuenta cuántos están pendientes y se emiten juntos cuando el intervalo por fin cae a un lado.</p></details><details><summary>¿Por qué el modelo adaptativo empieza con cuenta 1 y no 0 para cada byte?</summary><p>Con cuenta 0, la probabilidad de un byte aún no visto sería 0 y su intervalo vacío: no se podría codificar. Con 1, cualquier byte tiene una probabilidad positiva desde el principio.</p></details><details><summary>¿Qué pasaría si el codificador actualizara su modelo y el decodificador no?</summary><p>Dejarían de coincidir: el decodificador interpretaría el número con probabilidades distintas a las que usó el codificador, y decodificaría basura a partir del primer símbolo en que difieran.</p></details><details><summary>Con <span class="math">M = 4</span>, <span class="math">f_A = 3</span>, <span class="math">c_A = 0</span>, <span class="math">f_B = 1</span>, <span class="math">c_B = 3</span>, codifica con rANS el mensaje <code>AB</code> empezando en <span class="math">x = 1</span> y decodifícalo.</summary><p>Se codifica la B primero: <span class="math">x = (1 // 1) \cdot 4 + 3 + 0 = 7</span>; luego la A: <span class="math">x = (7 // 3) \cdot 4 + 0 + (7 \bmod 3) = 9</span>. Para decodificar: <span class="math">9 \bmod 4 = 1</span> cae en <span class="math">[0, 3)</span>, así que es A, y <span class="math">x = 3 \cdot 2 + 1 - 0 = 7</span>; <span class="math">7 \bmod 4 = 3</span> es B y <span class="math">x = 1 \cdot 1 + 3 - 3 = 1</span>. Sale <code>AB</code>, y el estado vuelve a 1.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>Un <b>codificador de rango</b> (<i>range coder</i>) trabaja con bytes en vez de bits. ¿En qué se diferencia de la codificación aritmética y cómo resuelve el acarreo (<i>carry propagation</i>) del intervalo?<small>Pista: busca «range coder carry propagation Subbotin» y «Martin 1979 range encoding».</small></li><li><b>CABAC</b> convierte cada símbolo en una cadena de bits y codifica cada bit con una probabilidad que depende del contexto. ¿Cómo se actualiza esa probabilidad y por qué es más rápido que un aritmético multi-símbolo?<small>Pista: busca «CABAC H.264 context modeling binarization».</small></li><li>¿Qué es el estimador de Krichevsky-Trofimov y por qué usa 1/2 en vez de 1 como cuenta inicial?<small>Pista: busca «Krichevsky-Trofimov estimator» y «add-half estimator».</small></li><li>ANS se decodifica por sí solo en orden inverso. ¿Cómo se entrelazan varios flujos de rANS para decodificar en paralelo con instrucciones vectoriales (<b>SIMD</b>, <i>Single Instruction, Multiple Data</i>: una instrucción que opera sobre varios datos a la vez)?<small>Pista: busca «interleaved rANS Giesen SIMD».</small></li><li>¿Cuáles eran exactamente las patentes de la codificación aritmética (por ejemplo las de IBM sobre el Q-coder) y en qué año expiró cada una?<small>Pista: busca «arithmetic coding patents expired IBM Q-coder».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://web.stanford.edu/class/ee398a/handouts/papers/WittenACM87ArithmCoding.pdf" target="_blank" rel="noopener">Witten, Neal y Cleary, «Arithmetic Coding for Data Compression» (1987) <small>el artículo con el algoritmo de enteros y bits pendientes, con el código en C, en inglés</small></a><a class="vid" href="https://arxiv.org/abs/1311.2540" target="_blank" rel="noopener">Duda, «Asymmetric numeral systems: entropy coding combining speed of Huffman coding with compression rate of arithmetic coding» (2013) <small>el artículo de ANS, en inglés</small></a><a class="vid" href="https://fgiesen.wordpress.com/2014/02/02/rans-notes/" target="_blank" rel="noopener">Fabian Giesen, «rANS notes» <small>una explicación práctica de rANS con su renormalización, en inglés</small></a><a class="vid" href="https://www.inference.org.uk/mackay/itila/" target="_blank" rel="noopener">MacKay, Information Theory, Inference, and Learning Algorithms <small>el capítulo 6 (códigos de flujo: aritmético y lempel-ziv), libro gratuito, en inglés</small></a><a class="vid" href="https://www.rfc-editor.org/rfc/rfc8878" target="_blank" rel="noopener">RFC (<i>Request for Comments</i>) 8878: Zstandard <small>cómo zstd combina Huffman para los literales y FSE para el resto, en inglés</small></a><a class="vid" href="https://github.com/Cyan4973/FiniteStateEntropy" target="_blank" rel="noopener">Finite State Entropy (Yann Collet) <small>la implementación de tANS que usan zstd y otros, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+var raiz=document.querySelector('[id="06-lab-1"]');
+function $(s){return raiz.querySelector(s);}
+var NS='http://www.w3.org/2000/svg';
+var PARRAFO="En un lugar de la Mancha, de cuyo nombre no quiero acordarme, no ha mucho tiempo que vivía un hidalgo de los de lanza en astillero, adarga antigua, rocín flaco y galgo corredor. Una olla de algo más vaca que carnero, salpicón las más noches, duelos y quebrantos los sábados, lentejas los viernes, algún palomino de añadidura los domingos, consumían las tres partes de su hacienda. El resto della concluían sayo de velarte, calzas de velludo para las fiestas con sus pantuflos de lo mismo, los días de entresemana se honraba con su vellori de lo más fino.";
+function f(x,d){return x.toFixed(d).replace('.',',');}
+function miles(x){return String(Math.round(x)).replace(/\B(?=(\d{3})+(?!\d))/g,'.');}
+function log2(x){return Math.log(x)/Math.LN2;}
+function vis(c){return c===' '?'␣':c==='\n'?'↵':c;}
+function log2Big(x){var n=x.toString(2).length;if(n>60)return log2(Number(x>>BigInt(n-60)))+(n-60);return log2(Number(x));}
+function dec(num,den,d){ // decimal con d cifras de num/den (num<=den)
+  var e=(num*(10n**BigInt(d)))/den,s=e.toString().padStart(d+1,'0');
+  return s.slice(0,s.length-d)+','+s.slice(s.length-d);
+}
+var xs=[],ac=new Map(),fr=new Map(),N=0,K=0,pasos=[],jugando=false,ultimo=0,k=0;
+function prepara(txt){
+  xs=Array.from(txt);N=xs.length;
+  var m=new Map();xs.forEach(function(c){m.set(c,(m.get(c)||0)+1);});
+  fr=new Map(Array.from(m.entries()).sort(function(a,b){return a[0]<b[0]?-1:a[0]>b[0]?1:0;}));
+  ac=new Map();var c=0;fr.forEach(function(v,s){ac.set(s,[c,v]);c+=v;});
+  // pasos exactos
+  var L=0n,W=1n,D=1n,NB=BigInt(N);pasos=[{L:0n,W:1n,D:1n}];
+  xs.forEach(function(s){var a=ac.get(s);L=L*NB+W*BigInt(a[0]);W=W*BigInt(a[1]);D=D*NB;pasos.push({L:L,W:W,D:D});});
+  var sl=$('#t6l1-k');sl.max=N;
+}
+function cargar(txt){parar();k=0;if(!txt.length){xs=[];N=0;pasos=[{L:0n,W:1n,D:1n}];$('#t6l1-k').max=0;pinta();return;}prepara(txt);$('#t6l1-k').value=0;pinta();}
+function el(n,a,t){var e=document.createElementNS(NS,n);for(var q in a)e.setAttribute(q,a[q]);if(t!==undefined)e.textContent=t;return e;}
+function prefijo(p,bitsMax){
+  var J=Math.max(8,Math.min(bitsMax,4000));
+  var lo=(p.L<<BigInt(J))/p.D,hi=(((p.L+p.W)<<BigInt(J))-1n)/p.D;
+  var a=lo.toString(2).padStart(J,'0'),b=hi.toString(2).padStart(J,'0'),i=0;
+  while(i<J&&a[i]===b[i])i++;
+  return{bits:a.slice(0,i),total:J};
+}
+function pinta(){
+  var out=$('#t6l1-out');out.textContent='';var sp=document.createElement('span');out.appendChild(sp);
+  var svg=$('#t6l1-svg');svg.textContent='';$('#t6l1-ko').textContent=k;
+  if(!N){sp.textContent='Escribe algo para empezar.';$('#t6l1-bits').textContent='';$('#t6l1-tbl').textContent='';return;}
+  if(fr.size>70){sp.textContent='Hay '+fr.size+' símbolos distintos; el laboratorio dibuja hasta 70. Prueba con un texto más simple.';return;}
+  var p=pasos[k],ancho=k*log2(N)-log2Big(p.W);
+  var X0=20,X1=620;
+  // franja superior: [0,1)
+  svg.appendChild(el('rect',{x:X0,y:20,width:X1-X0,height:26,fill:'var(--paper)',stroke:'var(--muted)','stroke-width':1.2,rx:3}));
+  var lo=Number((p.L*1000000000000n)/p.D)/1e12,w=Math.pow(2,-ancho);
+  svg.appendChild(el('rect',{x:X0+lo*(X1-X0),y:16,width:Math.max(2,w*(X1-X0)),height:34,fill:'var(--warm)',opacity:.9}));
+  svg.appendChild(el('text',{x:X0,y:12,'font-size':11,fill:'var(--muted)'},'0'));
+  svg.appendChild(el('text',{x:X1,y:12,'text-anchor':'end','font-size':11,fill:'var(--muted)'},'1'));
+  // trapecio
+  svg.appendChild(el('path',{d:'M'+(X0+lo*(X1-X0))+' 50 L'+X0+' 90 L'+X1+' 90 L'+(X0+lo*(X1-X0)+Math.max(2,w*(X1-X0)))+' 50 Z',fill:'var(--warm-soft)',stroke:'var(--warm)','stroke-width':1,'stroke-dasharray':'4 3',opacity:.85}));
+  // franja ampliada
+  var proxS=k<N?xs[k]:null;
+  fr.forEach(function(v,s){
+    var a=ac.get(s),xa=X0+a[0]/N*(X1-X0),xb=X0+(a[0]+a[1])/N*(X1-X0),sel=(s===proxS);
+    svg.appendChild(el('rect',{x:xa,y:90,width:xb-xa,height:34,fill:sel?'var(--accent-soft)':'var(--card)',stroke:sel?'var(--accent)':'var(--line)','stroke-width':sel?2.2:1}));
+    if(xb-xa>13)svg.appendChild(el('text',{x:(xa+xb)/2,y:112,'text-anchor':'middle','font-size':xb-xa>20?13:10,'font-weight':sel?700:500,fill:'var(--ink)'},vis(s)));
+  });
+  svg.appendChild(el('text',{x:X0,y:142,'font-size':10.5,fill:'var(--muted)','font-family':'var(--f-mono)'},dec(p.L,p.D,10)));
+  svg.appendChild(el('text',{x:X1,y:142,'text-anchor':'end','font-size':10.5,fill:'var(--muted)','font-family':'var(--f-mono)'},dec(p.L+p.W,p.D,10)));
+  svg.appendChild(el('text',{x:(X0+X1)/2,y:142,'text-anchor':'middle','font-size':11,fill:'var(--ink)'},'intervalo actual (ampliado)'));
+  svg.appendChild(el('text',{x:(X0+X1)/2,y:166,'text-anchor':'middle','font-size':12,fill:'var(--accent)','font-weight':700},proxS!==null?'siguiente letra: «'+vis(proxS)+'», probabilidad '+ac.get(proxS)[1]+'/'+N:'se codificó todo el mensaje'));
+  // bits fijos
+  var pf=prefijo(p,Math.ceil(ancho)+8);
+  var bt=$('#t6l1-bits');bt.textContent='';
+  var b1=document.createElement('b');b1.textContent=pf.bits.length?pf.bits.replace(/(.{8})/g,'$1 '):'(ninguno todavía)';
+  bt.appendChild(b1);var i2=document.createElement('i');i2.textContent='  → '+pf.bits.length+' bits fijos de '+f(ancho,2)+' que costará el mensaje hasta aquí';bt.appendChild(i2);
+  // tabla
+  var tb=$('#t6l1-tbl');tb.textContent='';
+  var hr=document.createElement('tr');['k','letra','bajo','alto','bits'].forEach(function(x){var th=document.createElement('th');th.textContent=x;hr.appendChild(th);});tb.appendChild(hr);
+  for(var j=Math.max(0,k-6);j<=k;j++){
+    var q=pasos[j],tr=document.createElement('tr');if(j===k)tr.className='act';
+    [j,j?vis(xs[j-1]):'—',dec(q.L,q.D,8),dec(q.L+q.W,q.D,8),f(j*log2(N)-log2Big(q.W),2)].forEach(function(x){var td=document.createElement('td');td.textContent=x;tr.appendChild(td);});
+    tb.appendChild(tr);
+  }
+  // lectura
+  var H=0;fr.forEach(function(v){H-=v/N*log2(v/N);});
+  var txt;
+  if(k===0)txt='El intervalo es todo [0, 1), ancho 1. Hay '+fr.size+' letras distintas en '+N+'; cada una se lleva un trozo del ancho de su probabilidad. Pulsa «Paso» para codificar la primera.';
+  else if(k<N)txt='Tras «'+vis(xs[k-1])+'» (letra '+k+' de '+N+') el ancho es '+(ancho<20?f(Math.pow(2,-ancho),8):'2^−'+f(ancho,1))+', es decir, el mensaje parcial ya cuesta '+f(ancho,2)+' bits (la entropía predice '+f(k*H,2)+'). Ya quedaron fijos '+pf.bits.length+' bits.';
+  else{
+    var env=Math.ceil(ancho)+1;
+    // código enviado
+    var J=env,m=((p.L<<BigInt(J))+p.D-1n)/p.D,cod=m.toString(2).padStart(J,'0');
+    var huf=huffmanBits();
+    txt='Mensaje completo: el ancho final es 2^−'+f(ancho,2)+', así que bastan ⌈'+f(ancho,2)+'⌉ + 1 = '+env+' bits para señalar un punto dentro: '+(cod.length<=64?cod:cod.slice(0,60)+'…')+'. La entropía del texto da '+f(N*H,2)+' bits; el código de Huffman de sus letras, '+miles(huf)+' bits. Aritmético: '+f(ancho/N,3)+' bits por letra ideales, '+f(env/N,3)+' con el redondeo.';
+  }
+  sp.textContent=txt;
+  $('#t6l1-paso').disabled=(k>=N);
+  $('#t6l1-k').value=k;
+}
+function huffmanBits(){
+  var ws=Array.from(fr.values());if(ws.length===1)return N;
+  var q=ws.map(function(w,i){return{w:w,o:i};}),o=ws.length,tot=0;
+  while(q.length>1){q.sort(function(a,b){return a.w-b.w||a.o-b.o;});var a=q.shift(),b=q.shift();tot+=a.w+b.w;q.push({w:a.w+b.w,o:o++});}
+  return tot;
+}
+function parar(){jugando=false;var b=$('#t6l1-play');b.textContent='Iniciar';b.setAttribute('aria-pressed','false');}
+function avanza(){if(k<N){k++;pinta();}if(k>=N)parar();}
+$('#t6l1-paso').addEventListener('click',function(){parar();avanza();});
+$('#t6l1-play').addEventListener('click',function(){
+  if(jugando){parar();return;}
+  if(k>=N)return;
+  this.textContent='Pausa';this.setAttribute('aria-pressed','true');jugando=true;ultimo=performance.now();
+  (function bucle(t){if(!jugando)return;if(t-ultimo>700){ultimo=t;avanza();}if(jugando)requestAnimationFrame(bucle);})(ultimo);
+});
+$('#t6l1-fin').addEventListener('click',function(){parar();k=N;pinta();});
+$('#t6l1-rs').addEventListener('click',function(){parar();k=0;pinta();});
+$('#t6l1-k').addEventListener('input',function(){parar();k=+this.value;pinta();});
+$('#t6l1-abra').addEventListener('click',function(){$('#t6l1-txt').value='ABRACADABRA';cargar('ABRACADABRA');});
+$('#t6l1-parr').addEventListener('click',function(){$('#t6l1-txt').value=PARRAFO;cargar(PARRAFO);});
+$('#t6l1-txt').addEventListener('input',function(){cargar(this.value);});
+$('#t6l1-txt').value='ABRACADABRA';cargar('ABRACADABRA');
+})();
+</script>
+<script>
+(function(){
+var raiz=document.querySelector('[id="06-lab-2"]');
+function $(s){return raiz.querySelector(s);}
+var NS='http://www.w3.org/2000/svg';
+var PARRAFO="En un lugar de la Mancha, de cuyo nombre no quiero acordarme, no ha mucho tiempo que vivía un hidalgo de los de lanza en astillero, adarga antigua, rocín flaco y galgo corredor. Una olla de algo más vaca que carnero, salpicón las más noches, duelos y quebrantos los sábados, lentejas los viernes, algún palomino de añadidura los domingos, consumían las tres partes de su hacienda. El resto della concluían sayo de velarte, calzas de velludo para las fiestas con sus pantuflos de lo mismo, los días de entresemana se honraba con su vellori de lo más fino.";
+function f(x,d){return x.toFixed(d).replace('.',',');}
+function log2(x){return Math.log(x)/Math.LN2;}
+function azar(semilla){var a=semilla>>>0;return function(){a=(a+0x6D2B79F5)>>>0;var t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
+var semilla=42,rng=azar(semilla);
+function huffmanBits(ws){
+  var ws2=ws.filter(function(w){return w>0;});if(ws2.length<2)return ws2.reduce(function(a,b){return a+b;},0);
+  var q=ws2.map(function(w,i){return{w:w,o:i};}),o=q.length,tot=0;
+  while(q.length>1){q.sort(function(a,b){return a.w-b.w||a.o-b.o;});var a=q.shift(),b=q.shift();tot+=a.w+b.w;q.push({w:a.w+b.w,o:o++});}
+  return tot;
+}
+function muestra(){
+  var modo=$('#t6l2-modo').value;
+  if(modo==='txt'){
+    var ch=Array.from($('#t6l2-txt').value),idx=new Map(),i,s=[];
+    ch.forEach(function(c){if(!idx.has(c))idx.set(c,idx.size);s.push(idx.get(c));});
+    return{s:s,K:Math.max(1,idx.size)};
+  }
+  var K=+$('#t6l2-K').value,n=+$('#t6l2-n').value,p=+$('#t6l2-p').value/1000,r=[];
+  for(var i2=0;i2<n;i2++){var u=rng();if(u<p)r.push(0);else r.push(1+Math.min(K-2,Math.floor((u-p)/(1-p)*(K-1))));}
+  return{s:r,K:K};
+}
+var M=null;
+function pinta(nueva){
+  if(nueva||!M)M=muestra();
+  var s=M.s,K=M.K,n=s.length;
+  $('#t6l2-po').textContent=f(+$('#t6l2-p').value/1000,3);
+  var out=$('#t6l2-out');out.textContent='';var sp=document.createElement('span');out.appendChild(sp);
+  var svg=$('#t6l2-svg');svg.textContent='';var bar=$('#t6l2-barras');bar.textContent='';
+  if(n<2){sp.textContent='Hace falta un texto de al menos dos caracteres.';return;}
+  var cnt=new Array(K).fill(0);s.forEach(function(x){cnt[x]++;});
+  var H=0;cnt.forEach(function(c){if(c)H-=c/n*log2(c/n);});
+  var Lh=huffmanBits(cnt)/n;
+  // costo del mensaje con el modelo estático exacto
+  var bitsEst=0;cnt.forEach(function(c){if(c)bitsEst-=c*log2(c/n);});
+  var estatico=(Math.ceil(bitsEst)+1)/n;
+  // adaptativo con +1
+  var cur=new Array(K).fill(0),bits=0,pts=[],paso=Math.max(1,Math.floor(n/120));
+  for(var i=0;i<n;i++){bits-=log2((cur[s[i]]+1)/(i+K));cur[s[i]]++;if((i+1)%paso===0||i===n-1||i<20)pts.push([i+1,bits/(i+1)]);}
+  var ada=bits/n,fijo=K>1?Math.ceil(log2(K)):1;
+  // gráfica
+  function el(nm,a,t){var e=document.createElementNS(NS,nm);for(var k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;svg.appendChild(e);return e;}
+  var X0=44,X1=504,Y0=244,Y1=16,ymax=Math.max(fijo+.2,Lh+.2,1.2);
+  var xs=function(i){return X0+Math.log(i)/Math.log(n)*(X1-X0);},ys=function(v){return Y0-v/ymax*(Y0-Y1);};
+  for(var t=0;t<=ymax;t+=(ymax>4?1:.5)){el('line',{x1:X0,y1:ys(t),x2:X1,y2:ys(t),stroke:'var(--line)'});el('text',{x:X0-6,y:ys(t)+4,'text-anchor':'end','font-size':10.5,fill:'var(--muted)'},f(t,1));}
+  [1,10,100,1000,5000].filter(function(v){return v<=n;}).forEach(function(v){el('text',{x:xs(v),y:Y0+16,'text-anchor':'middle','font-size':10.5,fill:'var(--muted)'},v.toLocaleString('es'));});
+  el('text',{x:(X0+X1)/2,y:Y0+34,'text-anchor':'middle','font-size':11,fill:'var(--muted)'},'símbolos codificados (escala logarítmica)');
+  el('line',{x1:X0,y1:ys(H),x2:X1,y2:ys(H),stroke:'var(--good)','stroke-width':2,'stroke-dasharray':'5 4'});
+  el('line',{x1:X0,y1:ys(Lh),x2:X1,y2:ys(Lh),stroke:'var(--warm)','stroke-width':2.2});
+  el('path',{d:'M'+pts.map(function(q){return xs(q[0]).toFixed(1)+' '+ys(q[1]).toFixed(1);}).join(' L'),fill:'none',stroke:'var(--accent)','stroke-width':2.6});
+  // barras
+  var tope=Math.max(fijo,Lh,ada,H)*1.02;
+  [['Entropía H',H,'var(--good)'],['Huffman',Lh,'var(--warm)'],['Aritmético estático',estatico,'var(--accent)'],['Aritmético adaptativo',ada,'var(--accent)'],['Código fijo',fijo,'var(--line)']].forEach(function(r){
+    var d=document.createElement('div');d.className='t6l2-b';
+    var l=document.createElement('span');l.textContent=r[0];var i=document.createElement('i');i.style.width=(100*r[1]/tope)+'%';i.style.background=r[2];
+    var o=document.createElement('output');o.textContent=f(r[1],4);d.appendChild(l);d.appendChild(i);d.appendChild(o);bar.appendChild(d);
+  });
+  var cuanto=function(a){return H>0?f(100*(a-H)/H,1)+' %':'—';};
+  sp.textContent='Muestra de '+n+' símbolos ('+K+' distintos). Entropía '+f(H,4)+' bits por símbolo. Huffman gasta '+f(Lh,4)+' ('+cuanto(Lh)+' de más) y el aritmético estático '+f(estatico,4)+' ('+cuanto(estatico)+' de más: solo el redondeo de 2/n); el adaptativo, que no conocía las frecuencias, gasta '+f(ada,4)+' ('+cuanto(ada)+'), porque pagó aprenderlas. '
+    +(Lh-H>.3?'Huffman pierde '+f(Lh-H,3)+' bits por símbolo: el aritmético se lo ahorra. ':Lh-H<.05?'Aquí las probabilidades son casi potencias de 1/2 y Huffman casi no pierde nada. ':'');
+}
+['#t6l2-p','#t6l2-K','#t6l2-n','#t6l2-modo'].forEach(function(id){$(id).addEventListener('input',function(){rng=azar(semilla);pinta(true);});$(id).addEventListener('change',function(){rng=azar(semilla);pinta(true);});});
+$('#t6l2-txt').addEventListener('input',function(){if($('#t6l2-modo').value==='txt')pinta(true);});
+$('#t6l2-otra').addEventListener('click',function(){semilla=(semilla*1103515245+12345)>>>0;rng=azar(semilla);pinta(true);});
+$('#t6l2-parr').addEventListener('click',function(){$('#t6l2-txt').value=PARRAFO;$('#t6l2-modo').value='txt';rng=azar(semilla);pinta(true);});
+$('#t6l2-txt').value=PARRAFO;
+pinta(true);
+})();
+</script>
+</body>
+</html>

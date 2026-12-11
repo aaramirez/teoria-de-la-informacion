@@ -4,7 +4,7 @@ La medida de Shannon y lo que permite: entropía, información mutua, compresió
 
 **Ver en línea:** https://aaramirez.github.io/teoria-de-la-informacion/
 
-Este repositorio solo tiene el sitio generado. El curso está en preparación: la tabla de contenido ya está publicada para revisión.
+Este repositorio solo tiene el sitio generado. Curso completo: 12 capítulos con laboratorios interactivos, diagramas y prácticas. Un compresor se construye con el párrafo inicial del Quijote y el libro completo: nace contando letras, se vuelve Huffman, después aritmético, aprende a usar el contexto con LZ77 y termina prediciendo con un modelo de contexto que comprime más que bzip2 y xz. Luego el archivo comprimido cruza un canal con ruido protegido por un código de Hamming, y el curso cierra con LDPC, turbo y polares, a un paso de la capacidad de Shannon.
 
 | # | Capítulo |
 |---|---|

@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Comprimir es predecir · Teoría de la información · Teoría de la información</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="La medida de Shannon y lo que permite: entropía, información mutua, compresión con Huffman, codificación aritmética y LZ, compresión con pérdida, capacidad de canal y códigos correctores de Hamming a LDPC, con un compresor que se construye en el curso.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous" referrerpolicy="no-referrer">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="comprimir-es-predecir">
+<header class="topbar"><a class="brand" href="index.html">Teoría de la <b>información</b></a><span class="eyebrow">Curso visual e interactivo · Computación</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 09 DE 12</span><h1>Comprimir es predecir: información y aprendizaje automático</h1><p class="lede">En el capítulo 6 apareció la idea que ordena todo lo demás: el codificador aritmético no sabe nada del texto; solo convierte probabilidades en bits. Todo lo que mejora el compresor, entonces, es mejorar el modelo que predice. Este capítulo lo demuestra (un modelo de probabilidad y un código son la misma cosa), le da a esa medida sus dos nombres (bits por carácter y perplejidad), construye la versión 4 del compresor con un modelo que mira el contexto y lleva la idea a dos lugares del aprendizaje automático: elegir el modelo que mejor comprime los datos (MDL) y el cuello de botella de la información.</p></header>
+<p class="aviso-curado" role="note">El material de Computación está en proceso de curado: puede tener errores.</p>
+<section><h2>La equivalencia: un modelo que asigna probabilidades define un código, y viceversa</h2><div class="analogia"><b>Imagínalo así</b><p>Piensa en el juego de adivinar la siguiente letra de una frase (el del capítulo 2). Quien adivina bien casi no necesita que le digan nada: cada letra que acierta es una letra que no hizo falta transmitir. Quien adivina mal, necesita que se la digan toda. Un compresor es ese juego con el marcador en bits: <b>cada bit que ahorras es una predicción que acertaste</b>.</p></div><div class="prose"><p>Tomamos una fuente con distribución verdadera <span class="math">p</span> sobre un alfabeto y un <b>modelo</b> <span class="math">q</span> (una distribución cualquiera, lo que <i>cree</i> el compresor). Dos teoremas dicen que <span class="math">q</span> y un código prefijo son la misma cosa.</p></div><div class="enunciado enunciado-teorema" id="c9-equivalencia"><p class="enunciado-t"><b>Teorema 9.1</b> <span class="nombre">(modelo y código son equivalentes)</span></p><p><b>(a) De un modelo a un código.</b> Para cualquier distribución <span class="math">q</span> existe un código prefijo con largos <span class="math">\ell(x) = \lceil -\log_2 q(x) \rceil</span>, y su largo medio, si los símbolos salen con la distribución <span class="math">p</span>, cumple</p><div class="math-display">H(p) + D(p\,\|\,q) \ \le\ \mathbb{E}_p[\ell] \ &lt;\ H(p) + D(p\,\|\,q) + 1.</div><p><b>(b) De un código a un modelo.</b> Todo código prefijo con largos <span class="math">\ell(x)</span> define una distribución <span class="math">q(x) = 2^{-\ell(x)}/Z</span>, con <span class="math">Z = \sum_x 2^{-\ell(x)} \le 1</span>, y su largo medio es</p><div class="math-display">\mathbb{E}_p[\ell] = H(p) + D(p\,\|\,q) - \log_2 Z \ \ge\ H(p) + D(p\,\|\,q).</div></div><details class="demostracion" open><summary>Demostración · <a class="ref" href="#c9-equivalencia">Teorema 9.1</a></summary><p><b>(a)</b> Los largos cumplen la desigualdad de Kraft (<a href="04-codigos-de-fuente.html">capítulo 4</a>): <span class="math">\sum_x 2^{-\ell(x)} \le \sum_x 2^{\log_2 q(x)} = \sum_x q(x) = 1</span>, así que existe un código prefijo con esos largos. Como <span class="math">-\log_2 q(x) \le \ell(x) &lt; -\log_2 q(x) + 1</span>, al promediar con <span class="math">p</span>:</p><div class="math-display">\mathbb{E}_p[\ell] \ge -\sum_x p(x)\log_2 q(x) = \sum_x p(x)\log_2\frac{p(x)}{q(x)} - \sum_x p(x)\log_2 p(x) = D(p\,\|\,q) + H(p),</div><p>y la cota superior es lo mismo más 1. La cantidad <span class="math">-\sum p \log_2 q = H(p) + D(p\|q)</span> es la <b>entropía cruzada</b> (<i>cross-entropy</i>) <span class="math">H(p, q)</span> del capítulo 3.</p><p><b>(b)</b> Por Kraft, <span class="math">Z \le 1</span>, así que <span class="math">q</span> es una distribución. Sustituyendo <span class="math">\ell(x) = -\log_2 q(x) - \log_2 Z</span> en el promedio, <span class="math">\mathbb{E}_p[\ell] = H(p, q) - \log_2 Z = H(p) + D(p\|q) - \log_2 Z</span>, y <span class="math">-\log_2 Z \ge 0</span>.</p><p class="qed" aria-hidden="true">∎</p></details><div class="prose"><p>Léelo así: <b>el sobrecosto de usar un modelo equivocado es exactamente la divergencia KL</b> (la misma que midió el laboratorio del capítulo 3 con un texto codificado con las letras de otro idioma), y el compresor óptimo es el que tiene el mejor <span class="math">q</span>. Con el codificador aritmético (<a href="06-codificacion-aritmetica.html">capítulo 6</a>) ni siquiera se paga el «+1» de (a): un mensaje completo de <span class="math">n</span> símbolos cuesta <span class="math">-\log_2 q(x_1^n) + 2</span> bits.</p><p>Falta una pieza para pasar de símbolos sueltos a un texto: un modelo para el texto entero es solo la <b>regla de la cadena</b> del capítulo 2 leída al revés,</p><div class="math-display">q(x_1, \dots, x_n) = \prod_{i=1}^{n} q(x_i \mid x_1, \dots, x_{i-1}),</div><p>así que <b>cualquier modelo que prediga el siguiente símbolo dados los anteriores</b> (un contador de frecuencias, un modelo de Markov, una red neuronal) define una distribución sobre textos completos y, con ella, un compresor. Es lo que dibuja la figura: el modelo y el codificador solo se pasan una tabla de probabilidades; el decodificador tiene el <b>mismo</b> modelo y por eso hace las mismas predicciones.</p></div><figure class="fig fig-flujo" id="09-diagrama-1"><div class="lienzo"><svg viewBox="0 0 900 400" style="min-width:760px" role="img" aria-label="Modelo más codificador. Arriba, la compresión: el modelo ve las letras anteriores y entrega una distribución de probabilidad para la siguiente letra; el codificador aritmético la usa para convertir la letra real en bits, gastando menos bits cuanto más probable era. Abajo, la descompresión: el decodificador hace la misma pregunta al mismo modelo, que ve las mismas letras ya recuperadas, y reconstruye el texto. Entre modelo y codificador solo viaja una tabla de probabilidades." xmlns="http://www.w3.org/2000/svg"><defs><marker id="l9a-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="l9a-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="l9a-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker><marker id="l9a-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker></defs>
+<text x="20.0" y="22.0" class="t t-xs t-b t-m" text-anchor="start">COMPRIMIR = MODELO QUE PREDICE + CODIFICADOR ARITMÉTICO</text>
+<rect x="30.0" y="60.0" width="150.0" height="70.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1.5"/>
+<text x="105.0" y="90.0" class="t t-b" text-anchor="middle">texto</text>
+<text x="105.0" y="110.0" class="t t-s t-m" text-anchor="middle" style="font-family:var(--f-mono)">…n o   q u i e r o</text>
+<rect x="260.0" y="60.0" width="210.0" height="70.0" rx="6" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:2"/>
+<text x="365.0" y="86.0" class="t t-b" text-anchor="middle">modelo</text>
+<text x="365.0" y="106.0" class="t t-s" text-anchor="middle">p(siguiente | lo anterior)</text>
+<text x="365.0" y="122.0" class="t t-xs t-m" text-anchor="middle">frecuencias, contexto, red…</text>
+<rect x="560.0" y="60.0" width="160.0" height="70.0" rx="6" class="caja" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:2"/>
+<text x="640.0" y="86.0" class="t t-b" text-anchor="middle">codificador</text>
+<text x="640.0" y="106.0" class="t t-b" text-anchor="middle">aritmético</text>
+<rect x="780.0" y="60.0" width="100.0" height="70.0" rx="6" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+<text x="830.0" y="90.0" class="t t-b" text-anchor="middle">bits</text>
+<text x="830.0" y="110.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">0110101…</text>
+<line x1="180.0" y1="95.0" x2="260.0" y2="95.0" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#l9a-m)"/>
+<line x1="470.0" y1="95.0" x2="560.0" y2="95.0" style="stroke:var(--accent);stroke-width:2.5" marker-end="url(#l9a-a)"/>
+<text x="515.0" y="84.0" class="t t-xs" text-anchor="middle" style="fill:var(--accent)">tabla p</text>
+<line x1="720.0" y1="95.0" x2="780.0" y2="95.0" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#l9a-m)"/>
+<path d="M105 130 C105 170, 640 170, 640 134" style="fill:none;stroke:var(--muted);stroke-width:1.5" marker-end="url(#l9a-m)"/>
+<text x="380.0" y="178.0" class="t t-xs t-m" text-anchor="middle">la letra que de verdad salió (la que se codifica con la tabla)</text>
+<text x="450.0" y="214.0" class="t t-s t-b" text-anchor="middle">costo de cada letra: −log₂ p(letra)  ·  total del archivo ≈ Σ −log₂ p  (+ 2 bits)</text>
+<rect x="30.0" y="240.0" width="150.0" height="70.0" rx="6" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+<text x="105.0" y="270.0" class="t t-b" text-anchor="middle">bits</text>
+<rect x="260.0" y="240.0" width="160.0" height="70.0" rx="6" class="caja" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:2"/>
+<text x="340.0" y="266.0" class="t t-b" text-anchor="middle">decodificador</text>
+<text x="340.0" y="288.0" class="t t-b" text-anchor="middle">aritmético</text>
+<rect x="500.0" y="240.0" width="210.0" height="70.0" rx="6" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:2"/>
+<text x="605.0" y="266.0" class="t t-b" text-anchor="middle">el MISMO modelo</text>
+<text x="605.0" y="288.0" class="t t-xs t-m" text-anchor="middle">ve las letras ya recuperadas</text>
+<rect x="770.0" y="240.0" width="110.0" height="70.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1.5"/>
+<text x="825.0" y="270.0" class="t t-b" text-anchor="middle">texto</text>
+<line x1="180.0" y1="275.0" x2="260.0" y2="275.0" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#l9a-m)"/>
+<line x1="500.0" y1="262.0" x2="420.0" y2="262.0" style="stroke:var(--accent);stroke-width:2.5" marker-end="url(#l9a-a)"/>
+<text x="460.0" y="252.0" class="t t-xs" text-anchor="middle" style="fill:var(--accent)">tabla p</text>
+<line x1="420.0" y1="290.0" x2="770.0" y2="290.0" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#l9a-m)"/>
+<line x1="825.0" y1="310.0" x2="825.0" y2="332.0" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#l9a-m)"/>
+<path d="M825 336 C825 368, 605 368, 605 314" style="fill:none;stroke:var(--muted);stroke-width:1.5;stroke-dasharray:4 3" marker-end="url(#l9a-m)"/>
+<text x="700.0" y="384.0" class="t t-xs t-m" text-anchor="middle">cada letra recuperada entra al contexto del modelo</text>
+</svg></div><figcaption><b>Modelo + codificador aritmético.</b> Arriba, comprimir: el modelo ve lo anterior y entrega una tabla de probabilidades para la siguiente letra; el codificador la usa para convertir la letra real en bits (−log₂ p). Abajo, descomprimir: el decodificador pregunta al mismo modelo, que ve las letras ya recuperadas, y reconstruye el texto. Entre modelo y codificador no viaja nada más que la tabla.</figcaption></figure><figure class="fig fig-comparacion" id="09-diagrama-2"><div class="lienzo"><svg viewBox="0 0 900 400" style="min-width:760px" role="img" aria-label="Una probabilidad es un código y un código es una probabilidad. Con cuatro símbolos de probabilidades 1/2, 1/4, 1/8 y 1/8, las longitudes menos logaritmo de p son 1, 2, 3 y 3 bits, exactas, y la suma de Kraft es 1. Con probabilidades 0,4, 0,3, 0,2 y 0,1, menos logaritmo de p da 1,32, 1,74, 2,32 y 3,32 bits, que no son enteros: un código prefijo redondea hacia arriba a 2, 2, 3 y 4 y gasta 2,4 bits por símbolo contra una entropía de 1,846; el aritmético se queda en la cota teórica." xmlns="http://www.w3.org/2000/svg"><defs><marker id="l9b-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="l9b-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="l9b-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker><marker id="l9b-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker></defs>
+<text x="20.0" y="22.0" class="t t-xs t-b t-m" text-anchor="start">UNA PROBABILIDAD ES UN CÓDIGO, Y UN CÓDIGO ES UNA PROBABILIDAD</text>
+<text x="245.0" y="52.0" class="t t-s t-b" text-anchor="middle">A. probabilidades diádicas</text>
+<text x="70.0" y="74.0" class="t t-xs t-b t-m" text-anchor="middle">símbolo</text>
+<text x="140.0" y="74.0" class="t t-xs t-b t-m" text-anchor="middle">p</text>
+<text x="210.0" y="74.0" class="t t-xs t-b t-m" text-anchor="middle">−log₂ p</text>
+<text x="290.0" y="74.0" class="t t-xs t-b t-m" text-anchor="middle">largo ⌈·⌉</text>
+<rect x="34.0" y="86.0" width="400.0" height="30.0" rx="6" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="70.0" y="106.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">a</text>
+<text x="140.0" y="106.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">0,5</text>
+<text x="210.0" y="106.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">1,00</text>
+<text x="290.0" y="106.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">1</text>
+<rect x="34.0" y="120.0" width="400.0" height="30.0" rx="6" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="70.0" y="140.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">b</text>
+<text x="140.0" y="140.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">0,25</text>
+<text x="210.0" y="140.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">2,00</text>
+<text x="290.0" y="140.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">2</text>
+<rect x="34.0" y="154.0" width="400.0" height="30.0" rx="6" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="70.0" y="174.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">c</text>
+<text x="140.0" y="174.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">0,125</text>
+<text x="210.0" y="174.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">3,00</text>
+<text x="290.0" y="174.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">3</text>
+<rect x="34.0" y="188.0" width="400.0" height="30.0" rx="6" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1"/>
+<text x="70.0" y="208.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">d</text>
+<text x="140.0" y="208.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">0,125</text>
+<text x="210.0" y="208.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">3,00</text>
+<text x="290.0" y="208.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">3</text>
+<text x="685.0" y="52.0" class="t t-s t-b" text-anchor="middle">B. probabilidades cualesquiera</text>
+<text x="510.0" y="74.0" class="t t-xs t-b t-m" text-anchor="middle">símbolo</text>
+<text x="580.0" y="74.0" class="t t-xs t-b t-m" text-anchor="middle">p</text>
+<text x="650.0" y="74.0" class="t t-xs t-b t-m" text-anchor="middle">−log₂ p</text>
+<text x="730.0" y="74.0" class="t t-xs t-b t-m" text-anchor="middle">largo ⌈·⌉</text>
+<rect x="474.0" y="86.0" width="400.0" height="30.0" rx="6" class="caja" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1"/>
+<text x="510.0" y="106.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">a</text>
+<text x="580.0" y="106.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">0,4</text>
+<text x="650.0" y="106.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">1,32</text>
+<text x="730.0" y="106.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">2</text>
+<rect x="474.0" y="120.0" width="400.0" height="30.0" rx="6" class="caja" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1"/>
+<text x="510.0" y="140.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">b</text>
+<text x="580.0" y="140.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">0,3</text>
+<text x="650.0" y="140.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">1,74</text>
+<text x="730.0" y="140.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">2</text>
+<rect x="474.0" y="154.0" width="400.0" height="30.0" rx="6" class="caja" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1"/>
+<text x="510.0" y="174.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">c</text>
+<text x="580.0" y="174.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">0,2</text>
+<text x="650.0" y="174.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">2,32</text>
+<text x="730.0" y="174.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">3</text>
+<rect x="474.0" y="188.0" width="400.0" height="30.0" rx="6" class="caja" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1"/>
+<text x="510.0" y="208.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">d</text>
+<text x="580.0" y="208.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">0,1</text>
+<text x="650.0" y="208.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">3,32</text>
+<text x="730.0" y="208.0" class="t t-s" text-anchor="middle" style="font-family:var(--f-mono)">4</text>
+<text x="230.0" y="244.0" class="t t-s t-b" text-anchor="middle">entropía 1,750 bits · código prefijo 1,75 bits</text>
+<text x="230.0" y="266.0" class="t t-s t-m" text-anchor="middle">suma de Kraft 1 (completo)</text>
+<text x="670.0" y="244.0" class="t t-s t-b" text-anchor="middle">entropía 1,846 bits · código prefijo 2,40 bits</text>
+<text x="670.0" y="266.0" class="t t-s t-m" text-anchor="middle">suma de Kraft 0,6875 (sobra espacio)</text>
+<rect x="25.0" y="296.0" width="850.0" height="80.0" rx="6" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.2"/>
+<text x="450.0" y="322.0" class="t t-s" text-anchor="middle">de código a probabilidad:  q(x) = 2^(−largo(x))  suma ≤ 1 por Kraft → es una distribución</text>
+<text x="450.0" y="344.0" class="t t-s" text-anchor="middle">de probabilidad a código:  largo(x) = ⌈−log₂ q(x)⌉  (prefijo) o −log₂ q(x) con aritmético</text>
+<text x="450.0" y="366.0" class="t t-s t-b" text-anchor="middle">Mejor modelo q ⇔ mejor compresor: cada bit ahorrado es una probabilidad que subió.</text>
+</svg></div><figcaption><b>Una probabilidad es un código y un código es una probabilidad.</b> A la izquierda, con probabilidades que son potencias de <span class="math">1/2</span> los largos <span class="math">-\log_2 p</span> son enteros y el código prefijo es exacto. A la derecha, con probabilidades cualesquiera, los largos se redondean hacia arriba y se pierde hasta un bit por símbolo; el codificador aritmético evita ese redondeo.</figcaption></figure><div class="prose"><p>La consecuencia práctica es una prueba de compresión para cualquier modelo: no hace falta escribir el compresor, basta <b>sumar <span class="math">-\log_2 q</span></b> de los símbolos reales. Es lo que hace el laboratorio de esta sección. Y la consecuencia histórica, más sorprendente: en 2023, Delétang y colaboradores (<i>Language Modeling Is Compression</i>, arXiv 2309.10668) mostraron que Chinchilla 70B, un modelo de lenguaje entrenado solo con texto, conectado a un codificador aritmético comprime parches de imágenes de <b>ImageNet</b> (una colección pública de millones de fotos etiquetadas) al 43,4 % de su tamaño (<b>PNG</b>, <i>Portable Network Graphics</i>, el formato de imágenes sin pérdida del capítulo 7: 58,5 %) y muestras de audio de <b>LibriSpeech</b> (una colección pública de libros leídos en voz alta, en inglés) al 16,4 % (<b>FLAC</b>, <i>Free Lossless Audio Codec</i>, códec de audio sin pérdida: 30,3 %). Un modelo bueno es un compresor bueno, aunque no se haya entrenado para ello. El <b>Premio Hutter</b> (<i>Hutter Prize</i>) lleva la tesis al extremo: da dinero a quien comprima mejor un fragmento fijo de Wikipedia, con el argumento de que comprimir bien es entender bien.</p></div></section>
+<section><h2>Bits por carácter y perplejidad: la misma medida con otro nombre</h2><div class="prose"><p>La medida de calidad de un modelo <span class="math">q</span> sobre un texto <span class="math">x_1^n</span> es la <b>entropía cruzada por símbolo</b>,</p><div class="math-display">\widehat{H}(p,q) = -\frac{1}{n}\sum_{i=1}^{n} \log_2 q(x_i \mid x_{&lt;i}),</div><p>en <b>bits por carácter</b> (<i>bits per character</i>, bpc) o, para bytes, bits por byte. En lenguaje natural la gente del aprendizaje automático reporta otra cantidad: la <b>perplejidad</b> (<i>perplexity</i>),</p><div class="math-display">\mathrm{PP} = 2^{\widehat{H}(p,q)}.</div><p>Son <b>la misma medida con otro nombre</b>: una es el logaritmo de la otra. La perplejidad tiene una lectura inmejorable: es el número de opciones igual de probables entre las que el modelo está dudando, en promedio. Un modelo que no sabe nada de un alfabeto de 256 bytes duda entre 256 y tiene 8 bits por byte. Si baja a 2,03 bits por byte, es como si en cada paso dudara entre <span class="math">2^{2{,}03} \approx 4{,}1</span> opciones.</p></div><figure class="fig fig-comparacion" id="09-diagrama-3"><div class="lienzo"><svg viewBox="0 0 900 410" style="min-width:760px" role="img" aria-label="Bits por byte de cada compresor del curso sobre el Quijote completo, con la perplejidad equivalente 2 elevado a los bits. Código fijo de 8 bits: 8,000 y perplejidad 256. Orden 0 (v2): 4,529 y 23,1. LZ77 más aritmético (v3): 3,634. gzip: 2,93. xz: 2,28. bzip2: 2,18. v4 con contexto de orden 4: 2,033 y perplejidad 4,1. Cuanto más abajo, mejor predice." xmlns="http://www.w3.org/2000/svg"><defs><marker id="l9c-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="l9c-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="l9c-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker><marker id="l9c-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker></defs>
+<text x="20.0" y="22.0" class="t t-xs t-b t-m" text-anchor="start">BITS POR BYTE Y PERPLEJIDAD: LA MISMA MEDIDA (QUIJOTE COMPLETO)</text>
+<line x1="80.0" y1="90.0" x2="840.0" y2="90.0" style="stroke:var(--ink);stroke-width:1.5"/>
+<line x1="840.0" y1="86.0" x2="840.0" y2="94.0" style="stroke:var(--ink);stroke-width:1.2"/>
+<text x="840.0" y="78.0" class="t t-s t-m" text-anchor="middle">0</text>
+<text x="840.0" y="112.0" class="t t-xs t-m" text-anchor="middle">1</text>
+<line x1="745.0" y1="86.0" x2="745.0" y2="94.0" style="stroke:var(--ink);stroke-width:1.2"/>
+<text x="745.0" y="78.0" class="t t-s t-m" text-anchor="middle">1</text>
+<text x="745.0" y="112.0" class="t t-xs t-m" text-anchor="middle">2</text>
+<line x1="650.0" y1="86.0" x2="650.0" y2="94.0" style="stroke:var(--ink);stroke-width:1.2"/>
+<text x="650.0" y="78.0" class="t t-s t-m" text-anchor="middle">2</text>
+<text x="650.0" y="112.0" class="t t-xs t-m" text-anchor="middle">4</text>
+<line x1="555.0" y1="86.0" x2="555.0" y2="94.0" style="stroke:var(--ink);stroke-width:1.2"/>
+<text x="555.0" y="78.0" class="t t-s t-m" text-anchor="middle">3</text>
+<text x="555.0" y="112.0" class="t t-xs t-m" text-anchor="middle">8</text>
+<line x1="460.0" y1="86.0" x2="460.0" y2="94.0" style="stroke:var(--ink);stroke-width:1.2"/>
+<text x="460.0" y="78.0" class="t t-s t-m" text-anchor="middle">4</text>
+<text x="460.0" y="112.0" class="t t-xs t-m" text-anchor="middle">16</text>
+<line x1="365.0" y1="86.0" x2="365.0" y2="94.0" style="stroke:var(--ink);stroke-width:1.2"/>
+<text x="365.0" y="78.0" class="t t-s t-m" text-anchor="middle">5</text>
+<text x="365.0" y="112.0" class="t t-xs t-m" text-anchor="middle">32</text>
+<line x1="270.0" y1="86.0" x2="270.0" y2="94.0" style="stroke:var(--ink);stroke-width:1.2"/>
+<text x="270.0" y="78.0" class="t t-s t-m" text-anchor="middle">6</text>
+<text x="270.0" y="112.0" class="t t-xs t-m" text-anchor="middle">64</text>
+<line x1="175.0" y1="86.0" x2="175.0" y2="94.0" style="stroke:var(--ink);stroke-width:1.2"/>
+<text x="175.0" y="78.0" class="t t-s t-m" text-anchor="middle">7</text>
+<text x="175.0" y="112.0" class="t t-xs t-m" text-anchor="middle">128</text>
+<line x1="80.0" y1="86.0" x2="80.0" y2="94.0" style="stroke:var(--ink);stroke-width:1.2"/>
+<text x="80.0" y="78.0" class="t t-s t-m" text-anchor="middle">8</text>
+<text x="80.0" y="112.0" class="t t-xs t-m" text-anchor="middle">256</text>
+<text x="68.0" y="78.0" class="t t-xs t-m" text-anchor="end">bits/byte</text>
+<text x="68.0" y="112.0" class="t t-xs t-m" text-anchor="end">perplejidad</text>
+<text x="836.0" y="60.0" class="t t-s t-b" text-anchor="end" style="fill:var(--good)">→ mejor modelo</text>
+<line x1="80.0" y1="94.0" x2="80.0" y2="140.0" style="stroke:var(--line);stroke-width:1" stroke-dasharray="3 3"/>
+<circle cx="80.0" cy="140.0" r="5" style="fill:var(--muted);stroke:var(--paper);stroke-width:1.5"/>
+<text x="94.0" y="144.0" class="t t-s" text-anchor="start">código fijo: 8,000  (perpl, 256,0)</text>
+<line x1="406.3" y1="94.0" x2="406.3" y2="168.0" style="stroke:var(--line);stroke-width:1" stroke-dasharray="3 3"/>
+<circle cx="406.3" cy="168.0" r="5" style="fill:var(--muted);stroke:var(--paper);stroke-width:1.5"/>
+<text x="392.3" y="172.0" class="t t-s" text-anchor="end">v1 Huffman: 4,565  (perpl, 23,7)</text>
+<line x1="409.7" y1="94.0" x2="409.7" y2="196.0" style="stroke:var(--line);stroke-width:1" stroke-dasharray="3 3"/>
+<circle cx="409.7" cy="196.0" r="7" style="fill:var(--accent);stroke:var(--paper);stroke-width:1.5"/>
+<text x="395.7" y="200.0" class="t t-s" text-anchor="end">v2 aritmético orden 0: 4,529  (perpl, 23,1)</text>
+<line x1="494.8" y1="94.0" x2="494.8" y2="224.0" style="stroke:var(--line);stroke-width:1" stroke-dasharray="3 3"/>
+<circle cx="494.8" cy="224.0" r="7" style="fill:var(--accent);stroke:var(--paper);stroke-width:1.5"/>
+<text x="480.8" y="228.0" class="t t-s" text-anchor="end">v3 LZ77 + aritmético: 3,634  (perpl, 12,4)</text>
+<line x1="561.7" y1="94.0" x2="561.7" y2="252.0" style="stroke:var(--line);stroke-width:1" stroke-dasharray="3 3"/>
+<circle cx="561.7" cy="252.0" r="5" style="fill:var(--muted);stroke:var(--paper);stroke-width:1.5"/>
+<text x="547.7" y="256.0" class="t t-s" text-anchor="end">gzip -9: 2,930  (perpl, 7,6)</text>
+<line x1="568.3" y1="94.0" x2="568.3" y2="280.0" style="stroke:var(--line);stroke-width:1" stroke-dasharray="3 3"/>
+<circle cx="568.3" cy="280.0" r="5" style="fill:var(--muted);stroke:var(--paper);stroke-width:1.5"/>
+<text x="554.3" y="284.0" class="t t-s" text-anchor="end">zstd -3: 2,860  (perpl, 7,3)</text>
+<line x1="623.4" y1="94.0" x2="623.4" y2="308.0" style="stroke:var(--line);stroke-width:1" stroke-dasharray="3 3"/>
+<circle cx="623.4" cy="308.0" r="5" style="fill:var(--muted);stroke:var(--paper);stroke-width:1.5"/>
+<text x="609.4" y="312.0" class="t t-s" text-anchor="end">xz -9: 2,280  (perpl, 4,9)</text>
+<line x1="632.9" y1="94.0" x2="632.9" y2="336.0" style="stroke:var(--line);stroke-width:1" stroke-dasharray="3 3"/>
+<circle cx="632.9" cy="336.0" r="5" style="fill:var(--muted);stroke:var(--paper);stroke-width:1.5"/>
+<text x="618.9" y="340.0" class="t t-s" text-anchor="end">bzip2 -9: 2,180  (perpl, 4,5)</text>
+<line x1="646.9" y1="94.0" x2="646.9" y2="364.0" style="stroke:var(--line);stroke-width:1" stroke-dasharray="3 3"/>
+<circle cx="646.9" cy="364.0" r="7" style="fill:var(--good);stroke:var(--paper);stroke-width:1.5"/>
+<text x="632.9" y="368.0" class="t t-s" text-anchor="end">v4 contexto orden 4: 2,033  (perpl, 4,1)</text>
+<rect x="25.0" y="372.0" width="850.0" height="0.1" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:0"/>
+<text x="450.0" y="396.0" class="t t-s t-m" text-anchor="middle">H₀ = 4,527 bits/byte (perplejidad 23,1): lo mejor que se hace mirando solo frecuencias. Cada contexto que se usa la baja.</text>
+</svg></div><figcaption><b>Bits por byte y perplejidad: los compresores del curso sobre el Quijote completo.</b> El eje de arriba mide bits por byte y el de abajo, la perplejidad equivalente. Cada versión del compresor y cada compresor externo es un punto: el que predice mejor queda más a la derecha.</figcaption></figure><div class="prose"><p>Hay tres cuidados al comparar cifras de distintos lugares:</p><ul><li><b>Las unidades.</b> Los modelos de lenguaje predicen <b>tokens</b> (trozos de palabras), no caracteres. Una pérdida de <span class="math">\ell</span> nats por token en un texto con <span class="math">t</span> bytes por token en promedio equivale a <span class="math">\ell/(t \ln 2)</span> bits por byte. Con <span class="math">\ell = 2</span> y <span class="math">t = 4</span> salen 0,72 bits por byte (un ejemplo ilustrativo). La perplejidad <b>por token</b> y la perplejidad <b>por carácter</b> no se comparan.</li><li><b>La base del logaritmo.</b> Con logaritmo natural, <span class="math">\mathrm{PP} = e^{\ell}</span> y la entropía queda en nats; el valor de <span class="math">\mathrm{PP}</span> es el mismo.</li><li><b>Lo que se paga por el modelo.</b> En un compresor completo hay que contar también el tamaño del modelo y del decodificador (esa es la regla del Premio Hutter). Un modelo que memoriza el texto tiene bits por carácter casi cero y no comprime nada.</li></ul></div></section>
+<section><h2>Un modelo de lenguaje como compresor: el compresor, versión 4</h2><div class="prose"><p>La versión 4 del compresor deja el codificador de la v2 como está y cambia <b>solo el modelo</b>. El modelo de orden 0 de <code>aritmetico.py</code> se reemplaza por uno que mira los últimos 1 a 4 bytes. Para cada contexto guarda qué bytes lo siguieron y cuántas veces, y combina los órdenes con la regla de Witten y Bell del <a href="07-diccionarios-y-contexto.html">capítulo 7</a>: cada orden reparte su probabilidad entre lo que vio y un escape que pasa al orden siguiente. El resultado es una distribución sobre los 256 bytes que se convierte en una tabla de enteros para el codificador.</p><p>El modelo cumple la interfaz que fijó el capítulo 6: una propiedad <code>total</code> y tres métodos, <code>intervalo(s)</code> (el tramo de la tabla que ocupa el byte <span class="math">s</span>), <code>simbolo(objetivo)</code> (qué byte ocupa un punto de la tabla, que es lo que necesita el decodificador) y <code>actualizar(s)</code> (aprender del byte que acaba de pasar). Por eso <code>comprimir_aritmetico</code> y <code>descomprimir_aritmetico</code> no se tocan. Una decisión de ingeniería: para no recorrer los 256 bytes en cada paso, solo los bytes que algún contexto ha visto reciben una cuenta propia (1 más la parte entera de <span class="math">65.280\cdot P</span>) y el resto vale 1, así que cada consulta recorre unos pocos bytes. Guarda este programa como <code>predecir.py</code> en la carpeta <code>informacion</code>, junto a <code>aritmetico.py</code>:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln"># predecir.py</span>
+<span class="ln">"""Compresor v4: un modelo que predice el siguiente byte a partir del contexto (capítulo 9).</span>
+<span class="ln"></span>
+<span class="ln">`aritmetico.py` (la v2) no se toca. Lo único que cambia es el modelo que se le enchufa: en lugar de</span>
+<span class="ln">contar cuántas veces aparece cada byte (orden 0), mira los últimos 1 a 4 bytes y mezcla lo que</span>
+<span class="ln">cada contexto sabe. Tiene la misma interfaz que `ModeloAdaptativo`: `total`, `intervalo(s)`,</span>
+<span class="ln">`simbolo(objetivo)` y `actualizar(s)`.</span>
+<span class="ln"></span>
+<span class="ln">La mezcla es la de Witten y Bell (la idea de PPM): cada contexto reparte su probabilidad entre los</span>
+<span class="ln">bytes que ya vio seguir y una parte de «escape» que deja pasar al contexto más corto. Si un contexto</span>
+<span class="ln">vio n bytes, d de ellos distintos, el byte s recibe  c(s) / (n + d)  y el escape vale  d / (n + d).</span>
+<span class="ln">Lo que queda al final se reparte parejo entre los 256 bytes.</span>
+<span class="ln"></span>
+<span class="ln">Uso:  python predecir.py quijote.txt            (mide la v4 y comprueba que se descomprime igual)</span>
+<span class="ln">      python predecir.py quijote.txt 2          (con contextos de hasta 2 bytes)</span>
+<span class="ln">"""</span>
+<span class="ln">import sys</span>
+<span class="ln">import time</span>
+<span class="ln">from bisect import bisect_left</span>
+<span class="ln"></span>
+<span class="ln">from aritmetico import comprimir_aritmetico, descomprimir_aritmetico</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">class ModeloContexto:</span>
+<span class="ln">    """Predice el siguiente byte mezclando contextos de orden `orden` hasta 0 (Witten-Bell).</span>
+<span class="ln"></span>
+<span class="ln">    Para el codificador aritmético la predicción tiene que ser una tabla de enteros: cada byte</span>
+<span class="ln">    recibe 1 más la parte entera de MASA * probabilidad, y el total nunca pasa de 65.536.</span>
+<span class="ln">    Solo los bytes que algún contexto ha visto tienen un valor propio; los demás valen 1, así</span>
+<span class="ln">    que cada consulta recorre unos pocos bytes y no los 256."""</span>
+<span class="ln"></span>
+<span class="ln">    MASA = 65536 - 256</span>
+<span class="ln">    UMBRAL = 0.01           # si el escape que queda pesa menos, no se baja más de orden</span>
+<span class="ln"></span>
+<span class="ln">    def __init__(self, orden=4):</span>
+<span class="ln">        self.orden = orden</span>
+<span class="ln">        self.tablas = [{} for _ in range(orden + 1)]   # tablas[k][contexto] = [n, {byte: cuenta}]</span>
+<span class="ln">        self.mascaras = [(1 &lt;&lt; (8 * k)) - 1 for k in range(orden + 1)]</span>
+<span class="ln">        self.historia = 0</span>
+<span class="ln">        self._listo = False</span>
+<span class="ln">        self._total = 0</span>
+<span class="ln"></span>
+<span class="ln">    def _preparar(self):</span>
+<span class="ln">        acumulado, resto = {}, 1.0</span>
+<span class="ln">        for k in range(self.orden, -1, -1):</span>
+<span class="ln">            ctx = self.tablas[k].get(self.historia &amp; self.mascaras[k])</span>
+<span class="ln">            if ctx is None:</span>
+<span class="ln">                continue</span>
+<span class="ln">            n, vistos = ctx</span>
+<span class="ln">            d = len(vistos)</span>
+<span class="ln">            parte = resto / (n + d)</span>
+<span class="ln">            for s, c in vistos.items():</span>
+<span class="ln">                acumulado[s] = acumulado.get(s, 0.0) + c * parte</span>
+<span class="ln">            resto *= d / (n + d)</span>
+<span class="ln">            if resto &lt; self.UMBRAL:</span>
+<span class="ln">                break</span>
+<span class="ln">        self.simbolos = sorted(acumulado)</span>
+<span class="ln">        self.valores = [int(self.MASA * acumulado[s]) for s in self.simbolos]</span>
+<span class="ln">        previo, suma = [0], 0</span>
+<span class="ln">        for v in self.valores:</span>
+<span class="ln">            suma += v</span>
+<span class="ln">            previo.append(suma)</span>
+<span class="ln">        self.previo = previo</span>
+<span class="ln">        self._total = 256 + suma</span>
+<span class="ln">        self._listo = True</span>
+<span class="ln"></span>
+<span class="ln">    @property</span>
+<span class="ln">    def total(self):</span>
+<span class="ln">        if not self._listo:</span>
+<span class="ln">            self._preparar()</span>
+<span class="ln">        return self._total</span>
+<span class="ln"></span>
+<span class="ln">    def intervalo(self, s):</span>
+<span class="ln">        if not self._listo:</span>
+<span class="ln">            self._preparar()</span>
+<span class="ln">        i = bisect_left(self.simbolos, s)</span>
+<span class="ln">        extra = self.valores[i] if i &lt; len(self.simbolos) and self.simbolos[i] == s else 0</span>
+<span class="ln">        bajo = s + self.previo[i]</span>
+<span class="ln">        return bajo, bajo + 1 + extra, self._total</span>
+<span class="ln"></span>
+<span class="ln">    def simbolo(self, objetivo):</span>
+<span class="ln">        if not self._listo:</span>
+<span class="ln">            self._preparar()</span>
+<span class="ln">        for i, t in enumerate(self.simbolos):</span>
+<span class="ln">            if objetivo &lt; t + self.previo[i]:</span>
+<span class="ln">                return objetivo - self.previo[i]          # cae en el hueco antes de t</span>
+<span class="ln">            if objetivo &lt; t + self.previo[i] + 1 + self.valores[i]:</span>
+<span class="ln">                return t</span>
+<span class="ln">        return objetivo - self.previo[-1]</span>
+<span class="ln"></span>
+<span class="ln">    def actualizar(self, s):</span>
+<span class="ln">        for k in range(self.orden + 1):</span>
+<span class="ln">            clave = self.historia &amp; self.mascaras[k]</span>
+<span class="ln">            ctx = self.tablas[k].get(clave)</span>
+<span class="ln">            if ctx is None:</span>
+<span class="ln">                ctx = self.tablas[k][clave] = [0, {}]</span>
+<span class="ln">            ctx[0] += 1</span>
+<span class="ln">            ctx[1][s] = ctx[1].get(s, 0) + 1</span>
+<span class="ln">        self.historia = ((self.historia &lt;&lt; 8) | s) &amp; self.mascaras[-1]</span>
+<span class="ln">        self._listo = False</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def comprimir(datos: bytes, orden=4) -&gt; bytes:</span>
+<span class="ln">    """v4: el mismo codificador aritmético de la v2 con el modelo de contexto."""</span>
+<span class="ln">    return comprimir_aritmetico(datos, ModeloContexto(orden))</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def descomprimir(paquete: bytes, orden=4) -&gt; bytes:</span>
+<span class="ln">    return descomprimir_aritmetico(paquete, ModeloContexto(orden))</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">if __name__ == "__main__":</span>
+<span class="ln">    datos = open(sys.argv[1], "rb").read()</span>
+<span class="ln">    orden = int(sys.argv[2]) if len(sys.argv) &gt; 2 else 4</span>
+<span class="ln">    t0 = time.time()</span>
+<span class="ln">    paquete = comprimir(datos, orden)</span>
+<span class="ln">    print(f"original: {len(datos)} bytes")</span>
+<span class="ln">    print(f"v4 contexto de orden {orden}: {len(paquete)} bytes ({8 * len(paquete) / len(datos):.4f} bits/byte); {time.time() - t0:.1f} s")</span>
+<span class="ln">    assert descomprimir(paquete, orden) == datos</span>
+<span class="ln">    print(f"descomprime igual al original; {time.time() - t0:.1f} s en total")</span></code></pre><button type="button" class="ver-todo" aria-expanded="false">Ver las 120 líneas</button><button type="button" class="copiar copiar-todo">Copiar</button></div><p>La parte importante es corta: la clase <code>ModeloContexto</code> es el <b>predictor</b>; <code>comprimir</code> y <code>descomprimir</code> son una línea cada una. Un modelo de lenguaje con redes neuronales entra por el mismo agujero: una clase con esas cuatro piezas que, en lugar de contar bytes, evalúe una red. Es lo que hicieron Delétang y colaboradores, y lo que muestra el laboratorio con una red de juguete.</p></div><div class="lab" id="09-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Tres predictores de la siguiente letra (frecuencias, orden 2 y una red pequeña) conectados al mismo codificador aritmético: mira los bits por carácter de cada uno</h3></div><p class="hint">El laboratorio pone tres predictores a leer el mismo texto, uno carácter a la vez, y suma los bits que cada uno le costaría al codificador aritmético: <span class="math">-\log_2 p</span> del carácter que salió. Con el párrafo del curso (554 caracteres, 34 distintos) salen 4,360 bits por carácter para las frecuencias, 3,999 para el contexto de orden 2 y 4,087 para la red de 24 neuronas, que aprende mientras lee. Cambia el orden del contexto: con tan poco texto, los órdenes altos casi no ayudan. Pulsa «Más Quijote» y los contextos empiezan a pagar. Después pon 10, 20 o 50 pasadas de entrenamiento: la red aprende la estadística de este texto y baja a cerca de 3 bits por carácter (3,02 con 10 pasadas, 2,95 con 20 y 3,07 con 50), pero sus 2.554 pesos, a 16 bits cada uno, suman unos 40.000 bits, mucho más que lo que ahorran, y el decodificador no los tiene. No es memorización: 24 neuronas no alcanzan para guardar el texto; el costo del modelo pesa igual.</p><style>
+[id="09-lab-1"] .t9l1-caja{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px;min-width:0;margin-top:12px}
+[id="09-lab-1"] .t9l1-rot{font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:block;margin:0 0 6px}
+[id="09-lab-1"] textarea{width:100%;box-sizing:border-box;font:500 .85rem var(--f-mono);padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);min-height:70px;resize:vertical}
+[id="09-lab-1"] .t9l1-pan{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;align-items:start}
+[id="09-lab-1"] svg{width:100%;height:auto;display:block}
+[id="09-lab-1"] svg text{font:500 11px var(--f-mono);fill:var(--muted)}
+[id="09-lab-1"] table.t9l1-t{border-collapse:collapse;font:500 .78rem var(--f-mono);width:100%}
+[id="09-lab-1"] .t9l1-t th{font:600 .66rem var(--f-display);color:var(--muted);text-align:right;padding:2px 5px;background:var(--paper)}
+[id="09-lab-1"] .t9l1-t th:first-child,[id="09-lab-1"] .t9l1-t td:first-child{text-align:left}
+[id="09-lab-1"] .t9l1-t td{padding:3px 5px;text-align:right;border-top:1px solid var(--line)}
+[id="09-lab-1"] .t9l1-vista{font:500 .9rem var(--f-mono);line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere;max-height:200px;overflow:auto}
+[id="09-lab-1"] .t9l1-vista span{border-radius:3px}
+</style>
+<div class="opciones">
+  <label>Texto (hasta 3.000 caracteres)
+    <textarea id="t9l1-txt" spellcheck="false" aria-label="Texto para los tres predictores"></textarea>
+  </label>
+  <label>Orden del predictor de contexto
+    <select id="t9l1-ord"><option>1</option><option selected>2</option><option>3</option><option>4</option></select>
+  </label>
+  <label>Pasadas de entrenamiento de la red antes de medir
+    <select id="t9l1-pas"><option value="0" selected>0 (aprende mientras lee)</option><option value="10">10 sobre el mismo texto</option><option value="50">50 sobre el mismo texto</option></select>
+  </label>
+  <label>Colorear el texto según la sorpresa de
+    <select id="t9l1-col"><option value="0">Frecuencias</option><option value="1" selected>Contexto</option><option value="2">Red pequeña</option></select>
+  </label>
+</div>
+<div class="btns" role="group" aria-label="Textos">
+  <button type="button" class="primary" id="t9l1-par">Volver al párrafo</button>
+  <button type="button" id="t9l1-mas">Más Quijote (unos 2.700 caracteres)</button>
+</div>
+<div class="t9l1-pan">
+  <div class="t9l1-caja"><span class="t9l1-rot">Bits por carácter acumulados, a lo largo del texto</span>
+    <svg id="t9l1-g" viewBox="0 0 400 252" role="img" aria-label="Bits por carácter acumulados de cada predictor a lo largo del texto"></svg></div>
+  <div class="t9l1-caja"><span class="t9l1-rot">Los tres predictores, el mismo codificador aritmético</span>
+    <table class="t9l1-t" id="t9l1-tbl" aria-label="Bits, bits por carácter, perplejidad y bytes de cada predictor"></table></div>
+</div>
+<div class="t9l1-caja"><span class="t9l1-rot">Texto: más oscuro = más sorpresa para ese predictor</span><div class="t9l1-vista" id="t9l1-vista"></div></div>
+<div class="readout texto" id="t9l1-out" aria-live="polite"><span>Cargando…</span></div>
+<p class="hint">Cada predictor reparte probabilidad entre los caracteres del texto (el alfabeto es el del propio texto) antes de ver el siguiente, y el codificador aritmético gastaría −log₂ p bits en el que sale; el laboratorio suma esos costos (el archivo real mide ese total más unos 2 bits). Frecuencias: conteos que empiezan en 1 y crecen con lo leído. Contexto: los últimos k caracteres, mezclados con los contextos más cortos al estilo PPM (Witten-Bell). Red pequeña: dos caracteres de contexto, 24 neuronas tanh y una salida softmax, entrenada con descenso de gradiente (paso 0,2, pesos iniciales con mulberry32, semilla 42) mientras lee. Con «pasadas» la red repasa el texto antes de medir: ese número no es una compresión, porque el que descomprime no tiene esos pesos. El texto se queda en tu navegador.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Mide la versión 4 sobre el libro completo y sube el orden del contexto</h3></div><p>Con <code>aritmetico.py</code>, <code>predecir.py</code> y <code>quijote.txt</code> en la carpeta <code>informacion</code>, ejecuta el compresor con el orden por omisión (4) y con otros. Cada corrida comprime y comprueba que al descomprimir sale el mismo archivo; tarda de uno a un par de minutos según el equipo, y consume unos cientos de MB de memoria.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><div class="cmd-l"><code>Set-Location $HOME\informacion</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>py predecir.py quijote.txt</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>py predecir.py quijote.txt 2</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>py predecir.py quijote.txt 5</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>cd ~/informacion</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 predecir.py quijote.txt</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 predecir.py quijote.txt 2</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 predecir.py quijote.txt 5</code><button type="button" class="copiar">Copiar</button></div></div></div><p><b>Qué observar:</b> con el orden 4 (el de omisión), el libro pasa de 2.225.777 a <b>565.665 bytes</b>, 2,033 bits por byte (perplejidad 4,1); la compresión tarda unos 40 segundos y la comprobación otro tanto. Eso es menos que la v2 (1.259.918 bytes, 4,529 bits), que la v3 (1.011.059, 3,634) y que <code>bzip2</code> (605.962, 2,178) y <code>xz</code> (634.324, 2,28): un compresor de 60 líneas de Python con un modelo que mira cuatro bytes atrás supera a los programas de la terminal. Con orden 2 son 753.554 bytes (2,709), con orden 3, 631.383 (2,269) y con orden 5, 552.535 (1,986): cada byte de contexto baja el costo, con rendimientos decrecientes y con más memoria. Fíjate en que el orden 3 (2,269) queda por encima de la entropía condicional <span class="math">H_3 = 2{,}172</span> del capítulo 2: aquella cifra se calculó con los conteos del libro entero ya conocidos, y el compresor tiene que <b>aprender mientras lee</b>. Y prueba con el texto corto (<code>parrafo.txt</code>, 566 bytes, el del capítulo 1): da 334 bytes contra 335 de la v2, casi lo mismo. Con poco texto no hay contexto que aprender.</p></div></section>
+<section><h2>Longitud mínima de descripción (MDL): elegir el modelo que más comprime los datos</h2><div class="prose"><p>Si un modelo y un código son lo mismo, <b>elegir entre modelos es elegir entre códigos</b>. Es el <b>principio de longitud mínima de descripción</b> (<i>minimum description length</i>, MDL), de Jorma Rissanen (1978): entre los modelos posibles, el mejor es el que permite escribir <b>más corto</b> el modelo <i>más</i> los datos vistos a través del modelo. Se trata de un código <b>en dos partes</b> (<i>two-part code</i>):</p><div class="math-display">L(\text{datos}) = L(M) + L(D \mid M),</div><p>donde <span class="math">L(M)</span> son los bits para describir el modelo <span class="math">M</span> y <span class="math">L(D \mid M) = -\log_2 P(D \mid M)</span> son los bits para escribir los datos con ese modelo (la parte de «errores»). Un modelo demasiado simple tiene <span class="math">L(M)</span> pequeño y <span class="math">L(D\mid M)</span> enorme, porque deja mucho sin explicar; uno demasiado complejo tiene <span class="math">L(D\mid M)</span> casi cero, pero <span class="math">L(M)</span> tan grande que no compensa: <b>memoriza</b>. El mínimo está en medio. Es la navaja de Occam con unidades.</p><p>Por qué no es una regla arbitraria: si los modelos se escriben con un código prefijo, <span class="math">L(M) = -\log_2 P(M)</span> para alguna distribución <span class="math">P(M)</span> sobre modelos (Kraft, otra vez), y minimizar <span class="math">L(M) + L(D\mid M)</span> es minimizar <span class="math">-\log_2 [P(M)\,P(D \mid M)]</span>, es decir, <b>maximizar la probabilidad <i>a posteriori</b></i> del modelo. MDL y la inferencia bayesiana (la estimación <b>MAP</b>, <i>maximum a posteriori</i>) coinciden: el <i>prior</i> (<i>a priori</i>: lo que se supone del modelo antes de ver los datos) <span class="math">P(M)</span> es el costo de describir <span class="math">M</span>. Y una aproximación famosa del costo del modelo sale del mismo razonamiento: estimar cada parámetro con la precisión que dan <span class="math">n</span> datos, <span class="math">1/\sqrt{n}</span>, cuesta <span class="math">\tfrac12\log_2 n</span> bits, así que un modelo con <span class="math">k</span> parámetros cuesta unos <span class="math">\tfrac{k}{2}\log_2 n</span>. Es, salvo constantes, el <b>criterio de Schwarz o BIC</b> (<i>Bayesian Information Criterion</i>, criterio de información bayesiano; 1978).</p></div><figure class="fig fig-comparacion" id="09-diagrama-4"><div class="lienzo"><svg viewBox="0 0 900 420" style="min-width:760px" role="img" aria-label="Longitud mínima de descripción con polinomios de grado 0 a 8 sobre 20 puntos de una cúbica con ruido. Los bits de los errores bajan al subir el grado, los bits del modelo suben, y su suma tiene un mínimo en el grado 3. Un modelo demasiado simple paga errores enormes; uno demasiado complejo paga por describirse a sí mismo." xmlns="http://www.w3.org/2000/svg"><defs><marker id="l9d-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="l9d-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="l9d-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker><marker id="l9d-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker></defs>
+<text x="20.0" y="22.0" class="t t-xs t-b t-m" text-anchor="start">MDL: DESCRIBIR EL MODELO Y DESPUÉS LOS ERRORES</text>
+<line x1="90.0" y1="325.7" x2="640.0" y2="325.7" style="stroke:var(--line);stroke-width:1"/>
+<text x="82.0" y="329.7" class="t t-s t-m" text-anchor="end">0</text>
+<line x1="90.0" y1="182.8" x2="640.0" y2="182.8" style="stroke:var(--line);stroke-width:1"/>
+<text x="82.0" y="186.8" class="t t-s t-m" text-anchor="end">100</text>
+<text x="90.0" y="358.0" class="t t-s t-m" text-anchor="middle">0</text>
+<text x="158.8" y="358.0" class="t t-s t-m" text-anchor="middle">1</text>
+<text x="227.5" y="358.0" class="t t-s t-m" text-anchor="middle">2</text>
+<text x="296.2" y="358.0" class="t t-s t-m" text-anchor="middle">3</text>
+<text x="365.0" y="358.0" class="t t-s t-m" text-anchor="middle">4</text>
+<text x="433.8" y="358.0" class="t t-s t-m" text-anchor="middle">5</text>
+<text x="502.5" y="358.0" class="t t-s t-m" text-anchor="middle">6</text>
+<text x="571.2" y="358.0" class="t t-s t-m" text-anchor="middle">7</text>
+<text x="640.0" y="358.0" class="t t-s t-m" text-anchor="middle">8</text>
+<text x="365.0" y="380.0" class="t t-s t-m" text-anchor="middle">grado del polinomio</text>
+<text x="40.0" y="52.0" class="t t-s t-m" text-anchor="start">bits</text>
+<polyline points="90.0,95.8 158.8,100.1 227.5,100.1 296.2,148.0 365.0,148.6 433.8,148.8 502.5,149.6 571.2,152.9 640.0,160.5" style="fill:none;stroke:var(--accent);stroke-width:2.5"/>
+<polyline points="90.0,322.6 158.8,319.5 227.5,316.4 296.2,313.4 365.0,310.3 433.8,307.2 502.5,304.1 571.2,301.0 640.0,297.9" style="fill:none;stroke:var(--warm);stroke-width:2.5"/>
+<polyline points="90.0,92.7 158.8,93.9 227.5,90.8 296.2,135.6 365.0,133.1 433.8,130.3 502.5,128.0 571.2,128.2 640.0,132.8" style="fill:none;stroke:var(--ink);stroke-width:3.5"/>
+<circle cx="296.2" cy="135.6" r="9" style="fill:none;stroke:var(--good);stroke-width:3.5"/>
+<rect x="670.0" y="60.0" width="210.0" height="280.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1.2"/>
+<text x="775.0" y="84.0" class="t t-s t-b" text-anchor="middle">dos partes</text>
+<rect x="682.0" y="98.0" width="22.0" height="14.0" rx="6" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5"/>
+<text x="712.0" y="110.0" class="t t-s" text-anchor="start">errores L(D|M): bajan</text>
+<rect x="682.0" y="124.0" width="22.0" height="14.0" rx="6" class="caja" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1.5"/>
+<text x="712.0" y="136.0" class="t t-s" text-anchor="start">modelo L(M): sube</text>
+<rect x="682.0" y="150.0" width="22.0" height="14.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1.5"/>
+<text x="712.0" y="162.0" class="t t-s" text-anchor="start">total: tiene mínimo</text>
+<text x="775.0" y="200.0" class="t t-s t-b" text-anchor="middle" style="fill:var(--good)">mínimo: grado 3</text>
+<text x="775.0" y="222.0" class="t t-xs t-m" text-anchor="middle">(la curva verdadera es una cúbica)</text>
+<text x="775.0" y="258.0" class="t t-xs t-m" text-anchor="middle">L(M) + L(D|M) = −log₂ P(M)</text>
+<text x="775.0" y="274.0" class="t t-xs t-m" text-anchor="middle">− log₂ P(D | M): el modelo MAP</text>
+<text x="450.0" y="400.0" class="t t-s t-m" text-anchor="middle">datos de ejemplo (los del laboratorio): 20 puntos, ruido 0,15, δ = 0,01, grados 0 a 8. El modelo cuesta ½ log₂ n bits por coeficiente (BIC).</text>
+</svg></div><figcaption><b>MDL con polinomios.</b> Veinte puntos de una cúbica con ruido; el eje horizontal es el grado del polinomio (de 0 a 8, como en el laboratorio). Los bits para escribir los errores (azul) bajan al subir el grado; los bits del modelo (naranja) suben con cada coeficiente; el total (negro) tiene un mínimo, aquí en el grado 3, el verdadero. Datos de ejemplo del curso.</figcaption></figure><div class="lab" id="09-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>MDL: ajusta polinomios de grado creciente a unos puntos y mira cuándo el costo del modelo más el de los errores deja de bajar</h3></div><p class="hint">El laboratorio genera puntos con ruido de una recta, una parábola, un cúbico o una onda, ajusta polinomios por mínimos cuadrados y calcula los dos costos en bits: ½ log₂ n por coeficiente para el modelo, y la longitud gaussiana de los residuos para los errores, con una precisión de 0,01. Mueve el grado: el error de ajuste siempre baja, pero el total sube después del verdadero y el error en puntos nuevos también. Pulsa «Ir al grado que elige MDL». Con pocos puntos o mucho ruido, MDL puede equivocarse (prueba «Otros puntos»): es una regla asintótica, y con <span class="math">n</span> chico el término <span class="math">\tfrac12 \log_2 n</span> solo es una aproximación. Con 20 puntos y ruido 0,15, acierta el grado 3 en unas 70 de cada 100 muestras (con la de partida, la 42, sí).</p><style>
+[id="09-lab-2"] .t9l2-caja{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px;min-width:0;margin-top:12px}
+[id="09-lab-2"] .t9l2-rot{font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:block;margin:0 0 6px}
+[id="09-lab-2"] .t9l2-pan{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;align-items:start}
+[id="09-lab-2"] svg{width:100%;height:auto;display:block}
+[id="09-lab-2"] svg text{font:500 11px var(--f-mono);fill:var(--muted)}
+[id="09-lab-2"] input[type=range]{width:100%}
+</style>
+<div class="opciones">
+  <label>Grado del polinomio: <output id="t9l2-go">3</output>
+    <input type="range" id="t9l2-g" min="0" max="8" step="1" value="3" aria-label="Grado del polinomio">
+  </label>
+  <label>Puntos: <output id="t9l2-no">20</output>
+    <input type="range" id="t9l2-n" min="8" max="40" step="1" value="20" aria-label="Número de puntos">
+  </label>
+  <label>Ruido: <output id="t9l2-so">0,15</output>
+    <input type="range" id="t9l2-s" min="0.02" max="0.4" step="0.01" value="0.15" aria-label="Ruido de los datos">
+  </label>
+  <label>Lo que hay detrás de los puntos
+    <select id="t9l2-f"><option value="1">Una recta</option><option value="2">Una parábola</option><option value="3" selected>Un polinomio de grado 3</option><option value="s">Una onda (seno)</option></select>
+  </label>
+</div>
+<div class="btns" role="group" aria-label="Datos">
+  <button type="button" class="primary" id="t9l2-otra">Otros puntos</button>
+  <button type="button" id="t9l2-mdl">Ir al grado que elige MDL</button>
+</div>
+<div class="t9l2-pan">
+  <div class="t9l2-caja"><span class="t9l2-rot">Los puntos y el polinomio que se ajusta</span>
+    <svg id="t9l2-a" viewBox="0 0 400 240" role="img" aria-label="Puntos con ruido, la curva verdadera y el polinomio ajustado"></svg></div>
+  <div class="t9l2-caja"><span class="t9l2-rot">Bits para describir modelo y errores, según el grado</span>
+    <svg id="t9l2-b" viewBox="0 0 400 240" role="img" aria-label="Bits del modelo, bits de los errores y total, contra el grado del polinomio"></svg></div>
+</div>
+<div class="readout texto" id="t9l2-out" aria-live="polite"><span>Cargando…</span></div>
+<p class="hint">Descripción en dos partes: primero se dice el modelo (un polinomio de grado k tiene k + 1 coeficientes, y el costo asintótico de cada uno es ½ log₂ n bits, el término de BIC) y después los errores, que con una gaussiana cuestan ½ log₂(2πe σ̂²) bits por punto más log₂(1/δ) por la precisión δ = 0,01 con que se anotan; σ̂² es el error cuadrático medio del ajuste, con un piso de δ²/12 (lo que no se puede distinguir de todos modos). El mejor modelo es el que hace mínima la suma. «Error en puntos nuevos» usa 400 puntos que el ajuste no vio, de la misma curva verdadera y el mismo ruido. Grados de 0 a 8. Semilla de partida 42 (mulberry32). Ojo: con pocos puntos MDL a veces falla; con 20 puntos de una cúbica y ruido 0,15, acierta el grado 3 en unas 70 de cada 100 semillas, y la regla mejora con más puntos y menos ruido.</p></div><div class="prose"><p>El mismo razonamiento está debajo de muchas ideas que se ven en aprendizaje automático: <b>regularizar</b> es sumarle a la pérdida un costo por la complejidad del modelo (una penalización L2 equivale a un prior gaussiano sobre los pesos, y una L1, a uno de Laplace), el <b>sobreajuste</b> (<i>overfitting</i>) es pagar menos por los datos de entrenamiento a cambio de un modelo que cuesta de más, y la <b>poda</b> de una red neuronal es una forma de comprimir su descripción. Hinton y van Camp (1993) fueron más allá: propusieron entrenar redes neuronales <b>minimizando la longitud de descripción de sus pesos</b>. Para una exposición completa está el libro de Grünwald (<i>The Minimum Description Length Principle</i>, 2007) y su tutorial gratuito.</p></div></section>
+<section><h2>El cuello de botella de la información</h2><div class="prose"><p>Una última idea con la misma raíz. Se quiere predecir una etiqueta <span class="math">Y</span> (por ejemplo, «gato» o «perro») a partir de una entrada <span class="math">X</span> (una foto), y para eso se calcula una <b>representación</b> intermedia <span class="math">T</span>, un resumen de <span class="math">X</span>. Un buen resumen debe cumplir dos cosas a la vez: <b>comprimir</b> a <span class="math">X</span> (que <span class="math">T</span> sea corta, es decir, que <span class="math">I(X;T)</span> sea pequeña) y <b>conservar lo que sirve</b> para <span class="math">Y</span> (que <span class="math">I(T;Y)</span> sea grande). Naftali Tishby, Fernando Pereira y William Bialek formularon en 1999 el <b>cuello de botella de la información</b> (<i>information bottleneck</i>) como el problema</p><div class="math-display">\min_{p(t\mid x)} \ I(X;T) - \beta\, I(T;Y),</div><p>donde <span class="math">\beta \ge 0</span> fija cuánto se valora conservar frente a comprimir. Con <span class="math">\beta</span> pequeño, <span class="math">T</span> es un resumen drástico; con <span class="math">\beta</span> grande, casi no se pierde nada. Es un problema de tasa-distorsión del <a href="08-compresion-con-perdida.html">capítulo 8</a> con una distorsión muy particular: el costo de reemplazar <span class="math">x</span> por <span class="math">t</span> es la divergencia KL entre lo que <span class="math">x</span> y lo que <span class="math">t</span> dicen sobre <span class="math">y</span>, <span class="math">D(p(y\mid x)\,\|\,p(y\mid t))</span>.</p></div><figure class="fig fig-esquema" id="09-diagrama-5"><div class="lienzo"><svg viewBox="0 0 900 400" style="min-width:760px" role="img" aria-label="El cuello de botella de la información. A la izquierda, la cadena Y a X a T: la representación T debe comprimir a X, con poca información mutua I(X;T), y conservar lo que X dice de Y, con mucha I(T;Y). A la derecha, el plano de la información: la frontera óptima es una curva creciente y cóncava; el parámetro beta fija en qué punto de la curva se queda el modelo. Por la desigualdad del procesamiento de datos I(T;Y) nunca supera I(X;Y)." xmlns="http://www.w3.org/2000/svg"><defs><marker id="l9e-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="l9e-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="l9e-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker><marker id="l9e-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker></defs>
+<text x="20.0" y="22.0" class="t t-xs t-b t-m" text-anchor="start">EL CUELLO DE BOTELLA: COMPRIMIR X SIN PERDER LO QUE DICE DE Y</text>
+<rect x="30.0" y="70.0" width="100.0" height="60.0" rx="6" class="caja" style="fill:var(--card);stroke:var(--muted);stroke-width:1.5"/>
+<text x="80.0" y="96.0" class="t t-b" text-anchor="middle">X</text>
+<text x="80.0" y="116.0" class="t t-s t-m" text-anchor="middle">la entrada</text>
+<rect x="190.0" y="70.0" width="100.0" height="60.0" rx="6" class="caja" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:2"/>
+<text x="240.0" y="96.0" class="t t-b" text-anchor="middle">T</text>
+<text x="240.0" y="116.0" class="t t-s t-m" text-anchor="middle">resumen</text>
+<rect x="350.0" y="70.0" width="100.0" height="60.0" rx="6" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+<text x="400.0" y="96.0" class="t t-b" text-anchor="middle">Y</text>
+<text x="400.0" y="116.0" class="t t-s t-m" text-anchor="middle">la etiqueta</text>
+<line x1="130.0" y1="100.0" x2="190.0" y2="100.0" style="stroke:var(--warm);stroke-width:2.5" marker-end="url(#l9e-w)"/>
+<text x="160.0" y="92.0" class="t t-xs" text-anchor="middle">p(t|x)</text>
+<line x1="290.0" y1="100.0" x2="350.0" y2="100.0" style="stroke:var(--good);stroke-width:2.5" marker-end="url(#l9e-g)"/>
+<text x="320.0" y="92.0" class="t t-xs" text-anchor="middle">p(y|t)</text>
+<rect x="30.0" y="160.0" width="420.0" height="190.0" rx="6" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.2"/>
+<text x="240.0" y="184.0" class="t t-s t-b" text-anchor="middle">el compromiso (Tishby, Pereira y Bialek, 1999)</text>
+<text x="240.0" y="214.0" class="t t" text-anchor="middle" style="font-family:var(--f-mono)">minimizar   I(X;T) − β · I(T;Y)</text>
+<text x="240.0" y="244.0" class="t t-s" text-anchor="middle">I(X;T) pequeña: T es corta (comprime)</text>
+<text x="240.0" y="264.0" class="t t-s" text-anchor="middle">I(T;Y) grande: T conserva lo útil para Y</text>
+<text x="240.0" y="290.0" class="t t-s t-m" text-anchor="middle">β grande: se conserva más · β pequeña: se comprime más</text>
+<text x="240.0" y="320.0" class="t t-s t-m" text-anchor="middle">X → T → Y es una cadena: I(T;Y) ≤ I(X;Y)</text>
+<text x="240.0" y="338.0" class="t t-xs t-m" text-anchor="middle">(desigualdad del procesamiento de datos, cap. 3)</text>
+<line x1="540.0" y1="320.0" x2="860.0" y2="320.0" style="stroke:var(--ink);stroke-width:1.5"/>
+<line x1="540.0" y1="320.0" x2="540.0" y2="90.0" style="stroke:var(--ink);stroke-width:1.5"/>
+<text x="700.0" y="348.0" class="t t-s t-m" text-anchor="middle">I(X;T)  — cuánto se conserva de X</text>
+<text x="500.0" y="200.0" class="t t-s t-m" text-anchor="middle" style="writing-mode:tb">I(T;Y)</text>
+<polyline points="540.0,320.0 547.7,304.4 555.4,290.0 563.1,276.8 570.8,264.6 578.5,253.3 586.2,243.0 593.8,233.5 601.5,224.7 609.2,216.6 616.9,209.1 624.6,202.3 632.3,195.9 640.0,190.1 647.7,184.7 655.4,179.8 663.1,175.2 670.8,171.0 678.5,167.2 686.2,163.6 693.8,160.3 701.5,157.3 709.2,154.5 716.9,151.9 724.6,149.6 732.3,147.4 740.0,145.4 747.7,143.5 755.4,141.8 763.1,140.3 770.8,138.8 778.5,137.5 786.2,136.3 793.8,135.1 801.5,134.1 809.2,133.1 816.9,132.3 824.6,131.4 832.3,130.7 840.0,130.0" style="fill:none;stroke:var(--accent);stroke-width:3"/>
+<line x1="540.0" y1="130.0" x2="860.0" y2="130.0" style="stroke:var(--muted);stroke-width:1.2" stroke-dasharray="5 4"/>
+<text x="860.0" y="122.0" class="t t-xs t-m" text-anchor="end">I(X;Y): el techo</text>
+<circle cx="616.9" cy="209.1" r="7" style="fill:var(--warm);stroke:var(--paper);stroke-width:1.5"/>
+<text x="628.9" y="231.1" class="t t-xs" text-anchor="start">un β: punto de la curva</text>
+<text x="740.0" y="164.0" class="t t-xs t-b" text-anchor="middle" style="fill:var(--accent)">mejores representaciones posibles</text>
+<text x="700.0" y="360.0" class="t t-xs t-m" text-anchor="middle">por debajo de la curva: se puede; por encima: imposible</text>
+</svg></div><figcaption><b>El cuello de botella de la información.</b> A la izquierda, la cadena <span class="math">X \to T \to Y</span>: la representación <span class="math">T</span> se calcula solo a partir de <span class="math">X</span>. A la derecha, el plano de la información: la curva marca lo mejor que se puede conseguir, y cada valor de <span class="math">\beta</span> elige un punto. Ninguna representación supera el techo <span class="math">I(X;Y)</span>.</figcaption></figure><div class="prose"><p>Hay un límite que no depende de cómo se diseñe <span class="math">T</span>, y es la <b>desigualdad del procesamiento de datos</b> (<a href="03-informacion-mutua-y-divergencia.html">capítulo 3</a>): como <span class="math">Y \leftrightarrow X \leftrightarrow T</span> es una cadena de Markov, <span class="math">I(T;Y) \le I(X;Y)</span>. <b>Procesar no crea información</b>: lo más que puede hacer una representación es conservar lo que <span class="math">X</span> dice de <span class="math">Y</span>. En 2015-2017, Tishby y Shwartz-Ziv propusieron que las redes profundas aprenden pasando primero por una fase de ajuste y luego por otra de compresión de las capas ocultas (<a href="https://arxiv.org/abs/1703.00810" target="_blank" rel="noopener">Shwartz-Ziv y Tishby, 2017</a>). La afirmación fue muy discutida: los resultados dependen de cómo se estima la información mutua y de la función de activación, y no se sostienen en general (Saxe y colaboradores, 2018). Lo que quedó de sólido es la formulación y una familia de métodos prácticos, el <b>cuello de botella variacional</b> (<i>variational information bottleneck</i>, <a href="https://arxiv.org/abs/1612.00410" target="_blank" rel="noopener">Alemi y colaboradores, 2017</a>), que usa <span class="math">I(X;T)</span> como regularizador de las redes.</p></div></section>
+<section><h2>Lo que es del aprendizaje automático (la entropía cruzada como pérdida, los árboles con ganancia de información) se usa allá y se enlaza aquí</h2><div class="prose"><p>Este curso construye la <b>medida</b>; usarla para entrenar es el oficio de otros cursos, y no se repite aquí. La tabla dice qué cantidad del curso aparece dónde:</p><div class="tbl"><table><thead><tr><th>Cantidad del curso</th><th>Dónde se usa en aprendizaje automático</th><th>Dónde está desarrollado</th></tr></thead><tbody><tr><td>Entropía cruzada <span class="math">H(p,q)</span></td><td>La <b>pérdida</b> de los clasificadores (regresión logística, redes) y de los modelos de lenguaje: minimizarla es minimizar $D(p\</td><td>q)$, o el largo del código</td><td><a href="https://aaramirez.github.io/aprendizaje-estadistico/03-clasificacion.html" target="_blank" rel="noopener">Aprendizaje automático, cap. 3</a> y <a href="https://aaramirez.github.io/aprendizaje-profundo/02-perdidas-y-salidas.html" target="_blank" rel="noopener">Aprendizaje profundo, cap. 2</a></td></tr><tr><td>Entropía <span class="math">H(Y)</span> y entropía condicional</td><td><b>Ganancia de información</b> de un árbol de decisión: <span class="math">H(Y) - H(Y\mid X_j)</span>, la información mutua entre una variable y la etiqueta</td><td><a href="https://aaramirez.github.io/aprendizaje-estadistico/07-arboles-y-ensambles.html" target="_blank" rel="noopener">Aprendizaje automático, cap. 7</a></td></tr><tr><td>Divergencia KL</td><td>Aproximar una distribución con otra (inferencia variacional, destilación)</td><td>los dos anteriores</td></tr><tr><td>MDL y BIC</td><td>Selección de modelos y regularización</td><td>esta sección; <a href="https://aaramirez.github.io/aprendizaje-estadistico/06-sesgo-y-varianza.html" target="_blank" rel="noopener">Aprendizaje automático, cap. 6</a></td></tr></tbody></table></div><p>La frase que une el curso con ese mundo es la del capítulo: la pérdida con la que se entrena un modelo de lenguaje es, literalmente, <b>la longitud del código del texto de entrenamiento</b>, en nats por token. Cada punto que baja esa pérdida es un bit que el compresor ya no gasta.</p></div></section>
+<section><h2>La idea clave</h2><div class="prose"><p>Un modelo que asigna probabilidades y un código son la misma cosa: el costo de cada símbolo es <span class="math">-\log_2</span> de la probabilidad que el modelo le dio, y el sobrecosto de equivocarse es la divergencia KL. <b>Comprimir y predecir son el mismo problema: cada bit que ahorras es una predicción que acertaste.</b> Y con una lección más: un modelo se juzga por lo que cuesta describirlo y lo que cuesta describir los datos con él (MDL), porque memorizar no es comprimir.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>Un modelo asigna probabilidad 0,25 al símbolo que sale. ¿Cuántos bits le cuesta al codificador aritmético y cuántos cuesta un modelo que le dio 0,5?</summary><p><span class="math">-\log_2 0{,}25 = 2</span> bits y <span class="math">-\log_2 0{,}5 = 1</span> bit: cada vez que el modelo es más seguro (y acierta), cuesta menos.</p></details><details><summary>Si usas el modelo <span class="math">q</span> y los datos salen de <span class="math">p</span>, ¿cuántos bits de más por símbolo pagas respecto de la entropía?</summary><p><span class="math">D(p\|q)</span> bits de más (más, a lo sumo, un bit si usas un código prefijo; con el aritmético, casi nada más).</p></details><details><summary>Un modelo de lenguaje tiene 2,03 bits por byte. ¿Cuál es su perplejidad por byte?</summary><p><span class="math">2^{2{,}03} \approx 4{,}1</span>: duda, en promedio, entre unas cuatro opciones igual de probables.</p></details><details><summary>¿Por qué un modelo que memoriza el texto de entrenamiento no es un buen compresor?</summary><p>Porque quien descomprime no tiene el modelo: hay que enviarlo también, y sus pesos cuestan más bits que el texto que ahorran. MDL cuenta <span class="math">L(M)</span> y <span class="math">L(D\mid M)</span>.</p></details><details><summary>¿Por qué el total de MDL tiene un mínimo y no baja siempre al subir el grado?</summary><p>Porque cada coeficiente cuesta unos <span class="math">\tfrac12\log_2 n</span> bits y el error de ajuste baja cada vez menos: después del grado verdadero, agregar coeficientes solo ajusta ruido y el costo del modelo supera lo que se ahorra en errores.</p></details><details><summary>¿Qué dice la desigualdad del procesamiento de datos sobre cualquier representación <span class="math">T</span> calculada a partir de <span class="math">X</span>?</summary><p>Que <span class="math">I(T;Y) \le I(X;Y)</span>: ninguna transformación de <span class="math">X</span> puede decir más de <span class="math">Y</span> que <span class="math">X</span> mismo.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué es la «compresión bits-back» y cómo relaciona un autocodificador variacional con un compresor?<small>Pista: busca «bits-back coding Hinton van Camp variational autoencoder».</small></li><li>¿Cómo se estima en la práctica la información mutua entre variables continuas, como las activaciones de una red?<small>Pista: busca «estimating mutual information MINE nearest neighbors».</small></li><li>¿Qué es la complejidad estocástica de Rissanen y en qué se distingue del BIC?<small>Pista: busca «normalized maximum likelihood stochastic complexity MDL».</small></li><li>¿Cómo se cuantizan los pesos de un modelo de lenguaje a 8 o 4 bits para que ocupe menos memoria, y qué se pierde?<small>Pista: busca «LLM weight quantization GPTQ AWQ 4-bit».</small></li><li>¿Qué dicen las leyes de escala (<i>scaling laws</i>) de Kaplan y de Hoffmann sobre cómo baja la pérdida al crecer los parámetros y los datos de entrenamiento?<small>Pista: busca «Kaplan scaling laws neural language models Chinchilla compute-optimal».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://arxiv.org/abs/2309.10668" target="_blank" rel="noopener">Delétang y colaboradores: Language Modeling Is Compression <small>un modelo de lenguaje como compresor de texto, imágenes y audio, en inglés</small></a><a class="vid" href="https://arxiv.org/abs/math/0406077" target="_blank" rel="noopener">Grünwald: A Tutorial Introduction to the Minimum Description Length Principle <small>MDL desde cero, gratuito, en inglés</small></a><a class="vid" href="https://arxiv.org/abs/physics/0004057" target="_blank" rel="noopener">Tishby, Pereira y Bialek: The Information Bottleneck Method <small>el artículo original, en inglés</small></a><a class="vid" href="http://prize.hutter1.net/" target="_blank" rel="noopener">Premio Hutter <small>comprimir Wikipedia como medida de inteligencia, en inglés</small></a><a class="vid" href="http://mattmahoney.net/dc/dce.html" target="_blank" rel="noopener">Matt Mahoney: Data Compression Explained <small>modelado de contexto y mezcla, libro gratuito en inglés</small></a><a class="vid" href="https://www.inference.org.uk/mackay/itila/" target="_blank" rel="noopener">David MacKay, Information Theory, Inference, and Learning Algorithms <small>los capítulos sobre inferencia y compresión, gratis, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+var raiz=document.querySelector('[id="09-lab-1"]');
+function $(s){return raiz.querySelector(s);}
+var PARRAFO="En un lugar de la Mancha, de cuyo nombre no quiero acordarme, no ha mucho tiempo que vivía un hidalgo de los de lanza en astillero, adarga antigua, rocín flaco y galgo corredor. Una olla de algo más vaca que carnero, salpicón las más noches, duelos y quebrantos los sábados, lentejas los viernes, algún palomino de añadidura los domingos, consumían las tres partes de su hacienda. El resto della concluían sayo de velarte, calzas de velludo para las fiestas con sus pantuflos de lo mismo, los días de entresemana se honraba con su vellori de lo más fino.";
+var MAS="En un lugar de la Mancha, de cuyo nombre no quiero acordarme, no ha mucho tiempo que vivía un hidalgo de los de lanza en astillero, adarga antigua, rocín flaco y galgo corredor. Una olla de algo más vaca que carnero, salpicón las más noches, duelos y quebrantos los sábados, lantejas los viernes, algún palomino de añadidura los domingos, consumían las tres partes de su hacienda. El resto della concluían sayo de velarte, calzas de velludo para las fiestas, con sus pantuflos de lo mesmo, y los días de entresemana se honraba con su vellorí de lo más fino. Tenía en su casa una ama que pasaba de los cuarenta, y una sobrina que no llegaba a los veinte, y un mozo de campo y plaza, que así ensillaba el rocín como tomaba la podadera. Frisaba la edad de nuestro hidalgo con los cincuenta años; era de complexión recia, seco de carnes, enjuto de rostro, gran madrugador y amigo de la caza. Quieren decir que tenía el sobrenombre de Quijada, o Quesada, que en esto hay alguna diferencia en los autores que deste caso escriben; aunque, por conjeturas verosímiles, se deja entender que se llamaba Quejana. Pero esto importa poco a nuestro cuento; basta que en la narración dél no se salga un punto de la verdad. Es, pues, de saber que este sobredicho hidalgo, los ratos que estaba ocioso, que eran los más del año, se daba a leer libros de caballerías, con tanta afición y gusto, que olvidó casi de todo punto el ejercicio de la caza, y aun la administración de su hacienda. Y llegó a tanto su curiosidad y desatino en esto, que vendió muchas hanegas de tierra de sembradura para comprar libros de caballerías en que leer, y así, llevó a su casa todos cuantos pudo haber dellos; y de todos, ningunos le parecían tan bien como los que compuso el famoso Feliciano de Silva, porque la claridad de su prosa y aquellas entricadas razones suyas le parecían de perlas, y más cuando llegaba a leer aquellos requiebros y cartas de desafíos, donde en muchas partes hallaba escrito: La razón de la sinrazón que a mi razón se hace, de tal manera mi razón enflaquece, que con razón me quejo de la vuestra fermosura. Y también cuando leía: ...los altos cielos que de vuestra divinidad divinamente con las estrellas os fortifican, y os hacen merecedora del merecimiento que merece la vuestra grandeza. Con estas razones perdía el pobre caballero el juicio, y desvelábase por entenderlas y desentrañarles el sentido, que no se lo sacara ni las entendiera el mesmo Aristóteles, si resucitara para sólo ello. No estaba muy bien con las heridas que don Belianís daba y recebía, porque se imaginaba que, por grandes maestros que le hubiesen curado, no dejaría de tener el rostro y todo el cuerpo lleno de cicatrices y señales.";
+function azar(sem){var a=sem>>>0;return function(){a=(a+0x6D2B79F5)>>>0;var t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
+/* predictor 1: frecuencias adaptativas (conteos +1) */
+function costoFrec(xs,alf){var K=alf.length,c=new Map(),n=0,out=[];xs.forEach(function(x){out.push(-Math.log2(((c.get(x)||0)+1)/(n+K)));c.set(x,(c.get(x)||0)+1);n++;});return out;}
+/* predictor 2: contexto de orden k mezclado con los más cortos (Witten-Bell) */
+function costoCtx(xs,alf,orden){
+  var K=alf.length,T=[],k,i;for(k=0;k<=orden;k++)T.push(new Map());var out=[];
+  for(i=0;i<xs.length;i++){
+    var acc=new Map(),w=1;
+    for(k=orden;k>=0;k--){if(i<k)continue;var cx=T[k].get(xs.slice(i-k,i).join('\u0001'));if(!cx)continue;
+      var d=cx.m.size,par=w/(cx.n+d);cx.m.forEach(function(c,s){acc.set(s,(acc.get(s)||0)+c*par);});w*=d/(cx.n+d);}
+    out.push(-Math.log2((acc.get(xs[i])||0)+w/K));
+    for(k=0;k<=orden;k++){if(i<k)continue;var key=xs.slice(i-k,i).join('\u0001'),c2=T[k].get(key);if(!c2){c2={n:0,m:new Map()};T[k].set(key,c2);}c2.n++;c2.m.set(xs[i],(c2.m.get(xs[i])||0)+1);}
+  }
+  return out;
+}
+/* predictor 3: red pequeña de dos caracteres de contexto, H neuronas tanh y softmax; aprende mientras lee */
+function costoRed(xs,alf,pasadas,H,lr){
+  var K=alf.length,idx=new Map(alf.map(function(c,i){return[c,i];})),r=azar(42),i,j,k;
+  function fila(n){var o=[];for(var q=0;q<n;q++){var f=new Float64Array(H);for(j=0;j<H;j++)f[j]=(r()-.5)*.5;o.push(f);}return o;}
+  var W1=fila(K+1),W2=fila(K+1),Wo=fila(K),bo=new Float64Array(K),b1=new Float64Array(H),ids=xs.map(function(c){return idx.get(c);});
+  function paso(t){
+    var a=t>0?ids[t-1]:K,b=t>1?ids[t-2]:K,h=new Float64Array(H),z=new Float64Array(K),mx=-1e9;
+    for(j=0;j<H;j++)h[j]=Math.tanh(W1[a][j]+W2[b][j]+b1[j]);
+    for(k=0;k<K;k++){var s=bo[k];for(j=0;j<H;j++)s+=Wo[k][j]*h[j];z[k]=s;if(s>mx)mx=s;}
+    var Z=0;for(k=0;k<K;k++){z[k]=Math.exp(z[k]-mx);Z+=z[k];}for(k=0;k<K;k++)z[k]/=Z;
+    var cost=-Math.log2(z[ids[t]]),dh=new Float64Array(H);
+    for(k=0;k<K;k++){var g=z[k]-(k===ids[t]?1:0);bo[k]-=lr*g;for(j=0;j<H;j++){dh[j]+=Wo[k][j]*g;Wo[k][j]-=lr*g*h[j];}}
+    for(j=0;j<H;j++){var g2=dh[j]*(1-h[j]*h[j]);W1[a][j]-=lr*g2;W2[b][j]-=lr*g2;b1[j]-=lr*g2;}
+    return cost;
+  }
+  for(var p=0;p<pasadas;p++)for(i=0;i<ids.length;i++)paso(i);
+  var out=[];for(i=0;i<ids.length;i++)out.push(paso(i));
+  return{costos:out,pesos:(K+1)*H*2+K*H+K+H};
+}
+function fmt(x,d){return x.toFixed(d).replace('.',',').replace(/\B(?=(\d{3})+(?!\d))/g,'.');}
+function miles(x){return String(Math.round(x)).replace(/\B(?=(\d{3})+(?!\d))/g,'.');}
+function el(s,n,a,txt){var e=document.createElementNS('http://www.w3.org/2000/svg',n);for(var k in a)e.setAttribute(k,a[k]);if(txt!==undefined)e.textContent=txt;s.appendChild(e);return e;}
+var cos=null,xs=[],pesos=0,alfK=0;
+function calcula(){
+  var t=$('#t9l1-txt').value;if(Array.from(t).length>3000)t=Array.from(t).slice(0,3000).join('');
+  xs=Array.from(t);if(xs.length<3){cos=null;pinta();return;}
+  var alf=Array.from(new Set(xs)).sort();alfK=alf.length;
+  var red=costoRed(xs,alf,+$('#t9l1-pas').value,24,0.2);pesos=red.pesos;
+  cos=[costoFrec(xs,alf),costoCtx(xs,alf,+$('#t9l1-ord').value),red.costos];
+  pinta();
+}
+var NOM=['Frecuencias (orden 0)','Contexto','Red pequeña'],COL=['var(--accent)','var(--warm)','var(--good)'];
+function pinta(){
+  var o=$('#t9l1-out');o.textContent='';var sp=document.createElement('span');
+  var g=$('#t9l1-g');g.textContent='';var tb=$('#t9l1-tbl');tb.textContent='';
+  if(!cos){sp.textContent='Escribe un texto de al menos 3 caracteres.';o.appendChild(sp);$('#t9l1-vista').textContent='';return;}
+  var n=xs.length,X0=34,X1=392,Y0=196,Y1=12,xp=function(i){return X0+i/n*(X1-X0);},yp=function(v){return Y0-v/6*(Y0-Y1);};
+  [0,2,4,6].forEach(function(v){el(g,'line',{x1:X0,x2:X1,y1:yp(v),y2:yp(v),stroke:'var(--line)'});el(g,'text',{x:X0-4,y:yp(v)+4,'text-anchor':'end'},v);});
+  el(g,'text',{x:(X0+X1)/2,y:Y0+28,'text-anchor':'middle'},'caracteres leídos');el(g,'text',{x:X0+6,y:9,'text-anchor':'start'},'bits/car');
+  el(g,'line',{x1:X0,x2:X1,y1:yp(Math.log2(alfK)),y2:yp(Math.log2(alfK)),stroke:'var(--muted)','stroke-dasharray':'4 3'});
+  el(g,'text',{x:X1,y:yp(Math.log2(alfK))-3,'text-anchor':'end'},'log₂ '+alfK+' (todo parejo)');
+  var res=[];
+  cos.forEach(function(c,q){
+    var acc=0,pts=[];for(var i=0;i<n;i++){acc+=c[i];if(i%Math.max(1,Math.floor(n/120))===0||i===n-1)pts.push(xp(i+1)+','+yp(acc/(i+1)));}
+    el(g,'polyline',{points:pts.join(' '),fill:'none',stroke:COL[q],'stroke-width':2.2});
+    res.push({bits:acc,bpc:acc/n});
+  });
+  [0,1,2].forEach(function(q){el(g,'text',{x:[X0,X0+150,X0+232][q],y:Y0+46,'text-anchor':'start',fill:COL[q],style:'fill:'+COL[q]+';font-weight:700'},NOM[q]);});
+  var hr=document.createElement('tr');['Predictor','bits','bits/car','perplejidad','bytes'].forEach(function(h){var th=document.createElement('th');th.textContent=h;hr.appendChild(th);});tb.appendChild(hr);
+  res.forEach(function(r,q){var tr=document.createElement('tr');
+    [NOM[q],miles(r.bits),fmt(r.bpc,3),fmt(Math.pow(2,r.bpc),2),miles(Math.ceil(r.bits/8)+1)].forEach(function(x,j){var td=document.createElement('td');td.textContent=x;if(j===0)td.style.color=COL[q];td.style.fontWeight=j===0?'700':'500';tr.appendChild(td);});tb.appendChild(tr);});
+  var q0=+$('#t9l1-col').value,c0=cos[q0],v=$('#t9l1-vista');v.textContent='';
+  for(var i=0;i<n;i++){var s=document.createElement('span');s.textContent=xs[i];var a=Math.min(1,c0[i]/8);if(a>.04)s.style.background='color-mix(in srgb, var(--warm) '+Math.round(a*85)+'%, transparent)';v.appendChild(s);}
+  var pas=+$('#t9l1-pas').value,mejor=res.indexOf(res.slice().sort(function(a,b){return a.bits-b.bits;})[0]);
+  var txt='En '+miles(n)+' caracteres ('+alfK+' distintos): frecuencias '+fmt(res[0].bpc,3)+' bits/car, contexto de orden '+$('#t9l1-ord').value+' '+fmt(res[1].bpc,3)+', red '+fmt(res[2].bpc,3)+'. El mismo codificador convierte cada cifra en un archivo; la perplejidad de la red es '+fmt(Math.pow(2,res[2].bpc),1)+' (tanto como dudar entre '+fmt(Math.pow(2,res[2].bpc),1)+' letras igual de probables).';
+  if(pas>0)txt+=' Cuidado: con '+pas+' pasadas la red se ajustó a este texto (con 24 neuronas aprende su estadística, no lo memoriza), y sus '+miles(pesos)+' pesos, guardados a 16 bits, ocupan '+miles(pesos*16)+' bits ('+fmt(pesos*16/res[2].bits,1)+' veces el texto codificado): el costo del modelo también cuenta.';
+  else txt+=' Menor costo: '+NOM[mejor]+'. Con un texto corto los contextos largos casi no se repiten; prueba con «Más Quijote».';
+  sp.textContent=txt;o.appendChild(sp);
+}
+$('#t9l1-txt').addEventListener('input',calcula);
+$('#t9l1-ord').addEventListener('change',calcula);
+$('#t9l1-pas').addEventListener('change',calcula);
+$('#t9l1-col').addEventListener('change',pinta);
+$('#t9l1-par').addEventListener('click',function(){$('#t9l1-txt').value=PARRAFO;calcula();});
+$('#t9l1-mas').addEventListener('click',function(){$('#t9l1-txt').value=MAS;calcula();});
+$('#t9l1-txt').value=PARRAFO;calcula();
+})();
+</script>
+<script>
+(function(){
+var raiz=document.querySelector('[id="09-lab-2"]');
+function $(s){return raiz.querySelector(s);}
+function azar(sem){var a=sem>>>0;return function(){a=(a+0x6D2B79F5)>>>0;var t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
+var sem=42,DELTA=0.01,datos=null,costos=null;
+function verdad(tipo,x){if(tipo==='1')return 0.8*x+0.1;if(tipo==='2')return 2*x*x-1;if(tipo==='3')return 4*x*x*x-3*x;return 0.8*Math.sin(2.6*x);}
+function gauss(r){var u=Math.max(r(),1e-12),v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+function cheb(x,k){var t=[1,x];for(var j=2;j<=k;j++)t.push(2*x*t[j-1]-t[j-2]);return t.slice(0,k+1);}
+function ajusta(xs,ys,k){ // mínimos cuadrados con base de Chebyshev (normal con un poco de ridge)
+  var m=k+1,A=[],b=new Array(m).fill(0),i,j,l;for(i=0;i<m;i++)A.push(new Array(m).fill(0));
+  xs.forEach(function(x,p){var f=cheb(x,k);for(i=0;i<m;i++){b[i]+=f[i]*ys[p];for(j=0;j<m;j++)A[i][j]+=f[i]*f[j];}});
+  for(i=0;i<m;i++)A[i][i]+=1e-10;
+  for(i=0;i<m;i++){var pv=i;for(j=i+1;j<m;j++)if(Math.abs(A[j][i])>Math.abs(A[pv][i]))pv=j;var t=A[i];A[i]=A[pv];A[pv]=t;var tb=b[i];b[i]=b[pv];b[pv]=tb;
+    for(j=i+1;j<m;j++){var f2=A[j][i]/A[i][i];for(l=i;l<m;l++)A[j][l]-=f2*A[i][l];b[j]-=f2*b[i];}}
+  var c=new Array(m).fill(0);for(i=m-1;i>=0;i--){var s=b[i];for(j=i+1;j<m;j++)s-=A[i][j]*c[j];c[i]=s/A[i][i];}
+  return c;
+}
+function evalua(c,x){var f=cheb(x,c.length-1),s=0;for(var i=0;i<c.length;i++)s+=c[i]*f[i];return s;}
+function genera(){
+  var n=+$('#t9l2-n').value,s=+$('#t9l2-s').value,tipo=$('#t9l2-f').value,r=azar(sem),xs=[],ys=[],i;
+  for(i=0;i<n;i++){var x=-1+2*(i+0.5)/n;xs.push(x);ys.push(verdad(tipo,x)+s*gauss(r));}
+  var xt=[],yt=[];for(i=0;i<400;i++){var q=-1+2*r();xt.push(q);yt.push(verdad(tipo,q)+s*gauss(r));}
+  datos={xs:xs,ys:ys,xt:xt,yt:yt,n:n,tipo:tipo};
+  costos=[];var kmax=Math.min(8,n-1);
+  for(var k=0;k<=kmax;k++){
+    var c=ajusta(xs,ys,k),rss=0;xs.forEach(function(x,p){var e=ys[p]-evalua(c,x);rss+=e*e;});
+    var v=Math.max(rss/n,DELTA*DELTA/12),dat=n/2*Math.log2(2*Math.PI*Math.E*v)+n*Math.log2(1/DELTA),mod=(k+1)/2*Math.log2(n),et=0;
+    xt.forEach(function(x,p){var e=yt[p]-evalua(c,x);et+=e*e;});
+    costos.push({k:k,c:c,rss:rss,dat:dat,mod:mod,tot:dat+mod,test:Math.sqrt(et/xt.length),ent:Math.sqrt(rss/n)});
+  }
+  $('#t9l2-g').max=kmax;if(+$('#t9l2-g').value>kmax)$('#t9l2-g').value=kmax;
+}
+function fmt(x,d){return x.toFixed(d).replace('.',',').replace(/\B(?=(\d{3})+(?!\d)(?![\d,]*\d,))/g,'.');}
+function el(s,n,a,txt){var e=document.createElementNS('http://www.w3.org/2000/svg',n);for(var k in a)e.setAttribute(k,a[k]);if(txt!==undefined)e.textContent=txt;s.appendChild(e);return e;}
+function pinta(){
+  var k=+$('#t9l2-g').value;$('#t9l2-go').textContent=k;$('#t9l2-no').textContent=$('#t9l2-n').value;$('#t9l2-so').textContent=fmt(+$('#t9l2-s').value,2);
+  var d=datos,C=costos[k],best=costos.reduce(function(a,b){return b.tot<a.tot?b:a;});
+  var a=$('#t9l2-a');a.textContent='';var X0=30,X1=392,Y0=224,Y1=10,xp=function(x){return X0+(x+1)/2*(X1-X0);},yp=function(y){return Y0-(y+1.6)/3.2*(Y0-Y1);};
+  [-1,0,1].forEach(function(v){el(a,'line',{x1:X0,x2:X1,y1:yp(v),y2:yp(v),stroke:'var(--line)'});el(a,'text',{x:X0-4,y:yp(v)+4,'text-anchor':'end'},v);});
+  var pts=[],pv=[],i;for(i=0;i<=120;i++){var x=-1+2*i/120;pts.push(xp(x)+','+yp(verdad(d.tipo,x)));pv.push(xp(x)+','+Math.max(Y1,Math.min(Y0,yp(evalua(C.c,x)))));}
+  el(a,'polyline',{points:pts.join(' '),fill:'none',stroke:'var(--muted)','stroke-width':1.5,'stroke-dasharray':'5 4'});
+  el(a,'polyline',{points:pv.join(' '),fill:'none',stroke:'var(--warm)','stroke-width':2.4});
+  d.xs.forEach(function(x,p){el(a,'circle',{cx:xp(x),cy:yp(d.ys[p]),r:3.6,fill:'var(--accent)',stroke:'var(--paper)','stroke-width':1});});
+  el(a,'text',{x:X0+4,y:Y1+8,'text-anchor':'start'},'gris punteado: la curva verdadera · naranja: el ajuste');
+  var b=$('#t9l2-b');b.textContent='';var K=costos.length-1,bx0=44,bx1=390,by0=204,by1=14;
+  var vals=[];costos.forEach(function(c){vals.push(c.dat,c.mod,c.tot);});
+  var mn=Math.min.apply(null,vals),mx=Math.max.apply(null,vals);mn=Math.floor(Math.min(0,mn)/50)*50;mx=Math.ceil(mx/50)*50;
+  var xb=function(q){return bx0+q/Math.max(K,1)*(bx1-bx0);},yb=function(v){return by0-(v-mn)/(mx-mn)*(by0-by1);};
+  var paso=Math.max(50,Math.ceil((mx-mn)/4/50)*50);
+  for(var v=mn;v<=mx;v+=paso){el(b,'line',{x1:bx0,x2:bx1,y1:yb(v),y2:yb(v),stroke:'var(--line)'});el(b,'text',{x:bx0-4,y:yb(v)+4,'text-anchor':'end'},v);}
+  for(i=0;i<=K;i++)el(b,'text',{x:xb(i),y:by0+14,'text-anchor':'middle'},i);
+  el(b,'text',{x:(bx0+bx1)/2,y:by0+28,'text-anchor':'middle'},'grado del polinomio');
+  function linea(campo,col,w){el(b,'polyline',{points:costos.map(function(c){return xb(c.k)+','+yb(c[campo]);}).join(' '),fill:'none',stroke:col,'stroke-width':w});}
+  linea('dat','var(--accent)',2);linea('mod','var(--warm)',2);linea('tot','var(--ink)',2.8);
+  el(b,'line',{x1:xb(k),x2:xb(k),y1:by1,y2:by0,stroke:'var(--muted)','stroke-dasharray':'3 3'});
+  el(b,'circle',{cx:xb(best.k),cy:yb(best.tot),r:7,fill:'none',stroke:'var(--good)','stroke-width':3});
+  el(b,'text',{x:bx0+6,y:by1+10,'text-anchor':'start',style:'fill:var(--accent);font-weight:700'},'azul: errores');
+  el(b,'text',{x:bx0+100,y:by1+10,'text-anchor':'start',style:'fill:var(--warm);font-weight:700'},'naranja: modelo');
+  el(b,'text',{x:bx0+206,y:by1+10,'text-anchor':'start',style:'font-weight:700;fill:var(--ink)'},'negro: total');
+  var o=$('#t9l2-out');o.textContent='';var sp=document.createElement('span');
+  var gv={'1':1,'2':2,'3':3,s:null}[d.tipo];
+  sp.textContent='Grado '+k+': modelo '+fmt(C.mod,0)+' bits (de '+(k+1)+' coeficientes), errores '+fmt(C.dat,0)+' bits (error típico de ajuste '+fmt(C.ent,3)+'), total '+fmt(C.tot,0)+' bits. MDL elige el grado '+best.k+' ('+fmt(best.tot,0)+' bits)'+(gv===null?'':'; el grado verdadero es '+gv)+'. Error en puntos nuevos: '+fmt(C.test,3)+' con el grado '+k+' y '+fmt(best.test,3)+' con el elegido por MDL'+(k>best.k&&C.test>best.test?'. Con más grados que los necesarios el ajuste sigue el ruido: los errores bajan, pero el modelo cuesta más y falla fuera de los puntos.':'.')+(gv!==null&&best.k!==gv?' Aquí MDL no coincide con el grado verdadero: con pocos puntos o mucho ruido pasa (con 20 puntos y ruido 0,15 acierta el grado 3 en unas 70 de cada 100 muestras).':'');
+  o.appendChild(sp);
+}
+function todo(){genera();pinta();}
+$('#t9l2-g').addEventListener('input',pinta);
+['#t9l2-n','#t9l2-s','#t9l2-f'].forEach(function(s){$(s).addEventListener('input',todo);$(s).addEventListener('change',todo);});
+$('#t9l2-otra').addEventListener('click',function(){sem+=1;todo();});
+$('#t9l2-mdl').addEventListener('click',function(){var best=costos.reduce(function(a,b){return b.tot<a.tot?b:a;});$('#t9l2-g').value=best.k;pinta();});
+todo();
+})();
+</script>
+</body>
+</html>

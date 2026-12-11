@@ -1,0 +1,575 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Entropía · Teoría de la información · Teoría de la información</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="La medida de Shannon y lo que permite: entropía, información mutua, compresión con Huffman, codificación aritmética y LZ, compresión con pérdida, capacidad de canal y códigos correctores de Hamming a LDPC, con un compresor que se construye en el curso.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous" referrerpolicy="no-referrer">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="entropia">
+<header class="topbar"><a class="brand" href="index.html">Teoría de la <b>información</b></a><span class="eyebrow">Curso visual e interactivo · Computación</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 02 DE 12</span><h1>Entropía: la sorpresa promedio</h1><p class="lede">En el capítulo 1 cada símbolo tenía su sorpresa, −log₂ p. Un compresor no gasta bits por un símbolo suelto sino por miles de ellos, así que lo que importa es la sorpresa promedio de la fuente: su entropía. Este capítulo la define, demuestra por qué la fórmula de Shannon es la única posible, estudia sus propiedades (máxima con la distribución uniforme), la extiende a dos variables con la regla de la cadena (*chain rule*: la entropía de un par es la de la primera variable más la de la segunda sabiendo la primera) y a fuentes con memoria con la tasa de entropía, y la mide en el Quijote: el segundo script del compresor, entropia.py, calcula cuánto baja la entropía a medida que se conoce más contexto.</p></header>
+<p class="aviso-curado" role="note">El material de Computación está en proceso de curado: puede tener errores.</p>
+<section><h2>La entropía como sorpresa esperada, y el teorema de unicidad de Shannon</h2><div class="prose"><p>Una fuente produce símbolos al azar: letras de un texto, valores de un sensor, resultados de una ruleta. Cada símbolo <span class="math">x</span> aparece con probabilidad <span class="math">p(x)</span> y, cuando aparece, sorprende <span class="math">-\log_2 p(x)</span> bits. La <b>entropía</b> (<i>entropy</i>) de la fuente <span class="math">X</span> es esa sorpresa promediada con las probabilidades, es decir, su <b>valor esperado</b> (<i>expected value</i>):</p><div class="math-display">H(X) = \mathbb{E}\bigl[-\log_2 p(X)\bigr] = -\sum_{x} p(x)\,\log_2 p(x) \quad\text{bits por símbolo.}</div><p>Con la convención <span class="math">0 \cdot \log_2 0 = 0</span>, que no es arbitraria: <span class="math">p \log_2 p \to 0</span> cuando <span class="math">p \to 0</span>, así que un símbolo imposible no aporta nada.</p></div><div class="analogia"><b>Imagínalo así</b><p>Imagina que juegas todos los días a un juego en que a veces ganas poco y a veces mucho, y te preguntas cuánto ganas <b>por partida en promedio</b>. La entropía es lo mismo, pero en lugar de dinero cada resultado paga sorpresa: los resultados comunes pagan poco y los raros pagan mucho. Una fuente es predecible (poca entropía) si casi siempre ocurre lo mismo, e impredecible (mucha) si nadie puede adivinar qué viene. Y como una pregunta de sí o no bien hecha da un bit, la entropía se parece al <b>número medio de preguntas de sí o no</b> que hay que hacer para identificar el símbolo: es exacta cuando las probabilidades son potencias de <span class="math">\tfrac12</span> (como en el ejemplo de abajo) y, en general, el mínimo posible queda entre <span class="math">H</span> y <span class="math">H + 1</span> preguntas.</p></div><div class="prose"><p>Con la fuente de cuatro símbolos de <span class="math">(\tfrac12, \tfrac14, \tfrac18, \tfrac18)</span> la cuenta sale exacta:</p></div><figure class="fig fig-comparacion" id="02-diagrama-1"><div class="lienzo"><svg viewBox="0 0 900 380" style="min-width:760px" role="img" aria-label="La entropía como sorpresa esperada para la fuente de cuatro símbolos con probabilidades 1/2, 1/4, 1/8 y 1/8. Cada símbolo aporta su probabilidad por su sorpresa: A 0,5 por 1 bit da 0,5; B 0,25 por 2 bits da 0,5; C y D, 0,125 por 3 bits da 0,375 cada uno. La suma es 1,75 bits. Un código con preguntas de sí o no, A con 1 pregunta, B con 2, C y D con 3, gasta exactamente 1,75 preguntas en promedio." xmlns="http://www.w3.org/2000/svg"><defs><marker id="i2b-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="i2b-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="i2b-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker><marker id="i2b-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">H = Σ p · (−log₂ p) = LA SORPRESA PROMEDIO</text>
+<rect x="30" y="44" width="590" height="34" style="fill:var(--paper);stroke:none"/>
+<text x="70" y="66" class="t t-xs t-b t-m" text-anchor="middle">símbolo</text>
+<text x="160" y="66" class="t t-xs t-b t-m" text-anchor="middle">p</text>
+<text x="280" y="66" class="t t-xs t-b t-m" text-anchor="middle">sorpresa −log₂ p</text>
+<text x="430" y="66" class="t t-xs t-b t-m" text-anchor="middle">p · sorpresa</text>
+<text x="550" y="66" class="t t-xs t-b t-m" text-anchor="middle">preguntas</text>
+<rect x="40" y="94" width="570" height="38" rx="4" class="caja" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<text x="70" y="118" class="t t-s t-b" text-anchor="middle">A</text>
+<text x="160" y="118" class="t t-s" text-anchor="middle">1/2</text>
+<text x="280" y="118" class="t t-s" text-anchor="middle">1 bit</text>
+<text x="430" y="118" class="t t-s t-b" text-anchor="middle">0,5</text>
+<text x="550" y="118" class="t t-s" text-anchor="middle">1</text>
+<rect x="40" y="140" width="570" height="38" rx="4" class="caja" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<text x="70" y="164" class="t t-s t-b" text-anchor="middle">B</text>
+<text x="160" y="164" class="t t-s" text-anchor="middle">1/4</text>
+<text x="280" y="164" class="t t-s" text-anchor="middle">2 bits</text>
+<text x="430" y="164" class="t t-s t-b" text-anchor="middle">0,5</text>
+<text x="550" y="164" class="t t-s" text-anchor="middle">2</text>
+<rect x="40" y="186" width="570" height="38" rx="4" class="caja" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<text x="70" y="210" class="t t-s t-b" text-anchor="middle">C</text>
+<text x="160" y="210" class="t t-s" text-anchor="middle">1/8</text>
+<text x="280" y="210" class="t t-s" text-anchor="middle">3 bits</text>
+<text x="430" y="210" class="t t-s t-b" text-anchor="middle">0,375</text>
+<text x="550" y="210" class="t t-s" text-anchor="middle">3</text>
+<rect x="40" y="232" width="570" height="38" rx="4" class="caja" style="fill:var(--card);stroke:var(--line);stroke-width:1"/>
+<text x="70" y="256" class="t t-s t-b" text-anchor="middle">D</text>
+<text x="160" y="256" class="t t-s" text-anchor="middle">1/8</text>
+<text x="280" y="256" class="t t-s" text-anchor="middle">3 bits</text>
+<text x="430" y="256" class="t t-s t-b" text-anchor="middle">0,375</text>
+<text x="550" y="256" class="t t-s" text-anchor="middle">3</text>
+<rect x="40" y="290" width="570" height="44" rx="6" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5"/>
+<text x="70" y="318" class="t t-s t-b" text-anchor="middle">suma</text>
+<text x="430" y="318" class="t t-s t-b" text-anchor="middle">1,75 bits</text>
+<text x="550" y="318" class="t t-s t-b" text-anchor="middle">1,75</text>
+<text x="325" y="362" class="t t-s t-m" text-anchor="middle">En promedio: 1,75 bits de sorpresa y 1,75 preguntas de sí o no.</text>
+<text x="750" y="62" class="t t-xs t-b t-m" text-anchor="middle">EL ÁRBOL DE PREGUNTAS</text>
+<rect x="704" y="84" width="92" height="32" rx="6" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5"/>
+<text x="750" y="104" class="t t-xs t-b" text-anchor="middle">¿es A?</text>
+<line x1="724" y1="116" x2="690" y2="150" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#i2b-m)"/>
+<text x="696" y="134" class="t t-xs t-b" text-anchor="end" style="fill:var(--good)">sí</text>
+<rect x="664" y="152" width="52" height="28" rx="6" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+<text x="690" y="171" class="t t-s t-b" text-anchor="middle">A</text>
+<line x1="776" y1="116" x2="810" y2="150" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#i2b-m)"/>
+<text x="806" y="134" class="t t-xs t-b" text-anchor="start" style="fill:var(--warm)">no</text>
+<rect x="764" y="150" width="92" height="32" rx="6" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5"/>
+<text x="810" y="170" class="t t-xs t-b" text-anchor="middle">¿es B?</text>
+<line x1="784" y1="182" x2="760" y2="216" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#i2b-m)"/>
+<rect x="734" y="218" width="52" height="28" rx="6" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+<text x="760" y="237" class="t t-s t-b" text-anchor="middle">B</text>
+<line x1="836" y1="182" x2="860" y2="216" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#i2b-m)"/>
+<rect x="825" y="216" width="70" height="32" rx="6" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5"/>
+<text x="860" y="236" class="t t-xs t-b" text-anchor="middle">¿es C?</text>
+<line x1="842" y1="248" x2="832" y2="276" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#i2b-m)"/>
+<rect x="808" y="278" width="48" height="28" rx="6" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+<text x="832" y="297" class="t t-s t-b" text-anchor="middle">C</text>
+<line x1="878" y1="248" x2="884" y2="276" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#i2b-m)"/>
+<rect x="860" y="278" width="36" height="28" rx="6" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+<text x="878" y="297" class="t t-s t-b" text-anchor="middle">D</text>
+</svg></div><figcaption><b>La entropía como sorpresa esperada.</b> A, con probabilidad <span class="math">1/2</span>, sorprende 1 bit y aporta <span class="math">0{,}5</span> al promedio; B (<span class="math">1/4</span>), 2 bits y <span class="math">0{,}5</span>; C y D (<span class="math">1/8</span> cada uno), 3 bits y <span class="math">0{,}375</span> cada uno. La suma es <span class="math">1{,}75</span> bits. A la derecha, el árbol de preguntas que identifica el símbolo: «¿es A?», y si no, «¿es B?», y si no, «¿es C?». Gasta 1, 2, 3 y 3 preguntas, que en promedio son otra vez <span class="math">1{,}75</span>.</figcaption></figure><div class="prose"><p><span class="math">H = 0{,}5 \cdot 1 + 0{,}25 \cdot 2 + 0{,}125 \cdot 3 + 0{,}125 \cdot 3 = 1{,}75</span> bits. Una fuente de cuatro símbolos de la que se esperarían 2 bits (porque <span class="math">\log_2 4 = 2</span>) tiene solo 1,75 porque no son equiprobables. Esa diferencia, 0,25 bits por símbolo, es lo que un compresor puede ganar. En el capítulo 4 se demuestra que <b>ningún código sin pérdida gasta, en promedio, menos que <span class="math">H</span> bits por símbolo</b>, y que se puede llegar tan cerca como se quiera: por eso la entropía es <i>el</i> número de la compresión.</p><h3>¿Por qué esa fórmula y no otra? El teorema de unicidad</h3><p>En el capítulo 1 se demostró que la sorpresa de un evento tiene que ser un logaritmo. Pero promediar es una elección: ¿por qué el promedio ponderado por <span class="math">p</span> y no otra medida de «cuánta incertidumbre hay»? Shannon demostró, en el apéndice 2 de su artículo de 1948, que la fórmula es la <b>única</b> que cumple tres propiedades de sentido común. Sea <span class="math">H(p_1, \dots, p_n)</span> la incertidumbre de una elección entre <span class="math">n</span> resultados con esas probabilidades.</p><ol class="steps"><li><span><b>Continuidad</b> (<i>continuity</i>): <span class="math">H</span> es continua en las <span class="math">p_i</span>.</span></li><li><span><b>Monotonía</b> (<i>monotonicity</i>): si los <span class="math">n</span> resultados son equiprobables (una <b>distribución uniforme</b>, <i>uniform distribution</i>, en que todos tienen la misma probabilidad), <span class="math">A(n) = H(\tfrac1n, \dots, \tfrac1n)</span> <b>crece</b> con <span class="math">n</span> (más opciones, más incertidumbre).</span></li><li><span><b>Composición</b> (<i>composition</i>, o aditividad por etapas): si una elección se descompone en elecciones sucesivas, <span class="math">H</span> original es la <b>suma ponderada</b> de las <span class="math">H</span> de cada etapa.</span></li></ol><p>La tercera es la clave. Elegir entre tres resultados con probabilidades <span class="math">(\tfrac12, \tfrac13, \tfrac16)</span> debe valer lo mismo que elegir primero entre «A» y «B o C», con <span class="math">(\tfrac12,\tfrac12)</span>, y, solo la mitad de las veces, entre B y C con <span class="math">(\tfrac23, \tfrac13)</span>:</p></div><figure class="fig fig-esquema" id="02-diagrama-2"><div class="lienzo"><svg viewBox="0 0 900 400" style="min-width:760px" role="img" aria-label="La propiedad de composición de la entropía. Elegir entre tres resultados con probabilidades 1/2, 1/3 y 1/6 es lo mismo que elegir en dos pasos: primero entre el resultado A y el grupo B-C, con probabilidades 1/2 y 1/2, y, si salió el grupo, entre B y C con probabilidades 2/3 y 1/3. Las entropías coinciden: H(1/2, 1/3, 1/6) = h(1/2) + 1/2 · h(2/3) = 1,459 bits." xmlns="http://www.w3.org/2000/svg"><defs><marker id="i2a-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="i2a-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="i2a-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker><marker id="i2a-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">EL AXIOMA DE COMPOSICIÓN: ELEGIR EN UN PASO O EN DOS DA LO MISMO</text>
+<rect x="30" y="50" width="340" height="250" rx="6" class="caja" style="fill:var(--card);stroke:var(--line);stroke-width:1.5"/>
+<text x="200" y="76" class="t t-xs t-b t-m" text-anchor="middle">EN UN SOLO PASO</text>
+<rect x="150" y="96" width="100" height="34" rx="6" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5"/>
+<text x="200" y="118" class="t t-s t-b" text-anchor="middle">elegir</text>
+<line x1="161" y1="130" x2="70" y2="190" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#i2a-m)"/>
+<text x="56" y="160" class="t t-xs t-b" text-anchor="middle">1/2</text>
+<rect x="44" y="192" width="52" height="34" rx="6" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+<text x="70" y="214" class="t t-s t-b" text-anchor="middle">A</text>
+<line x1="200" y1="130" x2="200" y2="190" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#i2a-m)"/>
+<text x="214" y="160" class="t t-xs t-b" text-anchor="middle">1/3</text>
+<rect x="174" y="192" width="52" height="34" rx="6" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+<text x="200" y="214" class="t t-s t-b" text-anchor="middle">B</text>
+<line x1="239" y1="130" x2="330" y2="190" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#i2a-m)"/>
+<text x="344" y="160" class="t t-xs t-b" text-anchor="middle">1/6</text>
+<rect x="304" y="192" width="52" height="34" rx="6" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+<text x="330" y="214" class="t t-s t-b" text-anchor="middle">C</text>
+<text x="200" y="262" class="t t-s t-b" text-anchor="middle">H(1/2, 1/3, 1/6)</text>
+<text x="200" y="282" class="t t-s" text-anchor="middle">= 1,459 bits</text>
+<rect x="430" y="50" width="440" height="250" rx="6" class="caja" style="fill:var(--card);stroke:var(--line);stroke-width:1.5"/>
+<text x="650" y="76" class="t t-xs t-b t-m" text-anchor="middle">EN DOS PASOS</text>
+<rect x="600" y="96" width="100" height="34" rx="6" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5"/>
+<text x="650" y="118" class="t t-s t-b" text-anchor="middle">elegir</text>
+<line x1="620" y1="130" x2="520" y2="190" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#i2a-m)"/>
+<text x="548" y="156" class="t t-xs t-b" text-anchor="middle">1/2</text>
+<line x1="680" y1="130" x2="760" y2="168" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#i2a-m)"/>
+<text x="742" y="140" class="t t-xs t-b" text-anchor="middle">1/2</text>
+<rect x="494" y="192" width="52" height="34" rx="6" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+<text x="520" y="214" class="t t-s t-b" text-anchor="middle">A</text>
+<rect x="720" y="168" width="80" height="34" rx="6" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5"/>
+<text x="760" y="190" class="t t-s t-b" text-anchor="middle">B o C</text>
+<line x1="745" y1="202" x2="700" y2="244" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#i2a-m)"/>
+<text x="704" y="226" class="t t-xs t-b" text-anchor="end">2/3</text>
+<line x1="775" y1="202" x2="820" y2="244" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#i2a-m)"/>
+<text x="818" y="226" class="t t-xs t-b" text-anchor="start">1/3</text>
+<rect x="674" y="246" width="52" height="34" rx="6" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+<text x="700" y="268" class="t t-s t-b" text-anchor="middle">B</text>
+<rect x="794" y="246" width="52" height="34" rx="6" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+<text x="820" y="268" class="t t-s t-b" text-anchor="middle">C</text>
+<text x="520" y="262" class="t t-s t-b" text-anchor="middle">h(1/2) = 1 bit</text>
+<text x="520" y="282" class="t t-s" text-anchor="middle">+ 1/2 · h(2/3)</text>
+<rect x="30" y="318" width="840" height="64" rx="6" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5"/>
+<text x="450" y="344" class="t t-s t-b" text-anchor="middle">H(1/2, 1/3, 1/6) = h(1/2) + 1/2 · h(2/3) = 1 + 0,5 · 0,9183 = 1,459 bits</text>
+<text x="450" y="366" class="t t-xs t-m" text-anchor="middle">El segundo paso solo ocurre la mitad de las veces: por eso se pondera con 1/2. Esta regla, más la continuidad y la monotonía, fuerza la fórmula de Shannon.</text>
+</svg></div><figcaption><b>La regla de composición.</b> A la izquierda, una elección en un solo paso entre tres resultados; a la derecha, la misma elección en dos pasos. La incertidumbre no puede depender de cómo se cuente la elección, así que <span class="math">H(\tfrac12,\tfrac13,\tfrac16) = H(\tfrac12,\tfrac12) + \tfrac12\,H(\tfrac23,\tfrac13) = 1 + 0{,}5 \cdot 0{,}9183 = 1{,}459</span> bits. La segunda etapa solo ocurre la mitad de las veces, y por eso lleva el peso <span class="math">\tfrac12</span>.</figcaption></figure><div class="enunciado enunciado-teorema" id="c2-unicidad"><p class="enunciado-t"><b>Teorema 2.1</b> <span class="nombre">(unicidad de la entropía (Shannon, 1948))</span></p><p>Una función <span class="math">H(p_1,\dots,p_n)</span> que cumple la continuidad, la monotonía de <span class="math">A(n)</span> y la composición es de la forma</p><div class="math-display">H(p_1, \dots, p_n) = -K \sum_{i=1}^{n} p_i \log p_i \qquad \text{con } K &gt; 0.</div></div><details class="demostracion"><summary>Demostración · <a class="ref" href="#c2-unicidad">Teorema 2.1</a></summary><p><i>Paso 1: el caso equiprobable.</i> Una elección entre <span class="math">s^m</span> resultados equiprobables se puede hacer en <span class="math">m</span> etapas de <span class="math">s</span> opciones cada una (como escribir un número en base <span class="math">s</span> con <span class="math">m</span> cifras). Por la composición, cada etapa aporta <span class="math">A(s)</span> y todas se hacen siempre, así que</p><div class="math-display">A(s^m) = m\,A(s).</div><p><i>Paso 2: <span class="math">A(n) = K \log n</span>.</i> Sean enteros <span class="math">s, t \ge 2</span> y <span class="math">n \ge 1</span>. Elegimos <span class="math">m</span> tal que <span class="math">s^m \le t^n &lt; s^{m+1}</span>. Por monotonía y por el paso 1,</p><div class="math-display">m\,A(s) \le n\,A(t) \le (m+1)\,A(s) \qquad\Longrightarrow\qquad \frac{m}{n} \le \frac{A(t)}{A(s)} \le \frac{m+1}{n}.</div><p>Tomando logaritmos en <span class="math">s^m \le t^n &lt; s^{m+1}</span> se obtiene la misma desigualdad para <span class="math">\log t/\log s</span>. Los dos cocientes están en el mismo intervalo de largo <span class="math">1/n</span>, así que difieren a lo sumo en <span class="math">1/n</span>. Como <span class="math">n</span> es arbitrario, son iguales: <span class="math">A(t)/A(s) = \log t/\log s</span>, o sea <span class="math">A(t) = K\log t</span> con <span class="math">K = A(s)/\log s &gt; 0</span>.</p><p><i>Paso 3: probabilidades racionales.</i> Sean <span class="math">p_i = n_i/N</span> con enteros <span class="math">n_i</span> y <span class="math">N = \sum n_i</span>. Una elección entre <span class="math">N</span> resultados equiprobables se puede hacer eligiendo primero un grupo <span class="math">i</span> (con probabilidad <span class="math">p_i</span>) y después un elemento dentro del grupo (<span class="math">n_i</span> opciones). Por composición,</p><div class="math-display">A(N) = H(p_1, \dots, p_n) + \sum_i p_i\,A(n_i).</div><p>Sustituyendo <span class="math">A(\cdot) = K \log(\cdot)</span> y despejando,</p><div class="math-display">H(p_1,\dots,p_n) = K\log N - K\sum_i p_i \log n_i = -K\sum_i p_i \log \frac{n_i}{N} = -K\sum_i p_i\log p_i.</div><p><i>Paso 4: probabilidades reales.</i> Los racionales son densos y <span class="math">H</span> es continua, luego la fórmula vale para todo vector de probabilidades.</p><p class="qed" aria-hidden="true">∎</p></details><div class="prose"><p>La constante <span class="math">K</span> solo elige la unidad (con <span class="math">K = 1</span> y base 2, bits), y la fórmula coincide con el promedio de la sorpresa del capítulo 1. Existen otras axiomatizaciones: la de Khinchin (1957) conserva una forma más fuerte de la composición (la aditividad) y sustituye la monotonía por dos condiciones, que <span class="math">H</span> sea máxima en la distribución uniforme y que agregar un símbolo de probabilidad 0 no la cambie. Todas llegan a la misma expresión: la entropía de Shannon no es una convención entre varias posibles sino la consecuencia de exigir que la incertidumbre se comporte con coherencia.</p></div></section>
+<section><h2>Propiedades: no negativa, máxima con la distribución uniforme</h2><div class="prose"><p>Tres propiedades se ven a simple vista y la cuarta requiere demostración.</p><ul><li><b>No es negativa:</b> <span class="math">H(X) \ge 0</span>, porque <span class="math">p(x) \le 1</span> implica <span class="math">-\log p(x) \ge 0</span>. Y <span class="math">H(X) = 0</span> si y solo si una probabilidad es 1: sin incertidumbre, sin información.</li><li><b>No depende de los nombres:</b> reordenar o renombrar los símbolos no cambia <span class="math">H</span>; solo importa la lista de probabilidades.</li><li><b>Los símbolos imposibles no cuentan:</b> agregar un símbolo de probabilidad 0 no cambia <span class="math">H</span>.</li><li><b>Es máxima con la uniforme:</b> para una fuente con <span class="math">n</span> símbolos, <span class="math">H(X) \le \log_2 n</span>, con igualdad si y solo si <span class="math">p(x) = 1/n</span> para todo <span class="math">x</span>.</li></ul></div><div class="enunciado enunciado-teorema" id="c2-maximo"><p class="enunciado-t"><b>Teorema 2.2</b> <span class="nombre">(la entropía máxima es log n, y la da la uniforme)</span></p><p>Si <span class="math">X</span> toma <span class="math">n</span> valores, <span class="math">H(X) \le \log_2 n</span>, con igualdad si y solo si <span class="math">X</span> es uniforme.</p></div><details class="demostracion" open><summary>Demostración · <a class="ref" href="#c2-maximo">Teorema 2.2</a></summary><p>La idea es comparar la entropía con <span class="math">\log_2 n</span> y probar que la diferencia no es positiva. Sea <span class="math">S = \{x : p(x) &gt; 0\}</span> el <b>soporte</b> (<i>support</i>, los símbolos de probabilidad mayor que 0) de <span class="math">X</span>, con <span class="math">|S| \le n</span> elementos. Entonces</p><div class="math-display">H(X) - \log_2 n = \sum_{x \in S} p(x)\log_2\frac1{p(x)} - \sum_{x\in S} p(x)\log_2 n = \sum_{x\in S} p(x)\,\log_2 \frac{1}{n\,p(x)}.</div><p>Esto es el valor esperado de <span class="math">\log_2 Y</span>, con <span class="math">Y = 1/(n\,p(X))</span>. El logaritmo es una función <b>cóncava</b> (<i>concave</i>: la cuerda que une dos puntos de su gráfica queda por debajo de la curva), y para una función cóncava la <b>desigualdad de Jensen</b> (<i>Jensen's inequality</i>, 1906) dice que <span class="math">\mathbb{E}[\log Y] \le \log \mathbb{E}[Y]</span>: el promedio de los logaritmos no pasa del logaritmo del promedio. Aplicada aquí,</p><div class="math-display">H(X) - \log_2 n \;\le\; \log_2 \sum_{x\in S} p(x)\cdot\frac{1}{n\,p(x)} = \log_2\frac{|S|}{n} \;\le\; \log_2 1 = 0.</div><p>Para que valgan las igualdades hacen falta dos cosas: <span class="math">|S| = n</span> (ningún símbolo con probabilidad 0) y que <span class="math">Y</span> sea constante, es decir, <span class="math">p(x) = 1/n</span> para todo <span class="math">x</span> (Jensen es estricta si <span class="math">Y</span> no es constante, porque el logaritmo es estrictamente cóncavo).</p><p class="qed" aria-hidden="true">∎</p></details><div class="prose"><p>El resultado dice algo de sentido común hecho exacto: la fuente más impredecible es aquella en que todos los símbolos son igual de probables. Una moneda justa da 1 bit por lanzamiento, un dado justo <span class="math">\log_2 6 = 2{,}585</span> bits, y un texto de 27 símbolos (letras y espacio) a lo sumo <span class="math">\log_2 27 = 4{,}755</span> bits por símbolo: el español real tiene bastante menos, y esa diferencia es compresión.</p></div><div class="lab" id="02-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Mueve las probabilidades de una distribución de cuatro símbolos y mira la entropía y el punto donde es máxima</h3></div><p class="hint">Cuatro deslizadores fijan los pesos de A, B, C y D; el laboratorio los normaliza y dibuja las probabilidades, el aporte <span class="math">p\,(-\log_2 p)</span> de cada símbolo y la entropía frente al máximo de 2 bits. «Uniforme» da exactamente 2; <span class="math">(\tfrac12,\tfrac14,\tfrac18,\tfrac18)</span> da 1,75; «Casi seguro» (<span class="math">0{,}97</span>, <span class="math">0{,}01</span>, <span class="math">0{,}01</span>, <span class="math">0{,}01</span>) baja a unos 0,24. «Sortear 1.000 símbolos» saca una muestra con semilla 42 y muestra que el promedio de las sorpresas observadas se acerca a <span class="math">H</span>, como dice la <b>ley de los grandes números</b> (<i>law of large numbers</i>: el promedio de muchas repeticiones se acerca al valor esperado).</p><style>
+[id="02-lab-1"] .t2l1-caja{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px;min-width:0;margin-top:12px}
+[id="02-lab-1"] .t2l1-rot{font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:block;margin:0 0 6px}
+[id="02-lab-1"] .t2l1-pan{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}
+[id="02-lab-1"] .t2l1-pan>div{flex:1 1 300px;min-width:0}
+[id="02-lab-1"] svg{width:100%;height:auto;display:block;max-width:640px}
+[id="02-lab-1"] input[type=range]{width:100%}
+</style>
+<div class="opciones">
+  <label>Peso de A: <output id="t2l1-wo0">50</output><input type="range" id="t2l1-w0" min="0" max="100" value="50"></label>
+  <label>Peso de B: <output id="t2l1-wo1">25</output><input type="range" id="t2l1-w1" min="0" max="100" value="25"></label>
+  <label>Peso de C: <output id="t2l1-wo2">12,5</output><input type="range" id="t2l1-w2" min="0" max="100" value="12.5" step="0.5"></label>
+  <label>Peso de D: <output id="t2l1-wo3">12,5</output><input type="range" id="t2l1-w3" min="0" max="100" value="12.5" step="0.5"></label>
+</div>
+<div class="btns" role="group" aria-label="Distribuciones de ejemplo">
+  <button type="button" class="primary" id="t2l1-uni">Uniforme</button>
+  <button type="button" id="t2l1-ej">1/2, 1/4, 1/8, 1/8</button>
+  <button type="button" id="t2l1-seg">Casi seguro</button>
+  <button type="button" id="t2l1-sor">Sortear 1.000 símbolos</button>
+</div>
+<div class="t2l1-pan">
+  <div class="t2l1-caja"><span class="t2l1-rot">Probabilidades (azul) y lo que aporta cada símbolo a la entropía (rojo)</span>
+    <svg id="t2l1-svg" viewBox="0 0 640 300" role="img" aria-label="Cuatro barras con la probabilidad de cada símbolo y cuatro barras con su aporte p por menos log2 p a la entropía"></svg></div>
+  <div class="t2l1-caja"><span class="t2l1-rot">Entropía frente al máximo</span>
+    <svg id="t2l1-sh" viewBox="0 0 320 300" role="img" aria-label="Barra vertical con la entropía actual comparada con el máximo de 2 bits"></svg></div>
+</div>
+<div class="readout texto" id="t2l1-out" aria-live="polite"><span>Cargando…</span></div>
+<p class="hint">Los pesos se normalizan: la probabilidad de cada símbolo es su peso entre la suma de los cuatro. La entropía es H = Σ pᵢ · (−log₂ pᵢ). Su máximo, log₂ 4 = 2 bits, se alcanza solo con las cuatro probabilidades iguales; lo que falta para llegar a 2 es exactamente la divergencia KL respecto de la uniforme (capítulo 3). El botón «Sortear» saca 1.000 símbolos con la distribución que ves (semilla 42): el promedio de sus sorpresas se acerca a H, que es lo que dice la ley de los grandes números.</p></div></section>
+<section><h2>La entropía binaria y su curva</h2><div class="prose"><p>El caso más pequeño es el más usado: un símbolo con dos valores, uno con probabilidad <span class="math">p</span> y otro con <span class="math">1-p</span> (una moneda con sesgo). Su entropía es la <b>función de entropía binaria</b> (<i>binary entropy function</i>):</p><div class="math-display">h(p) = -p\log_2 p - (1-p)\log_2(1-p).</div></div><figure class="fig fig-comparacion" id="02-diagrama-3"><div class="lienzo"><svg viewBox="0 0 900 420" style="min-width:760px" role="img" aria-label="La entropía binaria h(p), la entropía de una moneda que sale cara con probabilidad p. Vale 0 en p = 0 y en p = 1, sube simétrica y alcanza su máximo de 1 bit en p = 1/2. Con p = 0,1 vale 0,469 bits; con p = 0,11 vale 0,4999 bits, casi medio bit." xmlns="http://www.w3.org/2000/svg"><defs><marker id="i2c-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="i2c-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="i2c-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker><marker id="i2c-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">LA ENTROPÍA BINARIA h(p) = −p log₂ p − (1−p) log₂ (1−p)</text>
+<line x1="80" y1="350" x2="560" y2="350" style="stroke:var(--line);stroke-width:1"/>
+<text x="72" y="354" class="t t-s t-m" text-anchor="end">0</text>
+<line x1="80" y1="277.5" x2="560" y2="277.5" style="stroke:var(--line);stroke-width:1"/>
+<text x="72" y="281.5" class="t t-s t-m" text-anchor="end">0,25</text>
+<line x1="80" y1="205" x2="560" y2="205" style="stroke:var(--line);stroke-width:1"/>
+<text x="72" y="209" class="t t-s t-m" text-anchor="end">0,5</text>
+<line x1="80" y1="132.5" x2="560" y2="132.5" style="stroke:var(--line);stroke-width:1"/>
+<text x="72" y="136.5" class="t t-s t-m" text-anchor="end">0,75</text>
+<line x1="80" y1="60" x2="560" y2="60" style="stroke:var(--line);stroke-width:1"/>
+<text x="72" y="64" class="t t-s t-m" text-anchor="end">1</text>
+<text x="80" y="368" class="t t-s t-m" text-anchor="middle">0</text>
+<text x="128" y="368" class="t t-s t-m" text-anchor="middle">0,1</text>
+<text x="200" y="368" class="t t-s t-m" text-anchor="middle">0,25</text>
+<text x="320" y="368" class="t t-s t-m" text-anchor="middle">0,5</text>
+<text x="440" y="368" class="t t-s t-m" text-anchor="middle">0,75</text>
+<text x="512" y="368" class="t t-s t-m" text-anchor="middle">0,9</text>
+<text x="560" y="368" class="t t-s t-m" text-anchor="middle">1</text>
+<text x="320" y="390" class="t t-s t-m" text-anchor="middle">p = probabilidad de cara</text>
+<text x="28" y="200" class="t t-s t-m" text-anchor="middle" transform="rotate(-90 28 200)">bits</text>
+<path d="M80.0 350.0 L82.4 336.8 L84.8 326.6 L87.2 317.4 L89.6 309.0 L92.0 301.1 L94.4 293.6 L96.8 286.5 L99.2 279.7 L101.6 273.2 L104.0 266.9 L106.4 260.9 L108.8 255.0 L111.2 249.4 L113.6 243.9 L116.0 238.5 L118.4 233.4 L120.8 228.3 L123.2 223.4 L125.6 218.6 L128.0 214.0 L130.4 209.5 L132.8 205.0 L135.2 200.7 L137.6 196.5 L140.0 192.4 L142.4 188.3 L144.8 184.4 L147.2 180.6 L149.6 176.8 L152.0 173.1 L154.4 169.6 L156.8 166.1 L159.2 162.6 L161.6 159.3 L164.0 156.0 L166.4 152.8 L168.8 149.6 L171.2 146.6 L173.6 143.6 L176.0 140.6 L178.4 137.8 L180.8 135.0 L183.2 132.2 L185.6 129.6 L188.0 126.9 L190.4 124.4 L192.8 121.9 L195.2 119.4 L197.6 117.1 L200.0 114.7 L202.4 112.5 L204.8 110.2 L207.2 108.1 L209.6 106.0 L212.0 103.9 L214.4 101.9 L216.8 100.0 L219.2 98.1 L221.6 96.2 L224.0 94.4 L226.4 92.7 L228.8 91.0 L231.2 89.3 L233.6 87.7 L236.0 86.2 L238.4 84.7 L240.8 83.2 L243.2 81.8 L245.6 80.4 L248.0 79.1 L250.4 77.8 L252.8 76.6 L255.2 75.4 L257.6 74.3 L260.0 73.2 L262.4 72.2 L264.8 71.2 L267.2 70.2 L269.6 69.3 L272.0 68.4 L274.4 67.6 L276.8 66.8 L279.2 66.1 L281.6 65.4 L284.0 64.7 L286.4 64.1 L288.8 63.5 L291.2 63.0 L293.6 62.5 L296.0 62.1 L298.4 61.7 L300.8 61.3 L303.2 61.0 L305.6 60.8 L308.0 60.5 L310.4 60.3 L312.8 60.2 L315.2 60.1 L317.6 60.0 L320.0 60.0 L322.4 60.0 L324.8 60.1 L327.2 60.2 L329.6 60.3 L332.0 60.5 L334.4 60.8 L336.8 61.0 L339.2 61.3 L341.6 61.7 L344.0 62.1 L346.4 62.5 L348.8 63.0 L351.2 63.5 L353.6 64.1 L356.0 64.7 L358.4 65.4 L360.8 66.1 L363.2 66.8 L365.6 67.6 L368.0 68.4 L370.4 69.3 L372.8 70.2 L375.2 71.2 L377.6 72.2 L380.0 73.2 L382.4 74.3 L384.8 75.4 L387.2 76.6 L389.6 77.8 L392.0 79.1 L394.4 80.4 L396.8 81.8 L399.2 83.2 L401.6 84.7 L404.0 86.2 L406.4 87.7 L408.8 89.3 L411.2 91.0 L413.6 92.7 L416.0 94.4 L418.4 96.2 L420.8 98.1 L423.2 100.0 L425.6 101.9 L428.0 103.9 L430.4 106.0 L432.8 108.1 L435.2 110.2 L437.6 112.5 L440.0 114.7 L442.4 117.1 L444.8 119.4 L447.2 121.9 L449.6 124.4 L452.0 126.9 L454.4 129.6 L456.8 132.2 L459.2 135.0 L461.6 137.8 L464.0 140.6 L466.4 143.6 L468.8 146.6 L471.2 149.6 L473.6 152.8 L476.0 156.0 L478.4 159.3 L480.8 162.6 L483.2 166.1 L485.6 169.6 L488.0 173.1 L490.4 176.8 L492.8 180.6 L495.2 184.4 L497.6 188.3 L500.0 192.4 L502.4 196.5 L504.8 200.7 L507.2 205.0 L509.6 209.5 L512.0 214.0 L514.4 218.6 L516.8 223.4 L519.2 228.3 L521.6 233.4 L524.0 238.5 L526.4 243.9 L528.8 249.4 L531.2 255.0 L533.6 260.9 L536.0 266.9 L538.4 273.2 L540.8 279.7 L543.2 286.5 L545.6 293.6 L548.0 301.1 L550.4 309.0 L552.8 317.4 L555.2 326.6 L557.6 336.8 L560.0 350.0" style="fill:none;stroke:var(--accent);stroke-width:2.5"/>
+<line x1="320" y1="60" x2="320" y2="350" style="stroke:var(--muted);stroke-width:1" stroke-dasharray="5 4"/>
+<circle cx="320" cy="60" r="5" style="fill:var(--good);stroke:var(--paper);stroke-width:1.5"/>
+<text x="300" y="48" class="t t-s t-b" text-anchor="middle">p = 1/2: 1 bit (máxima incertidumbre)</text>
+<circle cx="128" cy="214" r="5" style="fill:var(--warm);stroke:var(--paper);stroke-width:1.5"/>
+<text x="200" y="232" class="t t-s t-b" text-anchor="start">p = 0,1: 0,469 bits</text>
+<circle cx="132.8" cy="205" r="5" style="fill:var(--warm);stroke:var(--paper);stroke-width:1.5"/>
+<line x1="132" y1="216" x2="200" y2="238" style="stroke:var(--muted);stroke-width:1"/>
+<text x="82" y="340" class="t t-xs t-m" text-anchor="start">seguro: 0 bits</text>
+<rect x="600" y="70" width="280" height="260" rx="6" class="caja" style="fill:var(--card);stroke:var(--line);stroke-width:1.5"/>
+<text x="740" y="96" class="t t-xs t-b t-m" text-anchor="middle">LO QUE MUESTRA LA CURVA</text>
+<text x="740" y="124" class="t t-s" text-anchor="middle">Simétrica: h(p) = h(1−p).</text>
+<text x="740" y="141" class="t t-s" text-anchor="middle"></text>
+<text x="740" y="158" class="t t-s" text-anchor="middle">Cero en los extremos: una</text>
+<text x="740" y="175" class="t t-s" text-anchor="middle">moneda que siempre sale cara</text>
+<text x="740" y="192" class="t t-s" text-anchor="middle">no dice nada nuevo.</text>
+<text x="740" y="209" class="t t-s" text-anchor="middle"></text>
+<text x="740" y="226" class="t t-s" text-anchor="middle">Sube rápido cerca de 0:</text>
+<text x="740" y="243" class="t t-s" text-anchor="middle">pasar de p = 0 a p = 0,11 ya</text>
+<text x="740" y="260" class="t t-s" text-anchor="middle">da casi medio bit.</text>
+<text x="740" y="277" class="t t-s" text-anchor="middle"></text>
+<text x="740" y="294" class="t t-s" text-anchor="middle">Máximo en 1/2: lo más</text>
+<text x="740" y="311" class="t t-s" text-anchor="middle">incierto es la moneda justa.</text>
+<text x="450" y="408" class="t t-s t-m" text-anchor="middle">Con 11 % de cara, la moneda «vale» 0,4999 bits: la mitad de lo que vale la moneda justa.</text>
+</svg></div><figcaption><b>La curva de la entropía binaria.</b> Vale 0 en <span class="math">p = 0</span> y en <span class="math">p = 1</span> (la moneda siempre igual), es simétrica, y alcanza su máximo, 1 bit, en <span class="math">p = \tfrac12</span>. Cerca de los extremos sube muy rápido: con <span class="math">p = 0{,}1</span>, <span class="math">h = 0{,}469</span> bits y con <span class="math">p = 0{,}11</span>, <span class="math">h = 0{,}4999</span>, casi medio bit.</figcaption></figure><div class="prose"><p>Tres lecturas de la curva. Primera, la simetría: <span class="math">h(p) = h(1-p)</span>, porque da igual cuál de los dos símbolos llamemos «cara». Segunda, el máximo en <span class="math">\tfrac12</span> es el caso <span class="math">n = 2</span> del teorema anterior. Tercera, la subida abrupta cerca de 0: la pendiente <span class="math">h'(p) = \log_2\frac{1-p}{p}</span> tiende a infinito, así que un poco de desorden en una fuente casi segura aporta mucha incertidumbre. Una moneda que sale cara solo el 11 % de las veces ya tiene casi la mitad de la incertidumbre de una moneda justa. Y se puede <b>comprimir</b>: mil lanzamientos con <span class="math">p = 0{,}1</span> necesitan, en promedio y con un código adecuado, unos <span class="math">1000 \cdot 0{,}469 = 469</span> bits, contra los 1.000 de escribirlos tal cual. La curva de <span class="math">h</span> aparece otra vez en el capítulo 10: es la que gobierna la capacidad de un canal con errores.</p></div></section>
+<section><h2>Entropía conjunta, condicional y la regla de la cadena</h2><div class="prose"><p>Con dos variables <span class="math">X</span> e <span class="math">Y</span>, la <b>entropía conjunta</b> (<i>joint entropy</i>) es la sorpresa promedio del par:</p><div class="math-display">H(X, Y) = -\sum_{x,y} p(x, y)\log_2 p(x, y).</div><p>La <b>entropía condicional</b> (<i>conditional entropy</i>) <span class="math">H(Y \mid X)</span> es la sorpresa que <b>queda</b> en <span class="math">Y</span> cuando ya se conoce <span class="math">X</span>: se calcula la entropía de <span class="math">Y</span> para cada valor de <span class="math">X</span> y se promedia con las probabilidades de <span class="math">X</span>,</p><div class="math-display">H(Y \mid X) = \sum_x p(x)\,H(Y \mid X = x) = -\sum_{x,y} p(x, y)\log_2 p(y \mid x).</div><p>Un ejemplo con números: <span class="math">X</span> es el tiempo de hoy (sol con probabilidad 0,7, lluvia con 0,3) e <span class="math">Y</span> si el vecino sale con paraguas. La probabilidad conjunta es: sol y sin paraguas, 0,60; sol y con paraguas, 0,10; lluvia y sin paraguas, 0,05; lluvia y con paraguas, 0,25. Con eso <span class="math">H(X) = h(0{,}7) = 0{,}881</span> bits, <span class="math">H(Y) = h(0{,}35) = 0{,}934</span> y <span class="math">H(X, Y) = 1{,}490</span>. Si hay sol, <span class="math">Y</span> vale «con paraguas» con probabilidad <span class="math">0{,}1/0{,}7</span> y <span class="math">H(Y\mid\text{sol}) = 0{,}592</span>; si llueve, <span class="math">H(Y\mid\text{lluvia}) = h(0{,}25/0{,}3) = 0{,}650</span>. Promediando, <span class="math">H(Y \mid X) = 0{,}7\cdot 0{,}592 + 0{,}3 \cdot 0{,}650 = 0{,}609</span> bits.</p><p>Los números cumplen una identidad que no es casualidad: <span class="math">H(X, Y) = H(X) + H(Y \mid X)</span>, o sea <span class="math">1{,}490 = 0{,}881 + 0{,}609</span>.</p></div><div class="enunciado enunciado-teorema" id="c2-cadena"><p class="enunciado-t"><b>Teorema 2.3</b> <span class="nombre">(regla de la cadena)</span></p><p>Para variables aleatorias <span class="math">X_1, \dots, X_n</span>,</p><div class="math-display">H(X_1, \dots, X_n) = \sum_{i=1}^{n} H(X_i \mid X_1, \dots, X_{i-1}).</div><p>En particular, <span class="math">H(X, Y) = H(X) + H(Y \mid X) = H(Y) + H(X \mid Y)</span>.</p></div><details class="demostracion" open><summary>Demostración · <a class="ref" href="#c2-cadena">Teorema 2.3</a></summary><p>Dos variables bastan para ver la idea. Por la regla del producto de probabilidades, <span class="math">p(x, y) = p(x)\,p(y \mid x)</span>. Tomando <span class="math">-\log_2</span> en los dos lados, el logaritmo de un producto es la suma de los logaritmos:</p><div class="math-display">-\log_2 p(x, y) = -\log_2 p(x) - \log_2 p(y \mid x).</div><p>Promediando con <span class="math">p(x, y)</span> (el valor esperado es lineal),</p><div class="math-display">H(X, Y) = \mathbb{E}[-\log_2 p(X)] + \mathbb{E}[-\log_2 p(Y\mid X)] = H(X) + H(Y \mid X).</div><p>Para <span class="math">n</span> variables se repite el argumento con <span class="math">p(x_1,\dots,x_n) = \prod_i p(x_i \mid x_1,\dots,x_{i-1})</span>, que sale de aplicar la regla del producto una y otra vez.</p><p class="qed" aria-hidden="true">∎</p></details><figure class="fig fig-comparacion" id="02-diagrama-4"><div class="lienzo"><svg viewBox="0 0 900 400" style="min-width:760px" role="img" aria-label="La regla de la cadena con el ejemplo del tiempo y el paraguas. H(X,Y) = 1,490 bits se parte en H(X) = 0,881 más H(Y|X) = 0,609, o en H(Y) = 0,934 más H(X|Y) = 0,556. Si se suman por separado H(X) y H(Y) da 1,815: la diferencia de 0,325 bits es la información mutua I(X;Y), la parte contada dos veces." xmlns="http://www.w3.org/2000/svg"><defs><marker id="i2d-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="i2d-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="i2d-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker><marker id="i2d-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">REGLA DE LA CADENA: H(X, Y) = H(X) + H(Y | X) = H(Y) + H(X | Y)</text>
+<text x="160" y="76" class="t t-s t-b" text-anchor="end">los dos juntos</text>
+<rect x="170" y="50" width="491.9" height="46" rx="4" class="caja" style="fill:var(--card);stroke:var(--line);stroke-width:1.5"/>
+<text x="415.9" y="70" class="t t-s t-b" text-anchor="middle">H(X, Y)</text>
+<text x="415.9" y="87" class="t t-xs t-m" text-anchor="middle">1,490</text>
+<text x="160" y="150" class="t t-s t-b" text-anchor="end">X primero</text>
+<rect x="170" y="124" width="290.8" height="46" rx="4" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5"/>
+<text x="315.4" y="144" class="t t-s t-b" text-anchor="middle">H(X)</text>
+<text x="315.4" y="161" class="t t-xs t-m" text-anchor="middle">0,881</text>
+<rect x="460.8" y="124" width="201" height="46" rx="4" class="caja" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1.5"/>
+<text x="561.3" y="144" class="t t-s t-b" text-anchor="middle">H(Y | X)</text>
+<text x="561.3" y="161" class="t t-xs t-m" text-anchor="middle">0,609</text>
+<text x="160" y="224" class="t t-s t-b" text-anchor="end">Y primero</text>
+<rect x="170" y="198" width="308.3" height="46" rx="4" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5"/>
+<text x="324.1" y="218" class="t t-s t-b" text-anchor="middle">H(Y)</text>
+<text x="324.1" y="235" class="t t-xs t-m" text-anchor="middle">0,934</text>
+<rect x="478.3" y="198" width="183.6" height="46" rx="4" class="caja" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1.5"/>
+<text x="570.1" y="218" class="t t-s t-b" text-anchor="middle">H(X | Y)</text>
+<text x="570.1" y="235" class="t t-xs t-m" text-anchor="middle">0,556</text>
+<text x="160" y="298" class="t t-s t-b" text-anchor="end">por separado</text>
+<rect x="170" y="272" width="290.8" height="46" rx="4" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5"/>
+<text x="315.4" y="292" class="t t-s t-b" text-anchor="middle">H(X)</text>
+<text x="315.4" y="309" class="t t-xs t-m" text-anchor="middle">0,881</text>
+<rect x="460.8" y="272" width="308.3" height="46" rx="4" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5"/>
+<text x="615" y="292" class="t t-s t-b" text-anchor="middle">H(Y)</text>
+<text x="615" y="309" class="t t-xs t-m" text-anchor="middle">0,934</text>
+<line x1="661.9" y1="262" x2="661.9" y2="330" style="stroke:var(--warm);stroke-width:1.5" stroke-dasharray="5 4"/>
+<rect x="661.9" y="326" width="107.2" height="4" rx="6" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+<text x="667.9" y="352" class="t t-s t-b" text-anchor="start">0,325 bits contados dos veces: es I(X; Y)</text>
+<text x="450" y="386" class="t t-s t-m" text-anchor="middle">X = tiempo (sol 0,7 · lluvia 0,3), Y = paraguas (sin 0,65 · con 0,35). Saber una variable rebaja la incertidumbre de la otra.</text>
+</svg></div><figcaption><b>La regla de la cadena con el tiempo y el paraguas.</b> La barra de arriba es <span class="math">H(X,Y) = 1{,}490</span>. Se puede armar en el orden «primero X y luego Y» (<span class="math">0{,}881 + 0{,}609</span>) o en el inverso (<span class="math">0{,}934 + 0{,}556</span>). Abajo, <span class="math">H(X) + H(Y) = 1{,}815</span> es más largo que <span class="math">H(X,Y)</span>: la diferencia, <span class="math">0{,}325</span> bits, es la información que las dos variables comparten y que se cuenta dos veces. Es la <b>información mutua</b> (<i>mutual information</i>, lo que una variable dice de la otra) del capítulo 3.</figcaption></figure><div class="prose"><p>En lenguaje de compresión la regla de la cadena dice que describir un par se puede hacer en dos tiempos: primero <span class="math">X</span> y después <span class="math">Y</span> <b>sabiendo</b> <span class="math">X</span>. Y deja una consecuencia útil: como <span class="math">H(X, Y) \le H(X) + H(Y)</span> con igualdad solo si son independientes (se demuestra en el capítulo 3), conocer una variable nunca aumenta, en promedio, la incertidumbre de la otra: <span class="math">H(Y \mid X) \le H(Y)</span>. Aquí, <span class="math">0{,}609 \le 0{,}934</span>.</p></div></section>
+<section><h2>Fuentes con memoria: cadenas de Markov y tasa de entropía</h2><div class="prose"><p>Un texto no es una lista de letras independientes: después de una «q» casi siempre viene una «u». La fuente tiene <b>memoria</b>. El modelo más sencillo de memoria es una <b>cadena de Markov</b> (<i>Markov chain</i>): el símbolo siguiente depende solo del actual, con <b>probabilidades de transición</b> (<i>transition probabilities</i>, la de pasar de un estado a otro) <span class="math">P_{ij} = \Pr[X_{n+1} = j \mid X_n = i]</span>. Si la cadena lleva tiempo funcionando, la fracción de tiempo que pasa en cada estado converge a una <b>distribución estacionaria</b> (<i>stationary distribution</i>, el reparto a largo plazo que ya no cambia al dar un paso más) <span class="math">\pi</span> que cumple <span class="math">\pi P = \pi</span>.</p><p>El ejemplo del tiempo: si hoy hay sol, mañana hay sol con probabilidad 0,9 y lluvia con 0,1; si hoy llueve, mañana hay lluvia con probabilidad 0,5 y sol con 0,5. Las ecuaciones de equilibrio <span class="math">0{,}1\,\pi_\text{sol} = 0{,}5\,\pi_\text{lluvia}</span> dan <span class="math">\pi = (\tfrac56, \tfrac16)</span>.</p></div><figure class="fig fig-esquema" id="02-diagrama-5"><div class="lienzo"><svg viewBox="0 0 900 380" style="min-width:760px" role="img" aria-label="Una cadena de Markov de dos estados, sol y lluvia. Desde sol, hay 0,9 de probabilidad de seguir en sol y 0,1 de pasar a lluvia; desde lluvia, 0,5 de volver al sol y 0,5 de seguir lloviendo. La distribución estacionaria es 5/6 de sol y 1/6 de lluvia. La tasa de entropía es 5/6 por h(0,1) más 1/6 por h(0,5), 0,557 bits por día, menor que la entropía de un día suelto, 0,650 bits." xmlns="http://www.w3.org/2000/svg"><defs><marker id="i2e-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="i2e-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="i2e-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker><marker id="i2e-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">UNA FUENTE CON MEMORIA: EL TIEMPO DE CADA DÍA DEPENDE DEL ANTERIOR</text>
+<circle cx="170" cy="190" r="50" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:2"/>
+<text x="170" y="195" class="t t-s t-b" text-anchor="middle">sol</text>
+<circle cx="440" cy="190" r="50" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:2"/>
+<text x="440" y="195" class="t t-s t-b" text-anchor="middle">lluvia</text>
+<line x1="222" y1="170" x2="388" y2="170" style="stroke:var(--muted);stroke-width:1.8" marker-end="url(#i2e-m)"/>
+<text x="305" y="160" class="t t-s t-b" text-anchor="middle">0,1</text>
+<line x1="388" y1="210" x2="222" y2="210" style="stroke:var(--muted);stroke-width:1.8" marker-end="url(#i2e-m)"/>
+<text x="305" y="232" class="t t-s t-b" text-anchor="middle">0,5</text>
+<path d="M144 147 C100 70, 240 70, 196 147" style="fill:none;stroke:var(--muted);stroke-width:1.8" marker-end="url(#i2e-m)"/>
+<text x="170" y="76" class="t t-s t-b" text-anchor="middle">0,9</text>
+<path d="M414 147 C370 70, 510 70, 466 147" style="fill:none;stroke:var(--muted);stroke-width:1.8" marker-end="url(#i2e-m)"/>
+<text x="440" y="76" class="t t-s t-b" text-anchor="middle">0,5</text>
+<text x="305" y="262" class="t t-xs t-m" text-anchor="middle">los lazos: la probabilidad de quedarse en el mismo estado</text>
+<rect x="560" y="50" width="320" height="190" rx="6" class="caja" style="fill:var(--card);stroke:var(--line);stroke-width:1.5"/>
+<text x="720" y="74" class="t t-xs t-b t-m" text-anchor="middle">CUENTAS</text>
+<text x="720" y="98" class="t t-s t-b" text-anchor="middle">distribución estacionaria</text>
+<text x="720" y="113.5" class="t t-s" text-anchor="middle">π = (5/6 sol, 1/6 lluvia)</text>
+<text x="720" y="144.5" class="t t-s" text-anchor="middle">un día suelto: H(π) = h(1/6)</text>
+<text x="720" y="160" class="t t-s t-b" text-anchor="middle">= 0,650 bits</text>
+<text x="720" y="191" class="t t-s" text-anchor="middle">sabiendo el día anterior:</text>
+<text x="720" y="206.5" class="t t-s" text-anchor="middle">5/6 · h(0,1) + 1/6 · h(0,5)</text>
+<text x="720" y="222" class="t t-s t-b" text-anchor="middle">= 0,557 bits por día</text>
+<rect x="30" y="274" width="850" height="84" rx="6" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5"/>
+<text x="455" y="300" class="t t-xs t-b" text-anchor="middle">TASA DE ENTROPÍA: H = Σ πᵢ · H(fila i) = 0,557 bits por día</text>
+<text x="455" y="322" class="t t-s" text-anchor="middle">La memoria baja la entropía: de 0,650 (si los días fueran independientes) a 0,557.</text>
+<text x="455" y="342" class="t t-s t-m" text-anchor="middle">Una fuente con memoria se puede comprimir más que una sin memoria con las mismas frecuencias.</text>
+</svg></div><figcaption><b>Una fuente con memoria.</b> Dos estados, sol y lluvia, y las probabilidades de pasar de uno a otro. La distribución estacionaria es <span class="math">(\tfrac56, \tfrac16)</span>. Un día suelto tiene entropía <span class="math">h(\tfrac16) = 0{,}650</span> bits, pero sabiendo el día anterior solo hay <span class="math">\tfrac56\,h(0{,}1) + \tfrac16\,h(0{,}5) = 0{,}557</span> bits de incertidumbre por día.</figcaption></figure><div class="prose"><p>¿Cuánta información produce por símbolo una fuente así a largo plazo? Eso mide la <b>tasa de entropía</b> (<i>entropy rate</i>):</p><div class="math-display">\mathcal{H}(\mathcal{X}) = \lim_{n\to\infty} \frac1n H(X_1,\dots,X_n) = \lim_{n\to\infty} H(X_n \mid X_{n-1}, \dots, X_1)</div><p>(el segundo límite existe y es igual al primero para fuentes estacionarias, por la regla de la cadena). Para una cadena de Markov estacionaria, la memoria llega solo un paso atrás, y la tasa se calcula con una suma:</p><div class="math-display">\mathcal{H} = H(X_2 \mid X_1) = \sum_i \pi_i \, H(P_{i\cdot}) = -\sum_i \pi_i \sum_j P_{ij}\log_2 P_{ij}.</div><p>Cada estado <span class="math">i</span> aporta la entropía de su fila de transiciones, pesada por el tiempo que la cadena pasa ahí. Con los números del ejemplo, <span class="math">\mathcal{H} = \tfrac56 \cdot 0{,}469 + \tfrac16 \cdot 1 = 0{,}557</span> bits por día. Si se ignorara la memoria y se usara solo la frecuencia de cada estado, el costo sería de 0,650 bits por día, un 17 % más: <b>la memoria es redundancia, y la redundancia se comprime</b>. Esa es la razón de ser de los modelos de contexto del capítulo 7 y del 9.</p></div></section>
+<section><h2>La entropía del español: el juego de adivinar la siguiente letra</h2><div class="prose"><p>¿Cuál es la entropía del español? Estimarla de verdad es difícil porque el «modelo» de un idioma es todo lo que sabes de él. Shannon, en «Prediction and Entropy of Printed English» (1951), propuso un método ingenioso: <b>pedir a personas que adivinen la siguiente letra</b> de un texto, letra por letra, y contar cuántos intentos necesitan. Quien acierta casi siempre al primer intento está ante una fuente muy predecible. Si <span class="math">q_i</span> es la fracción de letras que se adivinaron al intento <span class="math">i</span>, la entropía por letra queda entre una cota inferior y otra superior que se calculan con la lista de los <span class="math">q_i</span> (el laboratorio de abajo las calcula). Con contextos de 100 letras, Shannon encontró para el inglés una entropía entre <b>0,6 y 1,3 bits por letra</b>, frente a <span class="math">\log_2 27 = 4{,}755</span> de un alfabeto de 26 letras y espacio con símbolos uniformes.</p></div><div class="lab" id="02-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Adivina la siguiente letra de una frase: el laboratorio estima la entropía del idioma con tus aciertos</h3></div><p class="hint">Elige una frase del Quijote (o escribe la tuya, sin tildes) y adivina cada letra con el teclado de pantalla; las primeras letras se regalan como contexto. El laboratorio cuenta cuántos intentos te costó cada letra, dibuja el histograma de intentos y calcula las dos cotas de Shannon para tu entropía por letra. Pulsa «Que juegue la máquina» y compara: usa la letra anterior y las frecuencias de lo ya visto. Con 40 o 50 letras las cotas son ruidosas, y la cota superior sale más alta de lo que sería con más datos.</p><style>
+[id="02-lab-2"] .t2l2-caja{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px;min-width:0;margin-top:12px}
+[id="02-lab-2"] .t2l2-rot{font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:block;margin:0 0 6px}
+[id="02-lab-2"] .t2l2-pan{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}
+[id="02-lab-2"] .t2l2-pan>div{flex:1 1 300px;min-width:0}
+[id="02-lab-2"] svg{width:100%;height:auto;display:block;max-width:560px}
+[id="02-lab-2"] .t2l2-frase{font:600 1.15rem/1.6 var(--f-mono);overflow-wrap:anywhere;margin:0;letter-spacing:.02em}
+[id="02-lab-2"] .t2l2-frase .gratis{color:var(--muted)}
+[id="02-lab-2"] .t2l2-frase .cur{display:inline-block;min-width:.8em;border-bottom:3px solid var(--accent);color:var(--accent)}
+[id="02-lab-2"] .t2l2-teclas{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+[id="02-lab-2"] .t2l2-teclas button{min-width:2.1rem;padding:6px 8px;font:700 .95rem var(--f-mono)}
+[id="02-lab-2"] .t2l2-teclas button[disabled]{opacity:.35;text-decoration:line-through}
+[id="02-lab-2"] .t2l2-teclas button.esp{min-width:6rem}
+[id="02-lab-2"] input[type=text]{width:100%;box-sizing:border-box;font:500 .9rem var(--f-body);padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink)}
+</style>
+<div class="opciones">
+  <label>Frase:
+    <select id="t2l2-sel"><option value="0">Del Quijote (1)</option><option value="1">Del Quijote (2)</option><option value="2">Sobre entropía</option><option value="3">La mía</option></select>
+  </label>
+  <label id="t2l2-mia-l" hidden>Tu frase (solo letras y espacios):
+    <input type="text" id="t2l2-mia" value="la informacion es la reduccion de la incertidumbre">
+  </label>
+</div>
+<div class="t2l2-caja">
+  <span class="t2l2-rot">Adivina la letra que sigue. Pulsa una letra, o haz clic en la frase y escríbela con el teclado.</span>
+  <p class="t2l2-frase" id="t2l2-frase" aria-live="polite" tabindex="0" aria-label="Frase por adivinar; haz clic aquí para escribir con el teclado"></p>
+  <div class="t2l2-teclas" id="t2l2-teclas" role="group" aria-label="Letras"></div>
+  <div class="btns" role="group" aria-label="Acciones" style="margin-top:10px">
+    <button type="button" class="primary" id="t2l2-maq">Que juegue la máquina</button>
+    <button type="button" id="t2l2-rs">Reiniciar</button>
+  </div>
+</div>
+<div class="t2l2-pan">
+  <div class="t2l2-caja"><span class="t2l2-rot">Cuántos intentos te costó cada letra</span>
+    <svg id="t2l2-svg" viewBox="0 0 560 260" role="img" aria-label="Histograma de cuántos intentos hicieron falta por letra, para ti y para la máquina"></svg></div>
+</div>
+<div class="readout texto" id="t2l2-out" aria-live="polite"><span>Cargando…</span></div>
+<p class="hint">Es el juego de Shannon (1951). Cada letra te cuesta tantos intentos como el lugar que ocupa la correcta en tu lista de sospechas: si aciertas siempre al primer intento, el idioma es muy predecible. Con las veces que necesitaste 1, 2, 3… intentos (qᵢ), la entropía del idioma por letra queda entre la cota inferior Σ i·(qᵢ − qᵢ₊₁)·log₂ i y la superior −Σ qᵢ·log₂ qᵢ. Con pocas letras esas cotas son muy ruidosas: una sola frase de 50 letras no estima el español. Las primeras letras de cada frase se regalan como contexto. La máquina es un predictor muy simple: pondera la letra anterior, las frecuencias de lo ya visto y las del español (␣ e a o s n r i l d u…). Un lector humano, con contexto, le gana por mucho.</p></div><div class="prose"><p>Para un texto concreto podemos hacer el mismo experimento con <b>estadística</b> en lugar de personas: estimar las probabilidades de cada letra dado lo que la precede. El capítulo trae el programa <code>entropia.py</code>, que mide sobre el Quijote completo cuatro entropías:</p><ul><li><span class="math">H_0</span>: la entropía de orden 0, de la frecuencia de cada byte (la de <code>contar.py</code>).</li><li><span class="math">H_1</span>: la entropía de un byte <b>sabiendo el anterior</b>, <span class="math">H(X_n \mid X_{n-1})</span>.</li><li><span class="math">H_2</span> y <span class="math">H_3</span>: lo mismo con dos y con tres bytes anteriores.</li></ul></div><figure class="fig fig-comparacion" id="02-diagrama-6"><div class="lienzo"><svg viewBox="0 0 900 430" style="min-width:760px" role="img" aria-label="La entropía condicional del Quijote completo, en bits por byte, según cuántos bytes anteriores se conocen: orden 0, 4,527; orden 1, 3,203; orden 2, 2,678; orden 3, 2,172. Cada byte de contexto rebaja la incertidumbre, pero con contextos largos hay pocos datos por contexto y las estimaciones salen más bajas de lo verdadero. Para comparar, un byte sin comprimir son 8 bits, y el código fijo de 114 símbolos, 7 bits." xmlns="http://www.w3.org/2000/svg"><defs><marker id="i2f-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="i2f-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="i2f-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker><marker id="i2f-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">ENTROPÍA DEL QUIJOTE (EN BYTES) SEGÚN EL CONTEXTO QUE SE CONOCE</text>
+<line x1="90" y1="360" x2="600" y2="360" style="stroke:var(--line);stroke-width:1"/>
+<text x="82" y="364" class="t t-s t-m" text-anchor="end">0</text>
+<line x1="90" y1="288" x2="600" y2="288" style="stroke:var(--line);stroke-width:1"/>
+<text x="82" y="292" class="t t-s t-m" text-anchor="end">2</text>
+<line x1="90" y1="216" x2="600" y2="216" style="stroke:var(--line);stroke-width:1"/>
+<text x="82" y="220" class="t t-s t-m" text-anchor="end">4</text>
+<line x1="90" y1="144" x2="600" y2="144" style="stroke:var(--line);stroke-width:1"/>
+<text x="82" y="148" class="t t-s t-m" text-anchor="end">6</text>
+<line x1="90" y1="72" x2="600" y2="72" style="stroke:var(--line);stroke-width:1"/>
+<text x="82" y="76" class="t t-s t-m" text-anchor="end">8</text>
+<text x="34" y="210" class="t t-s t-m" text-anchor="middle" transform="rotate(-90 34 210)">bits por byte</text>
+<rect x="110" y="197" width="100" height="163" rx="3" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5"/>
+<text x="160" y="189" class="t t-s t-b" text-anchor="middle">4,527</text>
+<text x="160" y="378" class="t t-s t-b" text-anchor="middle">H₀</text>
+<text x="160" y="394" class="t t-xs t-m" text-anchor="middle">sin contexto</text>
+<text x="160" y="217" class="t t-xs" text-anchor="middle">1 contexto</text>
+<rect x="235" y="244.7" width="100" height="115.3" rx="3" class="caja" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5"/>
+<text x="285" y="236.7" class="t t-s t-b" text-anchor="middle">3,203</text>
+<text x="285" y="378" class="t t-s t-b" text-anchor="middle">H₁</text>
+<text x="285" y="394" class="t t-xs t-m" text-anchor="middle">1 byte antes</text>
+<text x="285" y="264.7" class="t t-xs" text-anchor="middle">114 contextos</text>
+<rect x="360" y="263.6" width="100" height="96.4" rx="3" class="caja" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+<text x="410" y="255.6" class="t t-s t-b" text-anchor="middle">2,678</text>
+<text x="410" y="378" class="t t-s t-b" text-anchor="middle">H₂</text>
+<text x="410" y="394" class="t t-xs t-m" text-anchor="middle">2 bytes antes</text>
+<text x="410" y="283.6" class="t t-xs" text-anchor="middle">1.853 contextos</text>
+<rect x="485" y="281.8" width="100" height="78.2" rx="3" class="caja" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1.5"/>
+<text x="535" y="273.8" class="t t-s t-b" text-anchor="middle">2,172</text>
+<text x="535" y="378" class="t t-s t-b" text-anchor="middle">H₃</text>
+<text x="535" y="394" class="t t-xs t-m" text-anchor="middle">3 bytes antes</text>
+<text x="535" y="301.8" class="t t-xs" text-anchor="middle">10.864 contextos</text>
+<line x1="90" y1="72" x2="600" y2="72" style="stroke:var(--muted);stroke-width:1.2" stroke-dasharray="5 4"/>
+<text x="598" y="66" class="t t-xs t-m" text-anchor="end">8 bits: un byte sin comprimir</text>
+<line x1="90" y1="114" x2="600" y2="114" style="stroke:var(--warm);stroke-width:1.2" stroke-dasharray="5 4"/>
+<text x="598" y="108" class="t t-xs" text-anchor="end" style="fill:var(--warm)">6,83 = log₂ 114</text>
+<rect x="630" y="70" width="250" height="250" rx="6" class="caja" style="fill:var(--card);stroke:var(--line);stroke-width:1.5"/>
+<text x="755" y="94" class="t t-xs t-b t-m" text-anchor="middle">QUÉ DICE</text>
+<text x="755" y="120" class="t t-xs" text-anchor="middle">Cada byte de contexto baja</text>
+<text x="755" y="135.5" class="t t-xs" text-anchor="middle">la incertidumbre del siguiente.</text>
+<text x="755" y="151" class="t t-xs" text-anchor="middle"></text>
+<text x="755" y="166.5" class="t t-xs" text-anchor="middle">Pero cuidado: con 3 bytes de</text>
+<text x="755" y="182" class="t t-xs" text-anchor="middle">contexto hay unos 205 datos por</text>
+<text x="755" y="197.5" class="t t-xs" text-anchor="middle">contexto. Con pocos datos, la</text>
+<text x="755" y="213" class="t t-xs" text-anchor="middle">frecuencia observada exagera</text>
+<text x="755" y="228.5" class="t t-xs" text-anchor="middle">lo predecible y la estimación</text>
+<text x="755" y="244" class="t t-xs" text-anchor="middle">sale más baja que la verdadera.</text>
+<text x="755" y="259.5" class="t t-xs" text-anchor="middle"></text>
+<text x="755" y="275" class="t t-xs" text-anchor="middle">Para el inglés, Shannon (1951)</text>
+<text x="755" y="290.5" class="t t-xs" text-anchor="middle">acotó la entropía entre 0,6 y</text>
+<text x="755" y="306" class="t t-xs" text-anchor="middle">1,3 bits por letra.</text>
+<text x="450" y="414" class="t t-s t-m" text-anchor="middle">Medido sobre quijote.txt con entropia.py (práctica de esta sección).</text>
+</svg></div><figcaption><b>La entropía del Quijote según el contexto.</b> Sin contexto, 4,527 bits por byte; sabiendo un byte, 3,203; dos, 2,678; tres, 2,172. Cada byte de contexto baja la incertidumbre del siguiente, pero con contextos largos hay pocos datos por contexto (unos 205 con tres bytes) y la estimación sale demasiado baja.</figcaption></figure><div class="prose"><p>Una advertencia que aprenderás a hacer siempre: estas son estimaciones «enchufadas» (<i>plug-in estimates</i>), que usan las frecuencias del propio archivo como si fueran las probabilidades verdaderas. Con tres bytes de contexto hay 10.864 contextos distintos para 2,2 millones de datos, unos 205 por contexto. Con tan pocos datos el modelo «memoriza» el libro y la estimación baja más de lo que bajaría la entropía real. Los números de arriba no son por tanto «la entropía del español», sino lo que un modelo de contexto corto sacaría de este libro. Aun así dicen algo cierto: el contexto vale mucho. De 4,527 a 2,678 bits en dos bytes de contexto es un ahorro del 41 %, y un compresor de verdad (<code>bzip2</code> llega a 2,18 bits por byte en este libro) explota justo eso.</p><p>Este es el segundo script del compresor. Guárdalo como <code>entropia.py</code> en la carpeta <code>informacion</code>, junto a <code>contar.py</code> (importa de allí <code>frecuencias</code> y <code>entropia</code>):</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">"""entropia.py: la entropía condicional H(X_n | los k bytes anteriores) de un archivo, para k = 0, 1, 2, 3.</span>
+<span class="ln"></span>
+<span class="ln">Uso: python entropia.py quijote.txt</span>
+<span class="ln">Son estimaciones «enchufadas» (plug-in): se usan las frecuencias del propio archivo como si</span>
+<span class="ln">fueran las probabilidades verdaderas. Con contextos largos hay pocos datos por contexto y la</span>
+<span class="ln">estimación baja de más (ver el capítulo).</span>
+<span class="ln">"""</span>
+<span class="ln">import collections</span>
+<span class="ln">import math</span>
+<span class="ln">import sys</span>
+<span class="ln"></span>
+<span class="ln">from contar import entropia, frecuencias</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def entropia_condicional(datos: bytes, k: int) -&gt; tuple:</span>
+<span class="ln">    """H(X_n | X_{n-k} ... X_{n-1}) en bits por byte, y cuántos contextos distintos hay."""</span>
+<span class="ln">    if k == 0:</span>
+<span class="ln">        return entropia(frecuencias(datos)), 1</span>
+<span class="ln">    pares = collections.Counter(datos[i - k:i + 1] for i in range(k, len(datos)))</span>
+<span class="ln">    contextos = collections.Counter()</span>
+<span class="ln">    for trozo, c in pares.items():</span>
+<span class="ln">        contextos[trozo[:-1]] += c</span>
+<span class="ln">    total = len(datos) - k</span>
+<span class="ln">    # H(X|C) = -sum p(c, x) log2 [ p(c, x) / p(c) ]</span>
+<span class="ln">    h = -sum(c * math.log2(c / contextos[trozo[:-1]]) for trozo, c in pares.items()) / total</span>
+<span class="ln">    return h, len(contextos)</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def principal(ruta: str) -&gt; None:</span>
+<span class="ln">    datos = open(ruta, "rb").read()</span>
+<span class="ln">    distintos = len(set(datos))</span>
+<span class="ln">    print(f"{ruta}: {len(datos)} bytes, {distintos} distintos: sin contexto serían, a lo sumo, log2({distintos}) = {math.log2(distintos):.3f} bits por byte")</span>
+<span class="ln">    print(f"{'k':&gt;2} {'H(X | k anteriores)':&gt;20} {'contextos':&gt;10} {'datos por contexto':&gt;19}")</span>
+<span class="ln">    for k in range(4):</span>
+<span class="ln">        h, nc = entropia_condicional(datos, k)</span>
+<span class="ln">        print(f"{k:&gt;2} {h:&gt;14.4f} bits {nc:&gt;10} {len(datos) / nc:&gt;19.1f}")</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">if __name__ == "__main__":</span>
+<span class="ln">    principal(sys.argv[1] if len(sys.argv) &gt; 1 else "quijote.txt")</span></code></pre><button type="button" class="ver-todo" aria-expanded="false">Ver las 40 líneas</button><button type="button" class="copiar copiar-todo">Copiar</button></div></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Mide <span class="math">H_0</span>, <span class="math">H_1</span>, <span class="math">H_2</span> y <span class="math">H_3</span> del Quijote con <code>entropia.py</code></h3></div><p>Usa la carpeta <code>informacion</code> del capítulo 1, que ya tiene <code>quijote.txt</code> y <code>contar.py</code>. Guarda el programa de arriba como <code>entropia.py</code> en la misma carpeta y córrelo. Tarda unos segundos.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>Set-Location $HOME\informacion</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>py entropia.py quijote.txt</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>cd ~/informacion</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 entropia.py quijote.txt</code><button type="button" class="copiar">Copiar</button></div></div></div><p>Después prueba con un texto más corto, las primeras 2.000 líneas del libro (97.750 bytes), y corre <code>entropia.py</code> sobre ese <code>parte.txt</code>:</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>py -c "open('parte.txt','wb').write(b''.join(open('quijote.txt','rb').readlines()[:2000]))"</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>py entropia.py parte.txt</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>python3 -c "open('parte.txt','wb').write(b''.join(open('quijote.txt','rb').readlines()[:2000]))"</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 entropia.py parte.txt</code><button type="button" class="copiar">Copiar</button></div></div></div><p><b>Qué observar:</b> la salida del libro completo es</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">quijote.txt: 2225777 bytes, 114 distintos: sin contexto serían, a lo sumo, log2(114) = 6.833 bits por byte</span>
+<span class="ln"> k  H(X | k anteriores)  contextos  datos por contexto</span>
+<span class="ln"> 0         4.5271 bits          1           2225777.0</span>
+<span class="ln"> 1         3.2027 bits        114             19524.4</span>
+<span class="ln"> 2         2.6775 bits       1853              1201.2</span>
+<span class="ln"> 3         2.1724 bits      10864               204.9</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Cada byte de contexto baja la entropía: 4,527, 3,203, 2,678, 2,172. Fíjate en la última columna: con <span class="math">k = 3</span> hay unos 205 datos por contexto. En <code>parte.txt</code> (97.750 bytes) la entropía <span class="math">H_3</span> cae a 1,971 con solo 19 datos por contexto, <b>menos</b> que en el libro entero: casi cada contexto de tres bytes aparece una o dos veces y el siguiente byte parece «predecible». Una estimación con pocos datos miente por optimista. Esa es la razón por la que el capítulo 9 usa un modelo de contexto que <b>aprende mientras comprime</b>, y por la que el capítulo 6 nunca asigna probabilidad cero a un símbolo que aún no vio.</p></div><div class="ml"><b>En la práctica</b><p>Los sistemas de seguridad hablan de entropía cuando generan claves. Una clave de 128 bits solo vale si se saca de una fuente con 128 bits de entropía: si el generador de números aleatorios parte de una semilla con 32 bits de entropía (por ejemplo, la hora del reloj), la clave tiene como mucho 32 bits de seguridad, aunque mida 128. Por eso los sistemas operativos y las bibliotecas criptográficas recogen aleatoriedad de eventos físicos (tiempos entre pulsaciones, ruido de hardware) antes de generar claves. Y es el mismo cálculo de este capítulo: una distribución casi uniforme tiene entropía cercana al máximo, y una sesgada, mucho menos. La relación entre la entropía de la clave y el secreto perfecto está en <a href="https://aaramirez.github.io/criptografia/02-seguridad-demostrable.html" target="_blank" rel="noopener">Criptografía</a>.</p></div></section>
+<section><h2>La idea clave</h2><div class="prose"><p>La entropía <span class="math">H(X) = -\sum p\log_2 p</span> es la sorpresa promedio de una fuente, y es la única medida que cumple continuidad, monotonía y composición. Es no negativa, máxima (<span class="math">\log_2 n</span>) con la uniforme, cumple la regla de la cadena <span class="math">H(X,Y) = H(X) + H(Y\mid X)</span> y, en una fuente con memoria, baja cuando se conoce el contexto: la tasa de entropía de una cadena de Markov se promedia por estados. <b>La entropía es el promedio de bits por símbolo que hacen falta, como mínimo, para describir una fuente.</b> El capítulo 3 compara dos distribuciones y mide cuánto sabe una variable de otra.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>Calcula la entropía de una fuente con probabilidades <span class="math">(0{,}5; 0{,}25; 0{,}25)</span>.</summary><p><span class="math">H = 0{,}5\cdot 1 + 0{,}25\cdot 2 + 0{,}25\cdot 2 = 1{,}5</span> bits. Es menos que <span class="math">\log_2 3 = 1{,}585</span>, el máximo de tres símbolos.</p></details><details><summary>¿Por qué <span class="math">H(X) \le \log_2 n</span>, y cuándo vale la igualdad?</summary><p>Por la desigualdad de Jensen aplicada al logaritmo (cóncavo): <span class="math">H(X) - \log_2 n = \mathbb{E}[\log_2 \frac{1}{np(X)}] \le \log_2 \mathbb{E}[\frac{1}{np(X)}] \le 0</span>. Vale la igualdad solo si la distribución es uniforme sobre los <span class="math">n</span> símbolos.</p></details><details><summary>Una moneda sale cara con probabilidad 0,9. ¿Cuántos bits promedio necesitan 1.000 lanzamientos, como mínimo?</summary><p><span class="math">1000\cdot h(0{,}9) = 1000 \cdot 0{,}469 = 469</span> bits, casi la mitad de los 1.000 que costaría escribirlos tal cual.</p></details><details><summary>Si <span class="math">H(X) = 3</span> bits y <span class="math">H(Y \mid X) = 1</span> bit, ¿cuánto vale <span class="math">H(X, Y)</span>? ¿Y si <span class="math">Y</span> fuera una función de <span class="math">X</span>?</summary><p><span class="math">H(X,Y) = 3 + 1 = 4</span> bits por la regla de la cadena. Si <span class="math">Y</span> fuera una función de <span class="math">X</span>, <span class="math">H(Y \mid X) = 0</span> y <span class="math">H(X, Y) = H(X) = 3</span>.</p></details><details><summary>En una cadena de Markov con <span class="math">\pi = (\tfrac12, \tfrac12)</span> y filas <span class="math">(0{,}8; 0{,}2)</span> y <span class="math">(0{,}2; 0{,}8)</span>, ¿cuál es la tasa de entropía? ¿Es menor que <span class="math">H(\pi)</span>?</summary><p><span class="math">\mathcal{H} = \tfrac12 h(0{,}2) + \tfrac12 h(0{,}2) = h(0{,}2) = 0{,}722</span> bits, menor que <span class="math">H(\pi) = 1</span>: la memoria baja la entropía.</p></details><details><summary>¿Por qué <span class="math">H_3 = 2{,}172</span> bits por byte sobre el Quijote no es «la entropía del español»?</summary><p>Porque es una estimación enchufada con solo unos 205 datos por contexto: con pocos datos, las frecuencias observadas son demasiado «predecibles» y la estimación sale demasiado baja. Además depende del libro, de su ortografía antigua y de que se miden bytes, no letras.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué es la entropía de Rényi de orden <span class="math">\alpha</span> y qué valor de <span class="math">\alpha</span> da la entropía de Shannon como caso límite?<small>Pista: busca «Rényi entropy min-entropy collision entropy».</small></li><li>¿Qué es la min-entropía y por qué es la medida que usan los estándares de números aleatorios en lugar de la de Shannon?<small>Pista: busca «min-entropy randomness sources entropy estimation standard».</small></li><li>¿Qué dice el principio de máxima entropía de Jaynes sobre cómo escoger una distribución cuando solo se conocen unos promedios?<small>Pista: busca «Jaynes maximum entropy principle».</small></li><li>¿Por qué la suma que usa Shannon con los intentos de adivinar es de verdad una cota inferior de la entropía?<small>Pista: busca «Shannon 1951 Prediction and Entropy of Printed English lower bound proof» y «guessing entropy rearrangement of conditional probabilities».</small></li><li>¿Cómo se estima la entropía de un texto con pocos datos sin que salga sesgada hacia abajo?<small>Pista: busca «Miller-Madow bias correction entropy estimator».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://archive.org/details/bstj30-1-50" target="_blank" rel="noopener">Shannon, «Prediction and Entropy of Printed English» (1951) <small>el juego de adivinar la siguiente letra, en inglés</small></a><a class="vid" href="https://archive.org/details/bstj27-3-379" target="_blank" rel="noopener">Shannon, «A Mathematical Theory of Communication» (1948) <small>el apéndice 2 contiene el teorema de unicidad, en inglés</small></a><a class="vid" href="http://www.inference.org.uk/mackay/itila/" target="_blank" rel="noopener">MacKay, <i>Information Theory, Inference, and Learning Algorithms</i> <small>el capítulo 2 trata la entropía y sus propiedades, en inglés</small></a><a class="vid" href="https://aaramirez.github.io/matematicas-discretas/14-probabilidad-discreta.html" target="_blank" rel="noopener">Probabilidad discreta, en Matemáticas discretas <small>el valor esperado y la probabilidad condicional que usa este capítulo</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+var raiz=document.querySelector('[id="02-lab-1"]');
+function $(s){return raiz.querySelector(s);}
+function azar(sem){var a=sem>>>0;return function(){a=(a+0x6D2B79F5)>>>0;var t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
+function log2(x){return Math.log(x)/Math.LN2;}
+function fmt(x,d){return x.toFixed(d===undefined?3:d).replace('.',',');}
+var NOM=['A','B','C','D'],sorteo=null,semilla=42;
+function pesos(){var w=[];for(var i=0;i<4;i++)w.push(+$('#t2l1-w'+i).value);return w;}
+function probs(){var w=pesos(),s=w[0]+w[1]+w[2]+w[3];if(s<=0)return[.25,.25,.25,.25];return w.map(function(x){return x/s;});}
+function ent(p){var h=0;p.forEach(function(x){if(x>0)h-=x*log2(x);});return h;}
+function ponPesos(w){for(var i=0;i<4;i++){$('#t2l1-w'+i).value=w[i];}sorteo=null;pinta();}
+function pinta(){
+  var p=probs(),h=ent(p),NS='http://www.w3.org/2000/svg';
+  for(var i=0;i<4;i++)$('#t2l1-wo'+i).textContent=fmt(pesos()[i],1).replace(',0','');
+  var s=$('#t2l1-svg');s.textContent='';
+  function el(sv,n,a,t){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;sv.appendChild(e);return e;}
+  var Y0=240,H=190;
+  for(var v=0;v<=1;v+=.25){el(s,'line',{x1:40,x2:620,y1:Y0-H*v,y2:Y0-H*v,stroke:'var(--line)'});el(s,'text',{x:34,y:Y0-H*v+4,'font-size':14,fill:'var(--muted)','text-anchor':'end'},fmt(v,2));}
+  p.forEach(function(x,i){
+    var bx=60+i*140,bw=48,c=x>0?-x*log2(x):0,s2=x>0?-log2(x):Infinity;
+    el(s,'rect',{x:bx,y:Y0-H*x,width:bw,height:H*x,fill:'var(--accent)',rx:2});
+    var ch=H*c/0.55;
+    el(s,'rect',{x:bx+bw+4,y:Y0-ch,width:bw,height:ch,fill:'var(--warm)',rx:2});
+    el(s,'text',{x:bx+bw+2,y:Y0+18,'font-size':16,'font-weight':700,fill:'var(--ink)','text-anchor':'middle'},NOM[i]);
+    el(s,'text',{x:bx+bw/2,y:Y0-H*x-6,'font-size':14,fill:'var(--accent)','text-anchor':'middle','font-weight':700},fmt(x,3));
+    el(s,'text',{x:bx+bw+4+bw/2,y:Y0-ch-6,'font-size':14,fill:'var(--warm)','text-anchor':'middle','font-weight':700},fmt(c,3));
+    el(s,'text',{x:bx+bw+2,y:Y0+34,'font-size':14,fill:'var(--muted)','text-anchor':'middle'},s2===Infinity?'sorpresa ∞':'sorpresa '+fmt(s2,2)+' b');
+  });
+  el(s,'text',{x:40,y:16,'font-size':14,fill:'var(--accent)','font-weight':700},'azul: p');
+  el(s,'text',{x:100,y:16,'font-size':14,fill:'var(--warm)','font-weight':700},'rojo: aporte p · (−log₂ p), en otra escala (el máximo posible de un símbolo es 0,53)');
+  var t=$('#t2l1-sh');t.textContent='';
+  var yy=function(v){return 260-v*110;};
+  [0,.5,1,1.5,2].forEach(function(v){el(t,'line',{x1:50,x2:300,y1:yy(v),y2:yy(v),stroke:'var(--line)'});el(t,'text',{x:44,y:yy(v)+4,'font-size':14,fill:'var(--muted)','text-anchor':'end'},fmt(v,1));});
+  el(t,'rect',{x:80,y:yy(h),width:70,height:110*h,fill:'var(--good)',rx:2});
+  el(t,'rect',{x:170,y:yy(2),width:70,height:220,fill:'none',stroke:'var(--muted)','stroke-dasharray':'5 4',rx:2});
+  el(t,'text',{x:115,y:yy(h)-6,'font-size':15,'font-weight':700,fill:'var(--good)','text-anchor':'middle'},fmt(h,3));
+  el(t,'text',{x:205,y:yy(2)+16,'font-size':14,fill:'var(--muted)','text-anchor':'middle'},'máximo 2');
+  el(t,'text',{x:115,y:280,'font-size':14,fill:'var(--ink)','text-anchor':'middle'},'H(p)');el(t,'text',{x:205,y:280,'font-size':14,fill:'var(--muted)','text-anchor':'middle'},'log₂ 4');
+  var o=$('#t2l1-out');o.textContent='';var sp=document.createElement('span');
+  var txt='Probabilidades: A '+fmt(p[0],3)+', B '+fmt(p[1],3)+', C '+fmt(p[2],3)+', D '+fmt(p[3],3)+'. Entropía H = '+fmt(h,3)+' bits por símbolo; el máximo es 2 y faltan '+fmt(2-h,3)+' bits (eso es D(p‖uniforme)). ';
+  if(Math.abs(h-2)<0.0005)txt+='Con las cuatro iguales alcanzas el máximo: es la fuente más impredecible. ';
+  else if(h<0.2)txt+='Casi no hay incertidumbre: un símbolo casi seguro apenas informa. ';
+  if(sorteo)txt+='Sorteo de '+sorteo.n+' símbolos: sorpresa promedio '+fmt(sorteo.media,3)+' bits (H = '+fmt(h,3)+'; diferencia '+fmt(Math.abs(sorteo.media-h),3)+').';
+  sp.textContent=txt;o.appendChild(sp);
+}
+function sortea(){
+  var p=probs(),r=azar(semilla++),suma=0,n=1000;
+  for(var i=0;i<n;i++){var u=r(),a=0,k=0;while(k<3&&u>=a+p[k]){a+=p[k];k++;}suma+=-log2(p[k]>0?p[k]:1);}
+  sorteo={n:n,media:suma/n};pinta();
+}
+for(var i=0;i<4;i++)$('#t2l1-w'+i).addEventListener('input',function(){sorteo=null;pinta();});
+$('#t2l1-uni').addEventListener('click',function(){ponPesos([25,25,25,25]);});
+$('#t2l1-ej').addEventListener('click',function(){ponPesos([50,25,12.5,12.5]);});
+$('#t2l1-seg').addEventListener('click',function(){ponPesos([97,1,1,1]);});
+$('#t2l1-sor').addEventListener('click',sortea);
+pinta();
+})();
+</script>
+<script>
+(function(){
+var raiz=document.querySelector('[id="02-lab-2"]');
+function $(s){return raiz.querySelector(s);}
+var ALF=' abcdefghijklmnopqrstuvwxyz',ORDEN=' eaosnrildutcmpqybhvgjfzxwk';
+var FRASES=['en un lugar de la mancha de cuyo nombre no quiero acordarme no ha mucho tiempo que vivia un hidalgo',
+ 'una olla de algo mas vaca que carnero salpicon las mas noches duelos y quebrantos los sabados lentejas los viernes',
+ 'la entropia de una fuente es el numero medio de bits por simbolo que hacen falta para describir sus mensajes'];
+function log2(x){return Math.log(x)/Math.LN2;}
+function fmt(x,d){return x.toFixed(d===undefined?3:d).replace('.',',');}
+function norm(t){t=t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z]+/g,' ').replace(/^ +| +$/g,'');return t;}
+var frase,libres,pos,tablero,tallyH,tallyM,intentos;
+function cargar(){
+  var i=+$('#t2l2-sel').value;$('#t2l2-mia-l').hidden=(i!==3);
+  frase=norm(i===3?$('#t2l2-mia').value:FRASES[i]);
+  if(frase.length<8)frase='no hay suficiente texto para jugar';
+  libres=Math.min(12,Math.floor(frase.length/4));
+  pos=libres;tablero=new Set();intentos=0;tallyH=new Array(28).fill(0);tallyM=null;
+  pinta();
+}
+var PES=[0.188522,0.099165,0.01193,0.029443,0.043218,0.113328,0.003747,0.008525,0.009834,0.044515,0.005217,0,0.044079,0.022034,0.055771,0.080416,0.017495,0.016074,0.049895,0.062182,0.030589,0.039386,0.008843,1e-06,0.000187,0.01239,0.003215];
+function maquinaOrden(prefijo){
+  var ult=prefijo.length?prefijo[prefijo.length-1]:null,c1={},c0={};
+  for(var i=0;i<prefijo.length;i++){c0[prefijo[i]]=(c0[prefijo[i]]||0)+1;if(i>0&&prefijo[i-1]===ult){c1[prefijo[i]]=(c1[prefijo[i]]||0)+1;}}
+  var l=ALF.split(''),pt={};
+  l.forEach(function(c,k){pt[c]=3*(c1[c]||0)+(c0[c]||0)+100*PES[k];});
+  l.sort(function(a,b){return pt[b]-pt[a];});
+  return l;
+}
+function corremaq(){
+  var t=new Array(28).fill(0);
+  for(var i=libres;i<frase.length;i++){var o=maquinaOrden(frase.slice(0,i));t[o.indexOf(frase[i])+1]++;}
+  tallyM=t;pinta();
+}
+function adivina(c){
+  if(pos>=frase.length)return;
+  if(tablero.has(c))return;
+  tablero.add(c);intentos++;
+  if(frase[pos]===c){tallyH[intentos]++;pos++;tablero=new Set();intentos=0;}
+  pinta();
+}
+function cotas(t){
+  var N=0,i;for(i=1;i<=27;i++)N+=t[i];if(!N)return null;
+  var q=[0];for(i=1;i<=27;i++)q.push(t[i]/N);q.push(0);
+  var up=0,lo=0;for(i=1;i<=27;i++){if(q[i]>0)up-=q[i]*log2(q[i]);lo+=i*(q[i]-q[i+1])*log2(i);}
+  return{N:N,lo:lo,up:up,media:t.reduce(function(a,v,k){return a+v*k;},0)/N};
+}
+function pinta(){
+  var f=$('#t2l2-frase');f.textContent='';
+  function sp(txt,cls){var e=document.createElement('span');if(cls)e.className=cls;e.textContent=txt;f.appendChild(e);}
+  sp(frase.slice(0,libres).replace(/ /g,'·'),'gratis');
+  sp(frase.slice(libres,pos).replace(/ /g,'·'));
+  if(pos<frase.length)sp('_','cur');
+  var tk=$('#t2l2-teclas');tk.textContent='';
+  ALF.split('').forEach(function(c){var b=document.createElement('button');b.type='button';b.textContent=c===' '?'espacio':c;if(c===' ')b.className='esp';b.disabled=tablero.has(c)||pos>=frase.length;b.addEventListener('click',function(){adivina(c);f.focus();});tk.appendChild(b);});
+  var s=$('#t2l2-svg');s.textContent='';var NS='http://www.w3.org/2000/svg';
+  function el(n,a,t){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;s.appendChild(e);return e;}
+  var cH=cotas(tallyH),cM=tallyM?cotas(tallyM):null,K=8,Y0=200,H=150,bw=22;
+  function frac(t,N,i){if(!N)return 0;if(i<K)return t[i]/N;var r=0;for(var j=K;j<=27;j++)r+=t[j];return r/N;}
+  for(var v=0;v<=1;v+=.25){el('line',{x1:40,x2:540,y1:Y0-H*v,y2:Y0-H*v,stroke:'var(--line)'});el('text',{x:34,y:Y0-H*v+4,'font-size':13,fill:'var(--muted)','text-anchor':'end'},Math.round(v*100)+' %');}
+  for(var i=1;i<=K;i++){
+    var x=60+(i-1)*60;
+    if(cH)el('rect',{x:x,y:Y0-H*frac(tallyH,cH.N,i),width:bw,height:H*frac(tallyH,cH.N,i),fill:'var(--accent)',rx:2});
+    if(cM)el('rect',{x:x+bw+3,y:Y0-H*frac(tallyM,cM.N,i),width:bw,height:H*frac(tallyM,cM.N,i),fill:'var(--warm)',rx:2});
+    el('text',{x:x+bw,y:Y0+16,'font-size':14,fill:'var(--ink)','text-anchor':'middle','font-weight':700},i<K?String(i):K+' o más');
+  }
+  el('text',{x:300,y:Y0+36,'font-size':13,fill:'var(--muted)','text-anchor':'middle'},'intentos hasta acertar la letra');
+  el('rect',{x:360,y:8,width:10,height:10,fill:'var(--accent)'});el('text',{x:376,y:17,'font-size':13,fill:'var(--ink)'},'tú');
+  el('rect',{x:410,y:8,width:10,height:10,fill:'var(--warm)'});el('text',{x:426,y:17,'font-size':13,fill:'var(--ink)'},'máquina');
+  var o=$('#t2l2-out');o.textContent='';var out=document.createElement('span');
+  var txt='';
+  if(cH){txt+='Tú: '+cH.N+' letra'+(cH.N===1?'':'s')+', '+fmt(cH.media,2)+' intentos de media; entropía entre '+fmt(cH.lo,2)+' y '+fmt(cH.up,2)+' bits por letra. ';}
+  else txt+='Todavía no adivinaste ninguna letra. ';
+  if(cM)txt+='Máquina: '+cM.N+' letras, '+fmt(cM.media,2)+' intentos de media; entre '+fmt(cM.lo,2)+' y '+fmt(cM.up,2)+' bits. ';
+  txt+='Referencias: adivinar al azar entre 27 símbolos son '+fmt(log2(27),2)+' bits por letra; Shannon (1951) acotó el inglés, con 100 letras de contexto, entre 0,6 y 1,3 bits por letra.';
+  if(pos>=frase.length)txt+=' Frase terminada: pulsa «Reiniciar» o elige otra.';
+  out.textContent=txt;o.appendChild(out);
+}
+raiz.addEventListener('keydown',function(ev){
+  var tg=ev.target.tagName;
+  if(tg==='INPUT'||tg==='TEXTAREA'||tg==='SELECT')return;
+  if(ev.ctrlKey||ev.metaKey||ev.altKey)return;
+  var k=ev.key.toLowerCase();
+  if(k===' '&&tg==='BUTTON')return;
+  if(k.length===1&&ALF.indexOf(k)>=0){ev.preventDefault();adivina(k);}
+});
+$('#t2l2-sel').addEventListener('change',cargar);
+$('#t2l2-mia').addEventListener('input',cargar);
+$('#t2l2-rs').addEventListener('click',cargar);
+$('#t2l2-maq').addEventListener('click',corremaq);
+cargar();
+})();
+</script>
+</body>
+</html>
