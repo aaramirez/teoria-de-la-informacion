@@ -1,0 +1,35 @@
+# Teoría de la información
+
+> La medida de Shannon y lo que permite: entropía, información mutua, compresión con Huffman, codificación aritmética y LZ, compresión con pérdida, capacidad de canal y códigos correctores de Hamming a LDPC, con un compresor que se construye en el curso.
+
+Curso visual e interactivo de Alexander A. Ramírez M., con licencia CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/deed.es). Sitio: https://aaramirez.github.io/teoria-de-la-informacion/
+
+Cada página tiene su versión en Markdown (el mismo nombre con .md). El curso entero en un solo archivo: https://aaramirez.github.io/teoria-de-la-informacion/curso-completo.md
+
+## Tabla de contenido
+
+- [Tabla de contenido](https://aaramirez.github.io/teoria-de-la-informacion/temario.md)
+
+## Parte 1 · Medir la información
+
+- [01. Qué es la información](https://aaramirez.github.io/teoria-de-la-informacion/01-que-es-la-informacion.md)
+- [02. Entropía](https://aaramirez.github.io/teoria-de-la-informacion/02-entropia.md)
+- [03. Información mutua y divergencia](https://aaramirez.github.io/teoria-de-la-informacion/03-informacion-mutua-y-divergencia.md)
+
+## Parte 2 · Comprimir sin perder
+
+- [04. Códigos de fuente](https://aaramirez.github.io/teoria-de-la-informacion/04-codigos-de-fuente.md)
+- [05. Huffman](https://aaramirez.github.io/teoria-de-la-informacion/05-huffman.md)
+- [06. Codificación aritmética](https://aaramirez.github.io/teoria-de-la-informacion/06-codificacion-aritmetica.md)
+- [07. Diccionarios y contexto](https://aaramirez.github.io/teoria-de-la-informacion/07-diccionarios-y-contexto.md)
+
+## Parte 3 · Predecir y perder
+
+- [08. Compresión con pérdida](https://aaramirez.github.io/teoria-de-la-informacion/08-compresion-con-perdida.md)
+- [09. Comprimir es predecir](https://aaramirez.github.io/teoria-de-la-informacion/09-comprimir-es-predecir.md)
+
+## Parte 4 · Comunicar con ruido
+
+- [10. Capacidad de canal](https://aaramirez.github.io/teoria-de-la-informacion/10-capacidad-de-canal.md)
+- [11. Códigos algebraicos](https://aaramirez.github.io/teoria-de-la-informacion/11-codigos-algebraicos.md)
+- [12. LDPC, turbo y polares](https://aaramirez.github.io/teoria-de-la-informacion/12-codigos-modernos.md)
