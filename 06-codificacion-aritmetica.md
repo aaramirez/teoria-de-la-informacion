@@ -81,7 +81,7 @@ Aquí está la ganancia sobre Huffman, y se demuestra en dos líneas.
 **Demostración · [Teorema 6.1](https://aaramirez.github.io/teoria-de-la-informacion/06-codificacion-aritmetica.html#c6-aritmetico).** El intervalo final tiene ancho $w = P(x^n)$ (cada símbolo lo multiplicó por su probabilidad). Se envía un número de $k = \lceil -\log_2 w \rceil + 1$ bits, que basta por el argumento de la sección anterior. Entonces
 
 $$
-k < -\log_2 w + 1 + 1 = -\log_2 P(x^n) + 2.\qquad\blacksquare
+k < -\log_2 w + 1 + 1 = -\log_2 P(x^n) + 2.
 $$
 
 ∎

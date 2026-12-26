@@ -116,7 +116,7 @@ Cuando hay igualdad, las esferas llenan **todo** el espacio sin dejar huecos y e
 
 **Teorema 11.7** (cota de Singleton). Un código de largo $n$ y distancia mínima $d$ sobre un alfabeto de $q$ símbolos tiene $M \le q^{\,n-d+1}$ palabras; si es lineal $[n,k,d]$, $k \le n - d + 1$.
 
-**Demostración · [Teorema 11.7](https://aaramirez.github.io/teoria-de-la-informacion/11-codigos-algebraicos.html#c11-singleton).** Borra las últimas $d-1$ posiciones de cada palabra. Dos palabras distintas difieren en al menos $d$ posiciones, así que después de borrar $d-1$ siguen difiriendo en al menos una: las palabras acortadas son todas distintas. Pero las acortadas son secuencias de largo $n-d+1$, y solo hay $q^{n-d+1}$. Por tanto $M \le q^{n-d+1}$. $\square$
+**Demostración · [Teorema 11.7](https://aaramirez.github.io/teoria-de-la-informacion/11-codigos-algebraicos.html#c11-singleton).** Borra las últimas $d-1$ posiciones de cada palabra. Dos palabras distintas difieren en al menos $d$ posiciones, así que después de borrar $d-1$ siguen difiriendo en al menos una: las palabras acortadas son todas distintas. Pero las acortadas son secuencias de largo $n-d+1$, y solo hay $q^{n-d+1}$. Por tanto $M \le q^{n-d+1}$.
 
 ∎
 
@@ -236,7 +236,7 @@ Los códigos binarios corrigen bits sueltos. Pero los errores reales llegan en *
 
 **Teorema 11.10** (Reed-Solomon es MDS). El código de Reed-Solomon $(n,k)$ sobre $\mathrm{GF}(q)$ tiene distancia mínima $d = n - k + 1$: alcanza la cota de Singleton y corrige $t = \lfloor (n-k)/2 \rfloor$ símbolos.
 
-**Demostración · [Teorema 11.10](https://aaramirez.github.io/teoria-de-la-informacion/11-codigos-algebraicos.html#c11-rs).** Un polinomio no nulo de grado menor que $k$ tiene a lo sumo $k-1$ raíces. Dos palabras distintas son las evaluaciones de $f\neq f'$; su diferencia $f - f'$ es un polinomio no nulo de grado menor que $k$, así que se anula en a lo sumo $k-1$ de los $n$ puntos: las palabras coinciden en a lo sumo $k-1$ posiciones y difieren en al menos $n-k+1$. Esto da $d \ge n-k+1$, y la cota de Singleton da $d \le n-k+1$. $\square$
+**Demostración · [Teorema 11.10](https://aaramirez.github.io/teoria-de-la-informacion/11-codigos-algebraicos.html#c11-rs).** Un polinomio no nulo de grado menor que $k$ tiene a lo sumo $k-1$ raíces. Dos palabras distintas son las evaluaciones de $f\neq f'$; su diferencia $f - f'$ es un polinomio no nulo de grado menor que $k$, así que se anula en a lo sumo $k-1$ de los $n$ puntos: las palabras coinciden en a lo sumo $k-1$ posiciones y difieren en al menos $n-k+1$. Esto da $d \ge n-k+1$, y la cota de Singleton da $d \le n-k+1$.
 
 ∎
 

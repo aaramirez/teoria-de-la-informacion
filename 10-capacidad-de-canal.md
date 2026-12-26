@@ -274,7 +274,7 @@ $$
 
 para $n$ grande, porque el exponente es positivo.
 
-Entonces el error promedio sobre libros y mensajes cumple $\bar P_e \le 2\epsilon$. Un promedio no puede ser menor que todos sus términos: **existe al menos un libro** $\mathcal{C}^*$ con error promedio sobre mensajes $\le 2\epsilon$. Para obtener la cota por mensaje, se descarta la mitad peor de las palabras de $\mathcal{C}^*$ (por la desigualdad de Markov, a cada palabra restante le toca un error $\le 4\epsilon$), y la tasa pasa de $R$ a $R - 1/n$, que sigue siendo menor que $C$. $\square$
+Entonces el error promedio sobre libros y mensajes cumple $\bar P_e \le 2\epsilon$. Un promedio no puede ser menor que todos sus términos: **existe al menos un libro** $\mathcal{C}^*$ con error promedio sobre mensajes $\le 2\epsilon$. Para obtener la cota por mensaje, se descarta la mitad peor de las palabras de $\mathcal{C}^*$ (por la desigualdad de Markov, a cada palabra restante le toca un error $\le 4\epsilon$), y la tasa pasa de $R$ a $R - 1/n$, que sigue siendo menor que $C$.
 
 ∎
 

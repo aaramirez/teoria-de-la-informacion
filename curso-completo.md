@@ -1264,7 +1264,7 @@ un intervalo de longitud $2^{-\ell}$. La palabra $c'$ extiende a $c$ si y solo s
 
 ($\Rightarrow$) Si el código es prefijo, los intervalos $I(c_1), \dots, I(c_m)$ son disjuntos y caben dentro de $[0, 1)$, que mide 1. La suma de sus longitudes no puede pasar de 1: $\sum 2^{-\ell_i} \le 1$.
 
-($\Leftarrow$) Supón $\sum 2^{-\ell_i} \le 1$ y ordena los largos de menor a mayor: $\ell_1 \le \ell_2 \le \dots \le \ell_m$. Coloca los intervalos uno a continuación del otro, de izquierda a derecha, empezando en 0: el $i$-ésimo comienza en $a_i = \sum_{j<i} 2^{-\ell_j}$ y mide $2^{-\ell_i}$. Todos caben porque la suma total es $\le 1$, y son disjuntos por construcción. Falta ver que cada uno es un intervalo de la forma $I(c)$ para alguna palabra $c$ de largo $\ell_i$, y eso pasa cuando $a_i$ es múltiplo de $2^{-\ell_i}$. Lo es: cada sumando $2^{-\ell_j}$ con $j < i$ es múltiplo de $2^{-\ell_i}$ porque $\ell_j \le \ell_i$. La palabra $c_i$ son los primeros $\ell_i$ dígitos binarios de $a_i$. Como los intervalos son disjuntos, el código es prefijo. $\blacksquare$
+($\Leftarrow$) Supón $\sum 2^{-\ell_i} \le 1$ y ordena los largos de menor a mayor: $\ell_1 \le \ell_2 \le \dots \le \ell_m$. Coloca los intervalos uno a continuación del otro, de izquierda a derecha, empezando en 0: el $i$-ésimo comienza en $a_i = \sum_{j<i} 2^{-\ell_j}$ y mide $2^{-\ell_i}$. Todos caben porque la suma total es $\le 1$, y son disjuntos por construcción. Falta ver que cada uno es un intervalo de la forma $I(c)$ para alguna palabra $c$ de largo $\ell_i$, y eso pasa cuando $a_i$ es múltiplo de $2^{-\ell_i}$. Lo es: cada sumando $2^{-\ell_j}$ con $j < i$ es múltiplo de $2^{-\ell_i}$ porque $\ell_j \le \ell_i$. La palabra $c_i$ son los primeros $\ell_i$ dígitos binarios de $a_i$. Como los intervalos son disjuntos, el código es prefijo.
 
 ∎
 
@@ -1298,7 +1298,7 @@ $$
 S^k \le k\,\ell_{\max} \quad\Longrightarrow\quad S \le (k\,\ell_{\max})^{1/k}.
 $$
 
-Esto vale para **todo** $k$. Cuando $k \to \infty$, $(k\,\ell_{\max})^{1/k} = e^{\ln(k\ell_{\max})/k} \to 1$. Luego $S \le 1$. $\blacksquare$
+Esto vale para **todo** $k$. Cuando $k \to \infty$, $(k\,\ell_{\max})^{1/k} = e^{\ln(k\ell_{\max})/k} \to 1$. Luego $S \le 1$.
 
 ∎
 
@@ -1318,7 +1318,7 @@ $$
 
 El primer sumando es la **divergencia de Kullback-Leibler** (*Kullback-Leibler divergence*, la «distancia» asimétrica entre dos distribuciones), que no es negativa por la desigualdad de Gibbs del [capítulo 3](https://aaramirez.github.io/teoria-de-la-informacion/03-informacion-mutua-y-divergencia.html). (Una prueba directa: con $\ln x \le x - 1$, $-D(p\|r) = \sum p_i \log_2 \tfrac{r_i}{p_i} \le \log_2 e \sum p_i\bigl(\tfrac{r_i}{p_i} - 1\bigr) = \log_2 e\,(\sum r_i - 1) \le 0$.) El segundo es no negativo porque $S \le 1$. Por tanto $L - H \ge 0$.
 
-La igualdad exige $D(p\|r) = 0$, o sea $p = r$, y $S = 1$; juntas dan $p_i = r_i = 2^{-\ell_i}$. $\blacksquare$
+La igualdad exige $D(p\|r) = 0$, o sea $p = r$, y $S = 1$; juntas dan $p_i = r_i = 2^{-\ell_i}$.
 
 ∎
 
@@ -1332,7 +1332,7 @@ $$
 \sum_i 2^{-\ell_i} \le \sum_i p_i = 1,
 $$
 
-así que por Kraft existe un código prefijo con esos largos. Como $\ell_i < -\log_2 p_i + 1$, multiplicando por $p_i$ y sumando, $L < H + 1$. La cota inferior es el teorema anterior. $\blacksquare$
+así que por Kraft existe un código prefijo con esos largos. Como $\ell_i < -\log_2 p_i + 1$, multiplicando por $p_i$ y sumando, $L < H + 1$. La cota inferior es el teorema anterior.
 
 ∎
 
@@ -1393,7 +1393,7 @@ $$
 (c) Cada típica pesa a lo sumo $2^{-n(H-\varepsilon)}$ y, por (a), todas juntas pesan más de $1-\varepsilon$ para $n$ grande:
 
 $$
-1 - \varepsilon < P(A) \le |A|\,2^{-n(H-\varepsilon)}. \qquad\blacksquare
+1 - \varepsilon < P(A) \le |A|\,2^{-n(H-\varepsilon)}.
 $$
 
 ∎
@@ -1987,7 +1987,7 @@ Aquí está la ganancia sobre Huffman, y se demuestra en dos líneas.
 **Demostración · [Teorema 6.1](https://aaramirez.github.io/teoria-de-la-informacion/06-codificacion-aritmetica.html#c6-aritmetico).** El intervalo final tiene ancho $w = P(x^n)$ (cada símbolo lo multiplicó por su probabilidad). Se envía un número de $k = \lceil -\log_2 w \rceil + 1$ bits, que basta por el argumento de la sección anterior. Entonces
 
 $$
-k < -\log_2 w + 1 + 1 = -\log_2 P(x^n) + 2.\qquad\blacksquare
+k < -\log_2 w + 1 + 1 = -\log_2 P(x^n) + 2.
 $$
 
 ∎
@@ -3861,7 +3861,7 @@ $$
 
 para $n$ grande, porque el exponente es positivo.
 
-Entonces el error promedio sobre libros y mensajes cumple $\bar P_e \le 2\epsilon$. Un promedio no puede ser menor que todos sus términos: **existe al menos un libro** $\mathcal{C}^*$ con error promedio sobre mensajes $\le 2\epsilon$. Para obtener la cota por mensaje, se descarta la mitad peor de las palabras de $\mathcal{C}^*$ (por la desigualdad de Markov, a cada palabra restante le toca un error $\le 4\epsilon$), y la tasa pasa de $R$ a $R - 1/n$, que sigue siendo menor que $C$. $\square$
+Entonces el error promedio sobre libros y mensajes cumple $\bar P_e \le 2\epsilon$. Un promedio no puede ser menor que todos sus términos: **existe al menos un libro** $\mathcal{C}^*$ con error promedio sobre mensajes $\le 2\epsilon$. Para obtener la cota por mensaje, se descarta la mitad peor de las palabras de $\mathcal{C}^*$ (por la desigualdad de Markov, a cada palabra restante le toca un error $\le 4\epsilon$), y la tasa pasa de $R$ a $R - 1/n$, que sigue siendo menor que $C$.
 
 ∎
 
@@ -4135,7 +4135,7 @@ Cuando hay igualdad, las esferas llenan **todo** el espacio sin dejar huecos y e
 
 **Teorema 11.7** (cota de Singleton). Un código de largo $n$ y distancia mínima $d$ sobre un alfabeto de $q$ símbolos tiene $M \le q^{\,n-d+1}$ palabras; si es lineal $[n,k,d]$, $k \le n - d + 1$.
 
-**Demostración · [Teorema 11.7](https://aaramirez.github.io/teoria-de-la-informacion/11-codigos-algebraicos.html#c11-singleton).** Borra las últimas $d-1$ posiciones de cada palabra. Dos palabras distintas difieren en al menos $d$ posiciones, así que después de borrar $d-1$ siguen difiriendo en al menos una: las palabras acortadas son todas distintas. Pero las acortadas son secuencias de largo $n-d+1$, y solo hay $q^{n-d+1}$. Por tanto $M \le q^{n-d+1}$. $\square$
+**Demostración · [Teorema 11.7](https://aaramirez.github.io/teoria-de-la-informacion/11-codigos-algebraicos.html#c11-singleton).** Borra las últimas $d-1$ posiciones de cada palabra. Dos palabras distintas difieren en al menos $d$ posiciones, así que después de borrar $d-1$ siguen difiriendo en al menos una: las palabras acortadas son todas distintas. Pero las acortadas son secuencias de largo $n-d+1$, y solo hay $q^{n-d+1}$. Por tanto $M \le q^{n-d+1}$.
 
 ∎
 
@@ -4255,7 +4255,7 @@ Los códigos binarios corrigen bits sueltos. Pero los errores reales llegan en *
 
 **Teorema 11.10** (Reed-Solomon es MDS). El código de Reed-Solomon $(n,k)$ sobre $\mathrm{GF}(q)$ tiene distancia mínima $d = n - k + 1$: alcanza la cota de Singleton y corrige $t = \lfloor (n-k)/2 \rfloor$ símbolos.
 
-**Demostración · [Teorema 11.10](https://aaramirez.github.io/teoria-de-la-informacion/11-codigos-algebraicos.html#c11-rs).** Un polinomio no nulo de grado menor que $k$ tiene a lo sumo $k-1$ raíces. Dos palabras distintas son las evaluaciones de $f\neq f'$; su diferencia $f - f'$ es un polinomio no nulo de grado menor que $k$, así que se anula en a lo sumo $k-1$ de los $n$ puntos: las palabras coinciden en a lo sumo $k-1$ posiciones y difieren en al menos $n-k+1$. Esto da $d \ge n-k+1$, y la cota de Singleton da $d \le n-k+1$. $\square$
+**Demostración · [Teorema 11.10](https://aaramirez.github.io/teoria-de-la-informacion/11-codigos-algebraicos.html#c11-rs).** Un polinomio no nulo de grado menor que $k$ tiene a lo sumo $k-1$ raíces. Dos palabras distintas son las evaluaciones de $f\neq f'$; su diferencia $f - f'$ es un polinomio no nulo de grado menor que $k$, así que se anula en a lo sumo $k-1$ de los $n$ puntos: las palabras coinciden en a lo sumo $k-1$ posiciones y difieren en al menos $n-k+1$. Esto da $d \ge n-k+1$, y la cota de Singleton da $d \le n-k+1$.
 
 ∎
 
